@@ -14,7 +14,7 @@ import { inStation,station,underCanopy } from './station'
 import { Navigation, type Waypoint } from './navigation'
 import { cars } from './cars'
 import {calibration,type Calibration} from './calibration'
-import {factory,driftAssist,validSetup,type Setup} from './setup'
+import {factory,driftAssist,validSetup,preset,type Setup} from './setup'
 import { type Input, Vehicle, stepTime } from './dynamics'
 import {inMill,timber} from './timber'
 import {parkingRoad,rooftopPoint} from './parking-road'
@@ -187,7 +187,8 @@ export class Session {
     return this.player.changeGear(delta)
   }
   get entryDelta(){return this.lesson?this.seed?.delta??0:0}
-  private seed?:{id:number,delta:number,weather:Forecast,headlights:number,oilC:number,waterC:number,fuel:number,odometer:number,worldTime:number}
+  get testSetup(){return this.lesson?this.seed?.preset??-1:-1}
+  private seed?:{id:number,delta:number,preset:number,weather:Forecast,headlights:number,oilC:number,waterC:number,fuel:number,odometer:number,worldTime:number}
   get model(){return this.player.handling?.name??'A'}
   get modelName(){return this.player.handling?'Experimental':'Original'}
   get lessonTime(){return this.lesson&&this.race&&this.seed?this.seed.worldTime+this.race.elapsed+rollingDelay:undefined}
@@ -206,9 +207,9 @@ export class Session {
     this.forecast.select(this.settings.forecast,true)
     this.tune()
   }
-  tune(){
+  tune(test=this.testSetup){
     this.marker=undefined
-    this.player.setup=this.settings.setups[this.settings.car]
+    this.player.setup=test<0?this.settings.setups[this.settings.car]:preset(this.player.spec,test)
     this.player.assist=[0,.57,1,driftAssist][this.settings.steering]
     this.player.manual=this.settings.manual
     this.player.launch=this.settings.launch&&this.settings.steering!==3
@@ -243,7 +244,7 @@ export class Session {
   toast(message:string,seconds=2){this.alert=message;this.toastTime=seconds}
   warp(id:number,dest:Waypoint=spawnSites[id]){
     this.marker=undefined
-    this.comparison=this.lesson=this.demo=undefined
+    this.leaveLesson()
     this.book.clear()
     this.ghost=this.recording=this.replay=undefined
     this.practice.reset()
@@ -332,7 +333,7 @@ export class Session {
   }
   begin(id:number){
     this.marker=undefined
-    this.comparison=this.lesson=this.demo=undefined
+    this.leaveLesson()
     this.book.clear()
     this.replay=undefined
     this.practice.reset()
@@ -372,12 +373,17 @@ export class Session {
       this.toast(this.model+'   /   '+this.modelName+' handling')
     }
   }
-  startLesson(id:number,quick=false,test=false,delta=0){
+  private leaveLesson(){
+    if(this.testSetup>=0)this.player.setup=this.settings.setups[this.settings.car]
+    this.comparison=this.lesson=this.demo=undefined
+    this.seed=undefined
+  }
+  startLesson(id:number,quick=false,test=false,delta=0,setup=-1){
     const lesson=lessons[id],v=this.player
     const repeat=quick&&this.lesson?.lesson===lesson&&this.seed?.id===id
     if(!repeat){
       this.guideMode=test?0:this.settings.teacher?1:2
-      this.seed={id,delta,weather:Object.assign(new Forecast(),this.forecast),headlights:this.headlights,
+      this.seed={id,delta,preset:setup,weather:Object.assign(new Forecast(),this.forecast),headlights:this.headlights,
         fuel:v.fuel,odometer:v.odometer,oilC:v.oilC,waterC:v.waterC,worldTime:this.worldTime}
     }
     const seed=this.seed!
@@ -386,7 +392,7 @@ export class Session {
     this.worldTime=seed.worldTime
     v.oilC=seed.oilC;v.waterC=seed.waterC;v.fuel=seed.fuel;v.odometer=seed.odometer
     v.deposits.fill(0);v.windowRate=0;v.windowTravel=windowStops[this.settings.windows].drop
-    this.tune()
+    this.tune(seed.preset)
     const example=this.demo?.demo.race.spec.lesson===id?this.demo.demo:
       repeat?
         this.lesson!.guide.line.take:demonstration(lesson,this.forecast,this.worldTime,this.headlights).demo
@@ -400,7 +406,7 @@ export class Session {
     this.resetCamera=true;this.screen='drive';this.newBest=false;this.toastTime=0
   }
   quitRace(){
-    this.comparison=this.lesson=this.demo=undefined
+    this.leaveLesson()
     this.ghost=this.recording=this.replay=undefined
     this.race=undefined;this.drift=new Drift();this.screen='drive'
     this.reset()

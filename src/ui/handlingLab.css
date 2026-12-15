@@ -1,9 +1,9 @@
 .lab .shelf{width:min(38vw,57vh);font-size:min(1.892vh,1.26vw)}
 .lab h1{font-size:3.35em;margin-bottom:.56em}
-.lab .entry{height:5.63vh;background:#142936ce}
+.lab .entry{height:5.04vh;background:#142936ce}
 .lab .entry.current{background:var(--gold)}
 .lab .entry strong{font-weight:800;display:flex;align-items:center;gap:.22em;margin-right:-.925em}
-.lab .entry i{font:600 1.46em/1.87 var(--type);display:block;text-align:center;width:1.48em}
+.lab .entry i{font:600 1.46em/1.68 var(--type);display:block;text-align:center;width:1.48em}
 .lab .entry i:hover{background:#07151e30}
 .lab .cta{width:100%;margin-top:1.05em;justify-content:space-between}
 .lab .alternate{background:#6fe8d2}

@@ -194,3 +194,28 @@ test('a marked hot B car is independent of the moving originals and returns to t
   assert.notEqual(a,b)
   g.switchModel();assert.equal(state(v),start);assert.equal(run(),b)
 })
+
+test('a test tune carries over to both cars and resets without writing to a custom garage setup',()=>{
+  const g=new Session()
+  g.changeCar(5)
+  const garage=g.settings.setups[5]
+  garage.rate=131
+  const saved=structuredClone(garage)
+  const drift=preset(cars[5],1)
+  g.startLesson(1,false,true,10,1)
+  for(const reset of [()=>g.reset(),()=>g.switchModel(),()=>g.tune(),()=>g.startLesson(2,false,true,g.entryDelta,g.testSetup)]){
+    reset()
+    assert.deepEqual(g.player.setup,drift)
+    assert.deepEqual(g.comparison!.car.setup,drift)
+    assert.deepEqual(garage,saved)
+    assert.equal(g.entryDelta,10)
+  }
+  for(const exit of [()=>g.quitRace(),()=>g.warp(0),()=>g.begin(0)]){
+    g.startLesson(0,false,true,-5,2)
+    assert.deepEqual(g.player.setup,preset(cars[5],2))
+    exit()
+    assert.equal(g.testSetup,-1)
+    assert.equal(g.player.setup,garage)
+    assert.deepEqual(g.settings.setups[5],saved)
+  }
+})

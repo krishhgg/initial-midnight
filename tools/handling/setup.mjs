@@ -33,6 +33,8 @@ try{
   await key('ArrowLeft')
   await set(1);await set(2);await set(3)
   await set(5)
+  await set(6)
+  assert.match(await rows.nth(6).innerText(),/drift/i)
   await key('v')
   const draft=await rows.allInnerTexts()
   await key('Enter')

@@ -762,7 +762,7 @@ export class Menus{
       const swap:Item={title:'Switch to '+(g.player.handling?'A':experiment),icon:'reset',run:()=>this.act('view')}
       const next:Item={title:id===6?'Full descent':'Next hairpin',icon:'arrow',run:()=>{
         if(id===6)g.begin(events.findIndex(e=>e.bends))
-        else g.startLesson(id+1,false,g.guideMode===0,g.entryDelta)
+        else g.startLesson(id+1,false,g.guideMode===0,g.entryDelta,g.testSetup)
         this.onClear();this.open('drive')
       }}
       html=`<div class="shelf">${topLabel(r.spec.title,won?'Cleared':'Try again')}<div class="result-value">${score.toLocaleString()} pts</div>
