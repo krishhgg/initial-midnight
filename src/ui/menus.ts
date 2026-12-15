@@ -10,7 +10,7 @@ import { clamp, wrap } from '../sim/math'
 import { clubRace,events,opponentFor,type Race } from '../sim/race'
 import { members,rollCall } from '../sim/meet'
 import { rates,Replay,views } from '../sim/replay'
-import { experiment,assists,detail,difficulty,formatTime,palette,spawnSites,type Screen,type Session } from '../sim/session'
+import { assists,detail,difficulty,formatTime,palette,spawnSites,type Screen,type Session } from '../sim/session'
 import { forecasts } from '../sim/weather'
 import { solarCycle } from '../sim/day'
 import { windowStops } from '../sim/windows'
@@ -759,7 +759,7 @@ export class Menus{
       const id=this.lessonIndex=g.lesson.lesson.id
       const score=g.lesson.blocked?0:r.drift.total,won=r.outcome==='won'
       const retry:Item={title:'Retry '+g.model,icon:'reset',run:restart}
-      const swap:Item={title:'Switch to '+(g.player.handling?'A':experiment),icon:'reset',run:()=>this.act('view')}
+      const swap:Item={title:'Switch to '+(g.player.handling?'A':g.experiment.name),icon:'reset',run:()=>this.act('view')}
       const next:Item={title:id===6?'Full descent':'Next hairpin',icon:'arrow',run:()=>{
         if(id===6)g.begin(events.findIndex(e=>e.bends))
         else g.startLesson(id+1,false,g.guideMode===0,g.entryDelta,g.testSetup)

@@ -28,7 +28,6 @@ import { Forecast, forecasts } from './weather'
 import { startMinute, dayLength, averageWetness } from './day'
 import { clamp, wrap } from './math'
 import {windowStops,windGlass} from './windows'
-export const experiment=candidate.name
 export type Screen='lab'|'home'|'drive'|'pause'|'garage'|'events'|'map'|'settings'|'controls'|'results'|'photo'|'replay'|'records'|'school'
 export const spawnSites: (Waypoint&{kanji:string})[]=[
   {name:'Summit shrine',kanji:'重峠',road:pass,s:54},
@@ -172,6 +171,7 @@ export class Session {
   lesson?:Attempt
   demo?:Demo
   comparison?:Comparison
+  experiment=candidate
   marker?:ReturnType<typeof markCorner>
   guideMode=1
   get reference(){
@@ -365,7 +365,7 @@ export class Session {
   }
   switchModel(){
     const v=this.player
-    v.handling=v.handling?undefined:candidate
+    v.handling=v.handling?undefined:this.experiment
     if(this.lesson||this.marker)this.reset()
     else{
       v.response=Object.assign(new TireState(),{ax:v.ax,ay:v.ay,roll:v.ay,brakeDive:v.ax,
@@ -400,7 +400,7 @@ export class Session {
     this.demo=this.replay=this.ghost=this.navigation=undefined
     this.practice.reset()
     this.race=rollingStart(lesson,this.player,this.forecast.current.wet,rollingDelay,seed.delta)
-    this.comparison=new Comparison(lesson,v,this.forecast.current.wet,v.handling?undefined:candidate,seed.delta)
+    this.comparison=new Comparison(lesson,v,this.forecast.current.wet,v.handling?undefined:this.experiment,seed.delta)
     this.lesson=new Attempt(lesson,example)
     this.recording=new Recording(this.race)
     this.resetCamera=true;this.screen='drive';this.newBest=false;this.toastTime=0

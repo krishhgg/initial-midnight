@@ -2,14 +2,15 @@ import {Vehicle} from '../sim/dynamics'
 import {cars} from '../sim/cars'
 import {entrySpeed,lessons} from '../sim/school'
 import {Forecast,forecasts} from '../sim/weather'
-import {assists,experiment,type Session} from '../sim/session'
+import {editions} from '../sim/candidate'
+import {assists,type Session} from '../sim/session'
 import {nameOfSetup,preset,presets} from '../sim/setup'
 import {wrap} from '../sim/math'
 import {icon} from './art'
 import './handlingLab.css'
 
 const speeds=[-15,-10,-5,0,5,10,15]
-const entries=['Car','Hairpin','Entry speed','Weather','Steering assist','Gearbox','Test tune']
+const entries=['Car','Hairpin','Entry speed','Weather','Steering assist','Gearbox','Test tune','B version']
 
 // Changes stay local until Drive. Previewing a different car must not
 // affect the open race, its pair of replays, or the garage settings.
@@ -23,6 +24,7 @@ export class HandlingLab {
   manual:boolean
   alternate:boolean
   tune:number
+  version:number
   preview:Vehicle
   sky=new Forecast()
   constructor(private session:Session,last:number){
@@ -30,6 +32,7 @@ export class HandlingLab {
     this.car=p.car;this.bend=session.lesson?.lesson.id??last
     this.pace=speeds.indexOf(session.entryDelta)
     this.weather=p.forecast;this.assist=p.steering;this.manual=p.manual
+    this.version=editions.indexOf(session.experiment)
     this.tune=session.testSetup
     this.alternate=!!session.player.handling
     this.preview=new Vehicle(cars[this.car])
@@ -58,24 +61,32 @@ export class HandlingLab {
       do this.tune=wrap(this.tune+1+by,presets.length+1)-1
       while(presets[this.tune]===saved)
     }
+    if(i===7)this.version=wrap(this.version+by,editions.length)
     if(i<4||i===6)this.place()
   }
   start(){
-    const g=this.session
+    const g=this.session,p=g.settings
+    const same=g.lesson?.lesson.id===this.bend&&p.car===this.car&&g.entryDelta===speeds[this.pace]&&
+      p.forecast===this.weather&&p.steering===this.assist&&p.manual===this.manual&&g.testSetup===this.tune
+    g.experiment=editions[this.version]
+    g.player.handling=this.alternate?g.experiment:undefined
+    // A version change alone must not advance the start clock, tire
+    // state, fuel or weather. Reuse the existing corner snapshot.
+    if(same){g.startLesson(this.bend,true);return}
     if(g.race)g.quitRace()
     g.settings.manual=this.manual;g.settings.steering=this.assist
     g.changeCar(this.car)
     g.condition(this.weather,true)
-    if(!!g.player.handling!==this.alternate)g.switchModel()
     g.startLesson(this.bend,false,true,speeds[this.pace],this.tune)
   }
   html(index:number,pad:boolean){
     const v=this.preview,c=v.spec,l=lessons[this.bend],b=l.bend
     const delta=speeds[this.pace],entry=entrySpeed(l,v,this.sky.current.wet,delta)
-    const drive=this.alternate?experiment+' / Experimental':'A / Original'
+    const version=editions[this.version].name
+    const drive=this.alternate?version+' / Experimental':'A / Original'
     const rows=[c.make+' '+c.chassis,'0'+(this.bend+1)+' · '+l.spec.title,
       Math.round(entry*3.6)+' km/h'+(delta===0?' · Auto':''),forecasts[this.weather],assists[this.assist],this.manual?'Manual':'Automatic',
-      this.tune<0?'Garage · '+nameOfSetup(c,v.setup):presets[this.tune]+' · Test only']
+      this.tune<0?'Garage · '+nameOfSetup(c,v.setup):presets[this.tune]+' · Test only',version]
     return `<div class="shelf">
       <div class="eyebrow">Nanase Pass &nbsp; / &nbsp; A/B comparison</div>
       <h1>Handling test</h1>

@@ -7,10 +7,12 @@ import B06 from './B06.json'
 import B08 from './B08.json'
 import B09 from './B09.json'
 import B10 from './B10.json'
+import B11 from './B11.json'
 
 // An archive identifies the B side of the test, never the active physics.
 // A fresh session always starts with the original vehicle.
-const versions:Record<string,Handling>={B01:pilot,B02,B03,B04,B05,B06,B07:contact,B08,B09,B10}
+const versions:Record<string,Handling>={B01:pilot,B02,B03,B04,B05,B06,B07:contact,B08,B09,B10,B11}
+export const editions=Object.values(versions)
 const edition=typeof document!=='undefined'?document.documentElement.dataset.handling:''
-const selected=edition&&versions[edition]||B10
+const selected=editions.find(p=>p.name===edition)??B11
 export default selected
