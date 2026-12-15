@@ -1,3 +1,4 @@
+import type {Handling} from '../src/sim/handling'
 import {keyboard,baseline} from '../src/sim/calibration'
 import {lessons,rollingStart} from '../src/sim/school'
 import {cars} from '../src/sim/cars'
@@ -7,8 +8,9 @@ import {paceAt} from '../src/sim/hairpins'
 
 // Binary key changes at most once per reaction interval. No direct changes
 // to the car or the simulation after the standard rolling start.
-export function keyboardLine(id:number,car:number,wet:number,tap=.28,trigger=1,reaction=18,trace=false){
+export function keyboardLine(id:number,car:number,wet:number,tap=.28,trigger=1,reaction=18,trace=false,model?:Handling){
   const lesson=lessons[id],v=new Vehicle(cars[car]),b=lesson.bend
+  v.handling=model
   const {target}=paceAt(b,wet,car===5)
   const r=rollingStart(lesson,v,wet,0)
   let axis=0,down=-1,input:Input=idle,crashed=false
