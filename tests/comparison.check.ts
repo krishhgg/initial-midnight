@@ -239,3 +239,61 @@ test('a test tune carries over to both cars and resets without writing to a cust
     assert.deepEqual(g.settings.setups[5],saved)
   }
 })
+
+test('a light brush ends both clean traces even below the damage threshold',()=>{
+  for(const other of [false,true]){
+    const g=new Session()
+    g.startLesson(0,false,true)
+    const pair=g.comparison!
+    while(pair.elapsed<.25)g.tick(idle)
+    const car=other?pair.car:g.player
+    const last=pair.elapsed,rows=pair.trace.length
+    const step=car.step
+    // Supply a shallow contact normal perpendicular to the current
+    // velocity. This touches the rail without triggering damage.
+    car.step=function(...args){
+      step.apply(this,args)
+      const speed=Math.hypot(this.vx,this.vz)
+      this.hit(-this.vz/speed,this.vx/speed,.0003)
+    }
+    g.tick(idle)
+    car.step=step
+    assert.equal(car.impact,0)
+    assert.equal(car.touchedWall,true)
+    assert.equal(pair.stopped,true)
+    assert.equal(pair.elapsed,last)
+    assert.equal(pair.other.contact,other)
+    assert.equal(pair.driving.contact,!other)
+    assert.equal(pair.trace.length,rows+1)
+    const lines=pair.trace.csv().trim().split('\r\n')
+    const clean=lines[0].split(',').indexOf('clean')
+    assert.equal(lines.at(-2)!.split(',')[clean],'1')
+    assert.equal(lines.at(-1)!.split(',')[clean],'0')
+    g.tick(idle)
+    assert.equal(car.touchedWall,false)
+    assert.equal(pair.trace.length,rows+1)
+  }
+})
+
+test('the recovery measurement needs 0.6 seconds of clean uninterrupted lift',()=>{
+  for(const cut of ['none','touch','power','brake','clutch']){
+    const g=new Session()
+    g.startLesson(0,false,true)
+    const a=g.player,b=g.comparison!.car,trace=g.comparison!.trace
+    a.slip=-.29
+    trace.capture(0,0,{...idle,throttle:1},a,b,true)
+    for(let k=1;k<=72;k++){
+      const command={...idle}
+      a.slip=.07;b.slip=-.013
+      if(k===39){
+        if(cut==='power')command.throttle=1
+        if(cut==='brake')command.brake=1
+        if(cut==='clutch')command.clutch=1
+      }
+      trace.capture(k*stepTime,0,command,a,b,!(cut==='touch'&&k>=39))
+      if(k<72)assert.equal(trace.liftSample,undefined)
+    }
+    if(cut==='none')assert.deepEqual(trace.liftSample,[.07*(180/Math.PI),.013*(180/Math.PI)])
+    else assert.equal(trace.liftSample,undefined)
+  }
+})

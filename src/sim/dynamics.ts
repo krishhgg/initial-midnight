@@ -57,6 +57,9 @@ export class Vehicle {
   carcass=[39,39,39,39]
   setup:Setup
   tireFx=[0,0,0,0];tireFy=[0,0,0,0]
+  // A low-speed guardrail brush can change the trajectory without
+  // triggering the damage threshold or the collision sound.
+  touchedWall=false
   handling?:Handling
   response=new TireState()
   assist=1
@@ -106,6 +109,7 @@ export class Vehicle {
     return true
   }
   step(input:Input,wet:number,dt=stepTime,flat=false){
+    this.touchedWall=false
     const t=this.handling,detail=refined(t)?t:undefined
     const patch=loaded(t)?t:undefined
     const support=supported(t)?t:undefined
@@ -474,6 +478,7 @@ export class Vehicle {
     }
   }
   hit(nx:number,nz:number,depth:number,arm=0){
+    this.touchedWall=true
     this.x+=nx*depth;this.z+=nz*depth
     const radius=.5*this.spec.width
     const x=this.x+arm*Math.sin(this.a)-nx*radius

@@ -36,7 +36,7 @@ export function roadRun(s:Line,model:Model,record=false,frozen?:Input[]){
   const sample=s.reaction??(s.keys?18:12)
   const tap=pullTime(v)+(s.hold??0)
   let anglePeak=0,yaw=0,offset=0,slide=0,first=-1,entry=0,runout=0,speedMin=Infinity
-  let impact=0,rail=false,spun=false,stickAxis=0,request=0,held=0,throttle=0,gas=0
+  let impact=0,rail=false,brush=false,spun=false,stickAxis=0,request=0,held=0,throttle=0,gas=0
   const inputs:Input[]=[],input={...idle}
   for(let k=0;k<2400&&!r.outcome;k++){
     const p=v.road!
@@ -74,6 +74,7 @@ export function roadRun(s:Line,model:Model,record=false,frozen?:Input[]){
     const cmd=frozen?frozen[k]??idle:input
     if(record)inputs.push({...cmd})
     r.tick(cmd,wet)
+    brush||=v.touchedWall
     impact=Math.max(impact,v.impact)
     if(v.impact>2.1)rail=true
     if(v.u<0||Math.abs(v.slip)>1.15)spun=true
@@ -89,7 +90,7 @@ export function roadRun(s:Line,model:Model,record=false,frozen?:Input[]){
   // Match Attempt.sample. A slide outside the marked bend cannot rescue a short score.
   const score=r.drift.bends!.scores[s.bend].score
   const cleared=!!r.outcome&&Math.round(score)>=bendPoints&&!rail&&!spun
-  return {cleared,rail,spun,entry,runout,retained:entry>0?runout/entry:0,
+  return {cleared,rail,brush,spun,entry,runout,retained:entry>0?runout/entry:0,
     speedMin,anglePeak,yaw,offset,slide,inputs,elapsed:r.elapsed,score,impact}
 }
 

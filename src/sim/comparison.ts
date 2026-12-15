@@ -68,8 +68,8 @@ export class Comparison {
     if(r.elapsed<0)return
     this.inputs.push({...input})
     if(!this.stopped){
-      this.driving.contact=r.car.impact>2.1
-      this.other.contact=v.impact>2.1
+      this.driving.contact=r.car.touchedWall||r.car.impact>0
+      this.other.contact=v.touchedWall||v.impact>0
       // Exclude the wall impulse from the steering and yaw figures on
       // both sides. End the common interval on the last clean step.
       this.stopped=this.driving.contact||this.other.contact

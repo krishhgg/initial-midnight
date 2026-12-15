@@ -35,6 +35,7 @@ export function heldRun(t:Tap,m:Model,record=false,trace?:Trace){
   const back=adjust+Math.round((t.release??.28)/stepTime)
   const trial={...t,keys:t.keys??true,speed:v.speed}
   const input={...idle},inputs:Input[]=[]
+  let brush=false,firstTouch=Infinity
   let start=-1,n=0,velocity=0,peak=0,entry=0,impact=0,rail=false
   let outside=0,inside=0,heading=0,aim=0,drift=0,lateral=0,spread=0,force=0
   let finish=0,peakYaw=0,sideways=0,offset=0,spin=0,rear=0,range=0,wallTime=Infinity
@@ -52,6 +53,7 @@ export function heldRun(t:Tap,m:Model,record=false,trace?:Trace){
     const dir=Math.atan2(v.vx,-v.vz)
     r.tick(input,t.wet)
     trace?.(j,v,input)
+    if(v.touchedWall){brush=true;firstTouch=Math.min(firstTouch,(j+1)*stepTime)}
     impact=Math.max(impact,v.impact)
     if(v.impact>0){
       rail=v.impact>2.1
@@ -86,7 +88,7 @@ export function heldRun(t:Tap,m:Model,record=false,trace?:Trace){
   }
   const samples=Math.max(1,n)
   const mean=lateral/samples
-  return {start,entry,inputs,impact,rail,wallTime,inside,outside,peak,peakYaw,offset,velocity,aim,
+  return {start,entry,inputs,impact,rail,wallTime,brush,firstTouch,inside,outside,peak,peakYaw,offset,velocity,aim,
     heading,drift,mean,range,sideways,finish,force:force/samples,rear:rear/samples,spin:spin/samples,
     sd:Math.sqrt(Math.max(0,spread/samples-mean*mean)),retained:velocity/Math.max(1,entry)}
 }

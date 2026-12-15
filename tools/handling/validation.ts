@@ -29,9 +29,9 @@ export function variableTaps(seed:number):Tap[]{
 
 export function holdSummary(m:Model,tests:Tap[]){
   const a=tests.map(t=>({...t,...heldRun(t,m)}))
-  const clear=a.filter(t=>!t.impact)
-  return {total:a.length,clean:clear.length,hard:count(a,r=>r.rail),
-    inside:count(a,r=>!!r.impact&&r.offset>0),outside:count(a,r=>!!r.impact&&r.offset<=0),
+  const clear=a.filter(t=>!t.brush)
+  return {total:a.length,clean:clear.length,impacts:count(a,r=>r.impact>0),hard:count(a,r=>r.rail),
+    inside:count(a,r=>r.brush&&r.offset>0),outside:count(a,r=>r.brush&&r.offset<=0),
     over10:count(clear,r=>r.mean>=10),angle:average(clear.map(r=>r.mean)),
     retained:average(clear.map(r=>r.retained)),turn:average(clear.map(r=>r.force)),
     offset95:quantile(clear.map(r=>Math.max(r.inside,r.outside)),.95)}
@@ -58,7 +58,7 @@ type Result=Line&ReturnType<typeof roadRun>
 export function summarize(runs:Result[]){
   const mean=(f:(x:Result)=>number)=>average(runs.map(f))
   return {total:runs.length,cleared:count(runs,r=>r.cleared),spin:count(runs,r=>r.spun),
-    hard:count(runs,r=>r.rail),any:count(runs,r=>r.impact>0),
+    hard:count(runs,r=>r.rail),impacts:count(runs,r=>r.impact>0),any:count(runs,r=>r.brush),
     offset95:quantile(runs.map(r=>r.offset),.95),drift:mean(r=>r.slide),angle:mean(r=>r.anglePeak)}
 }
 
