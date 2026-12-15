@@ -46,3 +46,19 @@ export function boundaryFit(m:Model,validate:boolean){
   return {margin:margin/tests.length*4.58,longExit:exit/bends.length*2.78,
     heldControls:response*.307,pedalCurve:feel}
 }
+
+// An early handbrake pull can leave the all-wheel drive cars straight
+// before the first gate. Include short slides as well as wide exits.
+export function earlyTurn(m:Model,validate:boolean){
+  const lines=validate?[[3,2,.85,-1.21,16],[2,4,.7,-1.32,14],[3,5,.94,-1.78,15],[5,6,.48,.84,11]]:
+    [[3,2,1,-1.7,16],[3,5,1,-1.7,16],[3,1,.57,-1.7,16],[2,5,.57,-1.7,16],
+      [3,5,.67,-1.23,15],[2,2,.33,-.77,12]]
+  let loss=0
+  for(const [car,bend,wet,late,reaction] of lines){
+    const r=roadRun({car,bend,wet,late,reaction,keys:false},m)
+    loss+=.41*Number(r.brush)+.12*Number(!r.cleared)
+    loss+=.28*(Math.hypot(1,Math.max(0,.78-r.slide)/.205)-1)
+    loss+=.29*(Math.hypot(1,Math.max(0,r.anglePeak-32)/4.82)-1)
+  }
+  return loss/lines.length
+}
