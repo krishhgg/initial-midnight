@@ -335,7 +335,8 @@ export class Vehicle {
       const brakeForce=normal*this.braking*hydraulic*pad*fade*(t?.brake??1)+hand*c.mass*4.67*(t?.handGain??1)
       const inertia=8.9+c.mass*.0024+share*reflected*.49*(1-hand)
       const mobility=dt/inertia
-      const free=wheel+mobility*(effort-(rolling+overrun)*Math.tanh(long*1.45)-share*drag*Math.tanh(wheel*.56))
+      const net=effort-(rolling+overrun)*Math.tanh(long*1.45)
+      const free=wheel+mobility*(drag?net-share*drag*Math.tanh(wheel*.56):net)
       const braked=free-clamp(free,-brakeForce*mobility,brakeForce*mobility)
       const elastic=(braked-long)/(mobility+peak*rollingSpeed/limit)
       const stress=detail?hypot(slipRate,detail.fadeAngle*Math.sin(slip)):Math.abs(slipRate)
@@ -410,9 +411,14 @@ export class Vehicle {
     this.vx+=(ax*sin+ay*cos)*dt;this.vz+=(-ax*cos+ay*sin)*dt
     const inertia=yawInertia(this)*(detail?1:t?.inertia??1)
     this.yaw+=moment/inertia*dt
-    const returning=t?.unwind?smooth(.008,.154,this.yaw*this.slip)*t.unwind*(1-smooth(.042,.23,input.steer*this.slip)):0
-    const release=patch?1-patch.returnDrag*this.response.coast:1
-    this.yaw*=Math.exp(-dt*(.28+this.assist*(smooth(.19,.73,Math.abs(this.slip))*(t?.yawDrag??3.5)*(1-.351*hold)+returning)*release))
+    if(t){
+      const returning=t.unwind?smooth(.008,.154,this.yaw*this.slip)*t.unwind*(1-smooth(.042,.23,input.steer*this.slip)):0
+      const release=patch?1-patch.returnDrag*this.response.coast:1
+      this.yaw*=Math.exp(-dt*(.28+this.assist*(smooth(.19,.73,Math.abs(this.slip))*t.yawDrag*(1-.351*hold)+returning)*release))
+    }else{
+      // Retain the original order of operations even at fractional assist.
+      this.yaw*=Math.exp(-dt*(.28+this.assist*smooth(.19,.73,Math.abs(this.slip))*3.5*(1-.351*hold)))
+    }
     // Blend to no-slip steering at walking pace to avoid static tyre oscillation.
     const crawl=1-smooth(1.4,4.8,Math.abs(u))
     if(crawl>0){
