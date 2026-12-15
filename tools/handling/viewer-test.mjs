@@ -44,6 +44,11 @@ try{
       await check()
     }
   }
+  const metrics=await page.locator('#metric option').count()
+  for(let index=7;index<metrics;index++){
+    await page.selectOption('#metric',{index})
+    await check()
+  }
   const versions=await page.locator('#first option').count()
   assert.ok(versions>10)
   for(let index=0;index<versions;index++){
@@ -77,6 +82,20 @@ try{
   }
   assert.equal(await page.innerText('#stamp'),Number(field(last,'seconds')).toFixed(2)+' s')
   await shot('import')
+  for(let index=0;index<metrics;index++){
+    await page.selectOption('#metric',{index})
+    await check()
+    for(const kind of ['a','b']){
+      const v=name=>Number(field(last,kind+'_'+name))
+      const rear=v('rear_load_n'),front=v('front_load_n')
+      const expected=[Math.abs(v('slip_deg')),v('kmh'),v('yaw_deg_s'),Math.abs(v('rear_fy_n'))/rear,
+        50*(Math.abs(v('rear_l_slip'))+Math.abs(v('rear_r_slip'))),v('road_offset_m'),v('rack_deg'),
+        -v('slip_deg'),Math.abs(v('sideways_ms')),v('roll_deg'),100*front/(front+rear),v('rpm')]
+      const precision=[1,1,1,2,1,2,1,1,2,2,1,0]
+      const displayed=Number.parseFloat(await page.innerText('#value'+kind.toUpperCase()))
+      assert.ok(Math.abs(displayed-expected[index])<=.501*10**-precision[index])
+    }
+  }
   for(const bad of ['speed,heading\n1,2',header+'\n'+samples[0]+'\n'+samples[0],csv.replace('a_kmh','a_unknown')]){
     await page.evaluate(()=>document.querySelector('#status').textContent='')
     await open(bad)
@@ -98,5 +117,5 @@ try{
     console.log(width,await page.locator('main').evaluate(e=>e.offsetHeight))
   }
   assert.deepEqual(errors,[])
-  console.log('Checked 14 corner runs, seven measurements, real export, invalid files, reset and compact views.')
+  console.log('Checked 14 corner runs, '+metrics+' measurements, real export, invalid files, reset and compact views.')
 }finally{await browser.close()}

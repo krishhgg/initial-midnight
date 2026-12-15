@@ -31,7 +31,7 @@ export function holdSummary(m:Model,tests:Tap[]){
   const a=tests.map(t=>({...t,...heldRun(t,m)}))
   const clear=a.filter(t=>!t.brush)
   return {total:a.length,clean:clear.length,impacts:count(a,r=>r.impact>0),hard:count(a,r=>r.rail),
-    inside:count(a,r=>r.brush&&r.offset>0),outside:count(a,r=>r.brush&&r.offset<=0),
+    inside:count(a,r=>r.brush&&r.firstOffset>0),outside:count(a,r=>r.brush&&r.firstOffset<=0),
     over10:count(clear,r=>r.mean>=10),angle:average(clear.map(r=>r.mean)),
     retained:average(clear.map(r=>r.retained)),turn:average(clear.map(r=>r.force)),
     offset95:quantile(clear.map(r=>Math.max(r.inside,r.outside)),.95)}

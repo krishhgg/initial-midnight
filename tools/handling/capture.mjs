@@ -1,22 +1,59 @@
 // Render the same 120 Hz controls twice. Composite instruments after the
 // WebGPU pass and encode offline. This is deliberately separate from timing.
-import {open,writeFile,rm,readFile} from 'node:fs/promises'
+import {open,writeFile,rm} from 'node:fs/promises'
 import {spawnSync} from 'node:child_process'
 import {strict as assert} from 'node:assert'
 import {harness} from './harness.mjs'
 import {renderAudio} from '../soundtrack.mjs'
 import {heldRun} from './holdLine.ts'
 import {roadRun} from './drivers.ts'
-import candidate from '../../src/sim/candidate.ts'
+import {recorded} from './recorded.ts'
+import candidate,{editions} from '../../src/sim/candidate.ts'
+import {lessons,rollingStart} from '../../src/sim/school.ts'
+import {Vehicle} from '../../src/sim/dynamics.ts'
+import {cars} from '../../src/sim/cars.ts'
+import {preset} from '../../src/sim/setup.ts'
+import {Forecast} from '../../src/sim/weather.ts'
 
-async function version(name){
+function version(name){
   if(!name||name==='A')return undefined
   assert.match(name,/^B[0-9]{2}$/)
-  const v=JSON.parse(await readFile('src/sim/'+name+'.json','utf8'))
-  assert.equal(v.name,name)
+  const v=editions.find(v=>v.name===name)
+  assert.ok(v,'Unknown version '+name)
   return v
 }
-const left=await version(process.env.LEFT),right=await version(process.env.RIGHT)??candidate
+const left=version(process.env.LEFT),right=version(process.env.RIGHT)??candidate
+function water(s){
+  const forecast=new Forecast()
+  forecast.select(s.weather,true)
+  assert.ok(!forecast.dynamic,'Use fixed weather for fixed input footage')
+  return forecast.current.wet
+}
+
+// Play back every recorded control through the simulation outside the
+// renderer. Check both clock alignment and actual motion including the
+// in-between ticks that are not individually encoded in a 60 fps video.
+function verifyMotion(shot,tape,profile,{series,model}){
+  assert.equal(model,profile?.name??'A')
+  const v=new Vehicle(cars[shot.car])
+  v.handling=profile
+  v.assist=1;v.launch=true
+  v.setup=preset(v.spec,Math.max(0,shot.setup??0))
+  const wet=water(shot),race=rollingStart(lessons[shot.bend],v,wet,0,shot.delta)
+  let k=0,error=0,touches=0
+  for(const sample of series){
+    while(k<sample[0]){
+      race.tick(tape[k++],wet)
+      touches+=Number(v.touchedWall)
+    }
+    const expected=[v.kmh,v.slip*180/Math.PI,v.yaw*180/Math.PI,v.steer,v.gear]
+    for(let j=0;j<expected.length;j++)error=Math.max(error,Math.abs(expected[j]-sample[2+j]))
+    error=Math.max(error,Math.abs(v.road.offset-sample[11]))
+  }
+  console.log(model,series.length,'matching frames, max absolute error',error,'ticks touching a rail',touches)
+  assert.ok(error<.001,'Mismatch between recorded frame and physics at '+model+' / '+shot.bend)
+  if(!shot.allowTouches)assert.equal(touches,0)
+}
 const shots=JSON.parse(process.env.SHOTS??'null')??[
   {car:5,bend:3,weather:1,keys:true,driver:'B',start:1.2,seconds:7.6},
   {car:5,bend:0,weather:2,keys:false,driver:'A',start:1.15,seconds:7.6},
@@ -36,11 +73,10 @@ try{
     for(let i=0;i<6;i++)stepFrame(window.captureClock+=1000/60)
   })
   const tapes=shots.map(s=>{
-    const wet=[.57,0,1,.726][s.weather]
-    assert.ok(wet!==undefined)
-    const run=(s.tap?heldRun:roadRun)({...s,wet},s.driver==='A'?left:right,true)
-    assert.ok(run.inputs.length>(s.start+s.seconds)*120,'Input recording ended before the cut')
-    return run.inputs
+    const wet=water(s)
+    const inputs=s.csv?recorded(s.csv,s,wet):(s.tap?heldRun:roadRun)({...s,wet},s.driver==='A'?left:right,true).inputs
+    assert.ok(inputs.length>(s.start+s.seconds)*120,'Input recording ended before the cut')
+    return inputs
   })
   for(const side of [0,1]){
     stream=await open(dir+side+'.h264','w')
@@ -138,7 +174,8 @@ try{
           inputs('BRAKE',cmd.brake,502,'#ff8469')
           inputs('HANDBRAKE',cmd.handbrake,736,'#ff8469')
           series.push([k,r.elapsed,v.kmh,slip,yaw,v.steer,v.gear,cmd.steer,cmd.throttle,cmd.brake,
-            cmd.handbrake,v.road.offset,v.impact,v.tread[2],v.longitudinalSlip[2],v.longitudinalSlip[3],v.rpm,effects.tracks.traces.length])
+            cmd.handbrake,v.road.offset,v.impact,v.tread[2],v.longitudinalSlip[2],v.longitudinalSlip[3],v.rpm,effects.tracks.traces.length,
+            v.touchedWall,(v.tireFy[2]+v.tireFy[3])/Math.max(1,v.loads[2]+v.loads[3])])
           if(i%Math.round(fps*(quick?.5:2))===0||i===n-1)
             await photo(index+'-'+side+'-'+i,paint.toDataURL('image/jpeg',.93))
           const frame=new VideoFrame(paint,{timestamp:Math.round(i*1e6/fps),duration:Math.round(1e6/fps)})
@@ -152,6 +189,7 @@ try{
       },{shot,tape:tapes[index],width,height,fps,view,side,index,profile:side?right:left,quick:!!process.env.QUICK})
       assert.deepEqual(problems,[])
       assert.equal(data.sounds.length,data.n+data.lead)
+      verifyMotion(shot,tapes[index],side?right:left,data)
       const {wav}=renderAudio(data.sounds,fps)
       const pcm=wav.subarray(44+data.lead*3200)
       for(let i=0;i<pcm.length/4;i++){

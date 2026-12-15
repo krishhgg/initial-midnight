@@ -4,6 +4,8 @@ import candidate,{editions} from '../../src/sim/candidate'
 import {stepTime} from '../../src/sim/dynamics'
 import {corner,slide,straight,trailBrake,type Model} from './probes'
 import {arc} from './arc'
+import {visibleSwing} from './visible'
+import {keyboardRun} from './recorded'
 import {heldRun} from './holdLine'
 import {manualLink} from './manual'
 import {regrip} from './regrip'
@@ -52,9 +54,10 @@ function mountain(m:Model,wet:number){
 function results(m:Model){
   const t=mountainCases()
   return {
-    dry:mountain(m,0),rain:mountain(m,1),
+    dry:mountain(m,0),rain:mountain(m,1),recorded:m?keyboardRun(m):undefined,
     circle:arc({...trial,keys:true,arc:29},m),
     keyCorrection:correction(m,true),padCorrection:correction(m,false),
+    camera:{direct:visibleSwing(m,true),assisted:visibleSwing(m,false)},
     cars:cars.map((_,i)=>vehicle(i,m)),
     mountain:holdSummary(m,t),
     extended:holdSummary(m,t.map(a=>({...a,duration:5}))),

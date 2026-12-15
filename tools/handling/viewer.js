@@ -4,9 +4,14 @@ const metrics=[
   ['Speed',' km/h',1,'Speed over the road, including sideways motion.'],
   ['Yaw rate','°/s',1,'How fast the car rotates. A positive value means the nose is turning right.'],
   ['Rear cornering force','',2,'Absolute lateral force at the rear tires divided by their combined vertical load. A higher value means the tires are pulling harder across the car.'],
-  ['Rear wheel slip','%',1,'Mean absolute difference between the two rear tire speeds and the road speed at each contact patch, relative to rolling speed.'],
+  ['Rear wheel slip','%',1,'Mean slip at the two rear wheels. Each tire speed differs from the speed along its contact patch by this percentage on average. The denominator has a minimum of 4.3 m/s.'],
   ['Road position',' m',2,'Lateral distance from the road center. Positive values lie to the right.'],
-  ['Steering rack','°',1,'Actual front steering angle after input filtering and assistance. The steering bar below shows the original request.'],
+  ['Steering rack','°',1,'Steering rack angle after assistance. The bar below shows the filtered steering input sent to the car.'],
+  ['Signed drift angle','°',1,'Positive when the nose points right of the direction of travel. Crossing zero can mark a change of direction.'],
+  ['Sideways speed',' m/s',2,'Speed across the car, measured at its center of mass. Road position shows how close the car gets to the edge.'],
+  ['Body roll','°',2,'Body roll from the suspension, including the bank of the road.'],
+  ['Front axle load','%',1,'Share of the total vertical tire load carried by the front wheels. Watch it rise under braking.'],
+  ['Engine speed',' rpm',0,'Engine speed in revolutions per minute. A gear change can alter the response to full throttle.'],
 ]
 const add=(select,items)=>items.forEach((text,i)=>select.add(new Option(text,String(i))))
 const cars=[...new Set(data.tests.map(x=>x.car))]
@@ -97,7 +102,7 @@ function render(){
   if(index!==1){low=Math.min(0,low);high=Math.max(0,high)}
   const step=nice(Math.max(.01,high-low)/(data.inline?4:5))
   const floor=Math.floor(low/step)*step,ceil=Math.max(floor+step,Math.ceil(high/step)*step)
-  left=44;right=w-14
+  left=46;right=w-18
   const top=12,bottom=h-27,start=times[0],end=times.at(-1)
   const x=i=>left+(right-left)*(times[i]-start)/(end-start)
   const y=v=>bottom-(v-floor)*(bottom-top)/(ceil-floor)
@@ -183,13 +188,17 @@ function readRun(contents){
       if(load<0)fail()
       result[j].push([stamp,...common,Math.abs(get('slip_deg')),get('kmh'),get('yaw_deg_s'),
         Math.abs(get('rear_fy_n'))/Math.max(1,load),50*(Math.abs(get('rear_l_slip'))+Math.abs(get('rear_r_slip'))),
-        get('road_offset_m'),get('rack_deg')])
+        get('road_offset_m'),get('rack_deg'),-get('slip_deg'),Math.abs(get('sideways_ms')),
+        get('roll_deg'),100*get('front_load_n')/Math.max(1,get('front_load_n')+load),get('rpm')])
     }
   }
   if(result[0].length<2)throw Error('The run ended too early to compare. Try another hairpin.')
   const [car,bend,setup,driven,b]=info
-  return {rows:result,names:['A',b],label:car.toUpperCase()+' · Nanase '+bend.padStart(2,'0')+' · '+setup,
-    caption:'You drove '+driven+'. Both cars received the same inputs.'+(end?' Ends at rail contact.':'')}
+  const release=result[0].find((row,i,a)=>i&&a[i-1][4]>.5&&row[4]<=.5)
+  const start=release?release[0]+1.2:result[0].find(row=>row[5]>=10)?.[0]??2.4
+  const when=release?' Handbrake released at '+release[0].toFixed(2)+' s.':''
+  return {rows:result,start,names:['A',b],label:car.toUpperCase()+' · Nanase '+bend.padStart(2,'0')+' · '+setup,
+    caption:'You drove '+driven+'. Both cars received the same inputs.'+when+(end?' Ends at rail contact.':'')}
 }
 $('file').addEventListener('change',async event=>{
   const file=event.target.files[0]
@@ -198,7 +207,7 @@ $('file').addEventListener('change',async event=>{
   try{
     if(file.size>32*1024*1024)throw Error('Choose a game CSV smaller than 32 MB.')
     const run=readRun(await file.text())
-    configure(run.rows)
+    configure(run.rows,run.start)
     header(run.names,run.label,run.caption)
     document.querySelector('nav').style.display='none'
     $('status').textContent=''

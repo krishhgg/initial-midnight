@@ -16,7 +16,8 @@ function trace(model:Model,car:number,wet:number){
       Math.abs(v.slip*180/Math.PI),v.kmh,v.yaw*180/Math.PI,
       Math.abs((v.tireFy[2]+v.tireFy[3])/(v.loads[2]+v.loads[3])),
       50*(Math.abs(v.longitudinalSlip[2])+Math.abs(v.longitudinalSlip[3])),
-      v.road!.offset,v.steer*180/Math.PI].map(x=>Number(x.toFixed(4))))
+      v.road!.offset,v.steer*180/Math.PI,-v.slip*180/Math.PI,Math.abs(v.v),
+      v.roll.x*180/Math.PI,100*(v.loads[0]+v.loads[1])/Math.max(1,v.loads.reduce((s,n)=>s+n)),v.rpm].map(x=>Number(x.toFixed(4))))
   })
   return {rows,touch:result.brush}
 }
@@ -39,7 +40,7 @@ const template=readFileSync('tools/handling/viewer.html','utf8')
 function page(inline:boolean){
   const picks=inline?[names.indexOf('B05'),names.indexOf(candidate.name)]:profiles.map((_,i)=>i)
   const data={inline,names:picks.map(j=>names[j]),tests:(inline?[tests[0]]:tests).map(t=>({...t,
-    traces:picks.map(j=>({...t.traces[j],rows:t.traces[j].rows.filter((_,k)=>!inline||k%3===0)}))}))}
+    traces:picks.map(j=>({...t.traces[j],rows:t.traces[j].rows.filter((_,k)=>!inline||k%3===2)}))}))}
   return template.replace('/* DATA */null',()=>JSON.stringify(data)).replace('data-appearance="local"',
     inline?'data-appearance="inline"':'data-appearance="local"')
 }
