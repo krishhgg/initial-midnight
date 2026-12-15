@@ -1,0 +1,58 @@
+#menus.school{background:linear-gradient(90deg,#06101cf2,#091825cf 23%,#04132260 41%,transparent 69%),linear-gradient(transparent 52%,#05101abb 82%,#050f1af7)}
+.school .shelf{width:min(36vw,58vh);top:48.5%}
+.school h1{font-size:min(6.2vh,4.47vw);margin-bottom:3.63vh}
+.drills{width:min(34vw,55vh);padding-left:.32em;display:grid;gap:.394vh}
+.drill{text-align:left;transform:skew(-8deg);padding:0 1.28em;border-bottom:1px solid #d4e7e83b;background:#07151a3d}
+.drill>span{height:6.44vh;display:flex;align-items:center;gap:.89em;transform:skew(8deg)}
+.drill b{font:italic 800 1.013em var(--display);color:var(--gold);letter-spacing:.06em}
+.drill .u-turn{width:1.4em;height:1.4em}
+.drill strong{font:italic 900 min(2.881vh,2.124vw) var(--display);text-transform:uppercase}
+.drill.current{background:var(--gold);color:var(--ink);box-shadow:-.236em 0 0 var(--ink),-.439em 0 0 var(--gold)}
+.drill.current b{color:var(--ink)}
+.stars{display:flex;margin-left:auto;gap:.17em}
+.stars i{display:flex;align-items:center}
+.stars svg,.thresholds svg{height:1.098em;width:1.098em}
+.earned svg,.thresholds svg{stroke:var(--gold);fill:var(--gold)}
+.stars .open{opacity:.42}
+.current .earned svg{stroke:var(--ink);fill:var(--ink)}
+.thresholds{display:flex;align-items:center;gap:.592em;margin-top:2.121em;font-size:.818em;font-weight:800;text-transform:uppercase}
+.thresholds b{display:flex}
+.thresholds b:not(:first-child){margin-left:.738em}
+.drill-best{position:absolute;right:4.33vw;top:5.87vh;display:grid;text-align:right;text-shadow:0 .13em .401em #000e;gap:.193em}
+.drill-best b,.briefing .eyebrow{font:italic 850 1.054em var(--display);text-transform:uppercase;letter-spacing:.099em;color:var(--gold)}
+.drill-best span{font-weight:700;font-size:.9em}
+.briefing{position:absolute;bottom:15.3vh;left:48.3vw;width:46.61vw;text-shadow:0 .091em .348em #000f}
+.briefing p{font-weight:600;font-size:min(2.184vh,1.719vw);line-height:1.431;max-width:31.5em;margin:.817em 0 1.181em}
+.drill-actions{display:flex;gap:.73em}
+.drill-actions .cta{margin:0;text-shadow:none;padding:.736em 1.046em;min-width:min(14.184vw,11.9em);font-size:min(2.308vh,1.731vw)}
+.drill-actions .secondary{background:#edf1ed}
+.drill-actions .secondary:hover{background:var(--gold)}
+.school .strip{gap:1.497em}
+.pedal-demo{position:absolute;top:15.2vh;left:var(--left);padding:1.315em 1.41em 1.14em;width:min(22.14vw,34vh);background:linear-gradient(107deg,#06121def,#0a1525b5);border-left:.24em solid var(--gold)}
+.coach-call{font:italic 850 min(2.75vh,1.781vw) var(--display);line-height:1.179;text-transform:uppercase;display:block;color:var(--gold);margin-bottom:.82em}
+.pedal-demo label{display:grid;grid-template-columns:1fr 1.286fr;align-items:center;margin-top:.473em;font-weight:800;text-transform:uppercase;font-size:.77em;line-height:1.61}
+.pedal-demo label>span{background:#def5ff2b;display:block;position:relative;height:.48em}
+.pedal-demo label i{position:absolute;inset:0 auto 0 0;background:var(--gold)}
+.pedal-demo label:first-child span:after{position:absolute;left:50%;content:'';width:1px;top:-.22em;bottom:-.22em;background:white}
+.pedal-demo label .pedal-1{background:#5cf3d4}
+.pedal-demo label .pedal-2,.pedal-demo label .pedal-3{background:#fd8061}
+.angle-readout{margin-top:1.06em;border-top:1px solid #eeeeee56;padding-top:.787em;text-transform:uppercase;font:800 .91em var(--display);white-space:pre}
+#menus.replay.clean .pedal-demo{display:none}
+.school-card{position:absolute;top:50%;right:6vw;width:min(39vw,56vh);transform:translateY(-50%);padding:2.19em 2.57em;background:#081823dc;border-top:.311em solid var(--gold)}
+.school-card header{display:flex;align-items:center;text-transform:uppercase;font:italic 900 1.782em var(--display)}
+.school-card dl{display:grid;grid-template-columns:1fr auto;gap:1.3vh 1em;align-items:center;margin:1.78em 0;border-block:1px solid #fff3;padding:1.5em 0}
+.school-card dt{font-weight:800;color:#cddde6;font-size:.922em}
+.school-card dd{margin:0;text-align:right;font:italic 850 1.57em var(--display)}
+.school-card p{font-size:1.053em;font-weight:600;line-height:1.534;margin-bottom:0}
+@media (max-aspect-ratio: 6/5){
+  .drill{padding-inline:.68em}
+  .drill>span{gap:.6em}
+  .drill b,.drill .u-turn,.stars,.thresholds,.briefing .eyebrow,.pedal-demo label{font-size:1.36vw}
+  .drill-actions{flex-wrap:wrap}
+  .school .strip{font-size:1.51vw}
+  .school-card{font-size:1.41vw}
+}
+@media (max-height:620px){
+  .school .shelf,.school-card,.pedal-demo{font-size:1.93vh}
+  .school .strip{font-size:1.97vh}
+}

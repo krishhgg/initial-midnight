@@ -1,0 +1,9 @@
+[
+  {"id":"microvan","length":3.39,"width":1.475,"height":1.869,"wheelbase":2.43,"radius":0.268,"mass":912},
+  {"id":"keitoras","length":3.39,"width":1.475,"height":1.79,"wheelbase":1.91,"radius":0.269,"mass":804},
+  {"id":"taxi","length":4.652,"width":1.723,"height":1.479,"wheelbase":2.702,"radius":0.308,"mass":1497},
+  {"id":"hatch","length":3.991,"width":1.681,"height":1.452,"wheelbase":2.498,"radius":0.292,"mass":1120},
+  {"id":"touring","length":4.638,"width":1.705,"height":1.472,"wheelbase":2.652,"radius":0.309,"mass":1410},
+  {"id":"family","length":4.52,"width":1.734,"height":1.796,"wheelbase":2.765,"radius":0.306,"mass":1540},
+  {"id":"trail","length":4.494,"width":1.788,"height":1.795,"wheelbase":2.61,"radius":0.357,"mass":1630}
+]

@@ -1,0 +1,100 @@
+import { chromium } from '@playwright/test'
+import {createServer} from 'vite'
+import {mkdir} from 'node:fs/promises'
+import {resolve} from 'node:path'
+import assert from 'node:assert/strict'
+const width=Number(process.env.WIDTH??1440)
+const height=Number(process.env.HEIGHT??810)
+await mkdir('artifacts',{recursive:true})
+const server=await createServer({logLevel:'error',server:{port:5187,host:'127.0.0.1'}})
+await server.listen()
+const browser=await chromium.launch({channel:'chromium',headless:true,args:['--disable-background-timer-throttling']})
+const page=await browser.newPage({viewport:{width,height},deviceScaleFactor:1,acceptDownloads:true})
+let errors=[]
+page.on('console',m=>{if(m.type()==='error')errors.push(m.text());if(!['debug','info'].includes(m.type())&&errors.length<5)console.log(m.type(),m.text().slice(0,2000))})
+page.on('pageerror',e=>{errors.push(e.message);console.error(e)})
+const shoot=async name=>{await page.waitForTimeout(337);await page.screenshot({path:resolve('artifacts/'+name+'.png')})}
+const press=key=>page.keyboard.press(key)
+const stats=()=>page.evaluate(()=>window.stats())
+const screen=async name=>{assert.equal((await stats()).screen,name);await shoot('ui-'+name)}
+try{
+ await page.goto(server.resolvedUrls.local[0])
+ await page.waitForFunction(()=>document.body.dataset.ready||document.querySelector('[data-error]'),null,{timeout:45000})
+ if(errors.length)throw Error('start')
+await press('m')
+  await shoot('atlas-wide')
+  const sheet=page.locator('.route-art')
+  const coords=(x,z)=>sheet.evaluate((el,[x,z])=>{
+    const p=new DOMPoint(x,z).matrixTransform(el.getScreenCTM())
+    return [p.x,p.y]
+  },[x,z])
+  const wheel=async(x,z,delta)=>{
+    const start=await coords(x,z)
+    await page.mouse.move(...start)
+    await page.mouse.wheel(0,delta)
+    await page.waitForTimeout(106)
+    const end=await coords(x,z)
+    assert.ok(Math.hypot(start[0]-end[0],start[1]-end[1])<6,'Map moved underneath the cursor')
+  }
+  const state=()=>page.evaluate(()=>{
+    const {ui}=window.dev
+    return {selected:ui.index,road:ui.custom?.road.id,aim:ui.atlas.aim,zoom:ui.atlas.position.zoom,x:ui.atlas.position.x,z:ui.atlas.position.z}
+  })
+  await wheel(40,675,-375)
+  await wheel(40,675,-308)
+  let from=await state()
+  assert.ok(from.zoom>6)
+  await shoot('atlas-city')
+  const [x,y]=await coords(40,675)
+  await page.mouse.move(x,y)
+  await page.mouse.down()
+  await page.mouse.move(x-191,y+107,{steps:9})
+  await page.mouse.up()
+  const moved=await state()
+  assert.ok(moved.x>from.x+82&&moved.z<from.z-36)
+  assert.equal(moved.road,undefined)
+  assert.equal(moved.selected,0)
+  await page.mouse.click(...await coords(240,539))
+  assert.equal((await state()).road,'market')
+  await shoot('atlas-pin')
+  await page.locator('[data-zoom="0"]').click()
+  assert.equal((await state()).zoom,1)
+  await page.mouse.click(...await coords(-1799,123))
+  assert.equal((await state()).selected,10)
+  await press('=')
+  await press('=')
+  await press('=')
+  await shoot('atlas-farms')
+  await press('ArrowDown')
+  await press('ArrowDown')
+  assert.ok(Math.abs((await state()).x-263)<180)
+  await press('r')
+  assert.equal((await state()).zoom,1)
+  await wheel(1760,-93,-309)
+  await wheel(1760,-93,-310)
+  await shoot('atlas-harbor')
+  // The park marker has moved off the Sumire intersection. A click
+  // at the crossing must drop a pin instead of taking over the marker.
+  await page.mouse.click(...await coords(1724,-74))
+  assert.ok((await state()).road)
+  await page.mouse.click(...await coords(1724,-44))
+  assert.equal((await state()).selected,27)
+  await shoot('atlas-park')
+  await press('r')
+  await wheel(-2782,83,-367)
+  await wheel(-2782,83,-355)
+  await page.mouse.click(...await coords(-2826,69))
+  assert.equal((await state()).selected,42)
+  await shoot('atlas-west')
+  await press('r')
+  await press('Escape')
+  await press('e')
+  await page.locator('[data-idx="4"]').click()
+  await shoot('atlas-lake')
+  await page.setViewportSize({width:1280,height:720})
+  await press('Escape')
+  await press('m')
+  await shoot('atlas-small')
+  assert.deepEqual(errors,[])
+  console.log('Map position, zoom anchor, drag, destinations, selection and shortcuts passed')
+}finally{await browser.close();await server.close()}

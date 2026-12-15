@@ -1,0 +1,78 @@
+import {icon} from './art'
+import {lessons,grade,lookAtDemo,type Demo} from '../sim/school'
+import {paceAt} from '../sim/hairpins'
+import {cars} from '../sim/cars'
+import type {Session} from '../sim/session'
+import type {Replay} from '../sim/replay'
+import './school.css'
+
+export const stars=(points:number)=>`<span class="stars" aria-label="${grade(points)} of 3 stars">${[1,2,3].map(k=>
+  '<i class="'+(grade(points)>=k?'earned':'open')+'">'+icon('star')+'</i>').join('')}</span>`
+
+export function school(g:Session,id:number){
+  const {bend,spec}=lessons[id]
+  const {school,teacher}=g.settings
+  const car=g.player.spec
+  const pace=paceAt(bend,g.forecast.current.wet,car.id==='s15')
+  const passed=school.filter(q=>grade(q.points)).length
+  const row=school[id]
+  return `<div class="shelf">
+    <div class="eyebrow">Nanase Pass &nbsp; / &nbsp; ${passed} of 7 cleared</div>
+    <h1>Drift school</h1>
+    <nav class="drills">${lessons.map(({bend,id:i,spec})=>`<button class="drill ${id===i?'current':''}" data-idx="${i}" aria-pressed="${id===i}">
+      <span><b>0${i+1}</b>
+      <svg class="u-turn" width="24" height="24" viewBox="0 0 24 24" aria-hidden="true">
+      <path d="M5 22V9a7 7 0 0 1 14 0v10m-5-5 5 6 5-6" stroke-width="2.7" stroke="currentColor" fill="none" transform="${bend.side===1?'translate(-1 0)':'translate(25 0) scale(-1 1)'}"/></svg>
+      <strong>${spec.title}</strong>${stars(school[i].points)}</span></button>`).join('')}</nav>
+      <div class="thresholds">${[100,400,1000].map((q,i)=>' <b>'+icon('star').repeat(i+1)+'</b> '+q.toLocaleString()+' pts').join('')}</div>
+    </div>
+    <div class="drill-best"><b>${car.chassis} &nbsp; / &nbsp; ${teacher?'Guide on':'Guide off'}</b><span>${row.points?row.points.toLocaleString()+' pts &nbsp; / &nbsp; '+cars[row.model].chassis+' best':'No score yet'}</span></div>
+    <section class="briefing">
+      <div class="eyebrow">${bend.side>0?'Right':'Left'} &nbsp; / &nbsp; ${bend.radius} m radius &nbsp; / &nbsp; ${Math.round((pace.entry+.22)*3.6)} km/h rolling start</div>
+      <p>${spec.detail}</p>
+      <div class="drill-actions"><button class="cta" data-act="start">Drive ${car.chassis} ${icon('arrow')}</button>
+      <button class="cta secondary" data-act="change">Watch demo ${icon('play')}</button></div>
+    </section>`
+}
+
+export const controllerReadout=`<section class="pedal-demo">
+   <strong class="coach-call"></strong>
+   <div class="inputs">${['Steering','Throttle','Brake','Handbrake'].map((label,i)=>
+     `<label>${label}<span><i class="pedal-${i}"></i></span></label>`).join('')}</div>
+   <div class="angle-readout"></div>
+</section>`
+
+export function updateReadout(root:HTMLElement,t:Replay,example:Demo,pad:boolean){
+  const input=lookAtDemo(example,t.cursor)
+  const id=t.spec.lesson!
+  const {bend,runIn}=lessons[id]
+  const before=runIn-t.progress
+  const after=bend.end-bend.start+before
+  const key=pad?'X':'Space'
+  const turn=bend.side===1?'right':'left'
+  const action=before>8?'Set up wide':input.handbrake>.22?'Turn '+turn+' + tap '+key:
+    before>1?'Turn '+turn:after<10?'Unwind the wheel':Math.abs(t.car.slip)>.26?'Balance the throttle':'Hold the line'
+  root.querySelector('.coach-call')!.textContent=action
+  root.querySelector('.angle-readout')!.textContent='Drift angle   '+Math.round(Math.abs(t.car.slip)*180/Math.PI)+'°'
+  const bars=root.querySelectorAll<HTMLElement>('.inputs i')
+  const values=[input.steer,input.throttle,input.brake,input.handbrake]
+  for(const [i,v] of values.entries()){
+    bars[i].style.width=(i===0?50:100)*Math.abs(v)+'%'
+    if(i===0)bars[i].style.left=50+Math.min(0,v)*50+'%'
+  }
+}
+
+export function report(g:Session){
+  const r=g.race!,a=g.lesson!,s=a.lesson
+  return `<section class="school-card">
+    <header>Hairpin 0${s.id+1} ${stars(a.blocked?0:r.drift.total)}</header>
+    <dl>
+      <dt>Entry speed</dt><dd>${a.entry?Math.round(a.entry)+' km/h':'—'}</dd>
+      <dt>Handbrake</dt><dd>${a.firstPull.toFixed(2)} s</dd>
+      <dt>Peak angle</dt><dd>${a.peak.toFixed(1)}°</dd>
+      <dt>Time sideways</dt><dd>${a.duration.toFixed(2)} s</dd>
+    </dl>
+    <div class="eyebrow">${a.blocked||'Driver notes'}</div>
+    <p>${a.feedback(r)}</p>
+  </section>`
+}

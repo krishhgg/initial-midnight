@@ -1,0 +1,57 @@
+.garage-actions{display:flex;align-items:stretch;gap:1em}
+.garage-actions .cta{margin:0;min-width:10.5em}
+.tune-car{
+  display:grid;grid-template-columns:auto 1fr;align-items:center;column-gap:.75em;
+  padding:.4em 1.18em .475em .938em;background:rgba(9,24,32,.84);border-right:.186em solid #fcf9ed79;
+  text-transform:uppercase;letter-spacing:.034em;font:italic 900 1.13em/1 var(--display);text-align:left;
+  transform:skew(-8deg)
+}
+.tune-car kbd{grid-row:span 2;font-size:.676em}
+.tune-car small{font:800 .62em/1 var(--type);color:var(--gold);letter-spacing:.1em}
+.tune-car:hover{background:var(--ice);color:var(--ink)}
+.tune-car:hover small{color:var(--ink)}
+.tuning{
+  position:absolute;left:var(--left);top:49%;width:min(36vw,54vh);transform:translateY(-50%);
+  pointer-events:auto;font-size:min(1em,1.85vh);font-variant-numeric:tabular-nums
+}
+.tuning header{display:flex;align-items:center;justify-content:space-between;gap:1em;margin:.42em 0 .768em}
+.tuning header h1{font-size:3.67em;line-height:.96;margin:0}
+.tuning header b{font:italic 900 1.48em/1 var(--display);text-transform:uppercase;color:var(--gold);margin:.59em .34em 0 0}
+.tuning nav{display:flex;align-items:stretch}
+.tuning nav button{flex:1 1 0;letter-spacing:.038em;white-space:nowrap}
+.presets{gap:.386em;transform:skew(-8deg)}
+.presets button{font:italic 800 1.11em/2 var(--display);text-transform:uppercase;background:#f1f5f527}
+.presets button[aria-pressed=true]{background:var(--gold);color:var(--ink)}
+.banks{margin:1.028em 0 .5em}
+.banks button{border-bottom:2px solid #ffffff4a;font-weight:700;line-height:2.6;font-size:.867em;color:#ebf5f8b5}
+.banks button[aria-pressed=true],.banks button:hover{color:var(--white);border-color:var(--gold)}
+.adjustments{display:grid;gap:2px}
+.adjustment{display:grid;grid-template-columns:2.76em 1fr 2.76em;height:3.59em;align-items:stretch;background:#132433ba}
+.adjustment.active{background:#f4f6f5;color:var(--ink)}
+.adjustment>button:hover{color:var(--gold);background:#0616246e}
+.adjustment>button:not(.tune-slider){font-size:1.39em;font-weight:800}
+.adjustment.active>button:hover{color:var(--ink);background:#ced9dcb5}
+.tune-slider{display:grid;grid-template-columns:auto auto;align-content:center;gap:.32em;touch-action:none;text-align:left;font-size:.932em;font-weight:600}
+.tune-slider b{justify-self:end;font-size:1.04em;font-weight:800}
+.tune-slider i{position:relative;display:block;grid-column:span 2;height:.237em;background:#ffffff3b;cursor:ew-resize;touch-action:none}
+.active .tune-slider i{background:#9db1b89c}
+.tune-slider i:before{content:"";display:block;width:var(--val);background:var(--gold);height:100%}
+.active .tune-slider i:before{background:#d38700}
+.tune-slider i:after{content:"";position:absolute;top:-.2em;height:.64em;width:2px;left:var(--stock);background:currentColor}
+.tune-slider:after{content:"";display:block;grid-column:span 2;margin-top:-.82em;height:.73em;cursor:ew-resize;pointer-events:none}
+.tune-note{height:6.154em;margin-top:1.073em;font-size:.891em;line-height:1.4;text-shadow:0 1px 5px #03090d;font-weight:500}
+.tune-note b{display:block;color:var(--gold);text-transform:uppercase;font-size:.904em;letter-spacing:.04em;margin-bottom:.227em}
+.tuning .cta{margin-top:.094em}
+.strip.tune-keys{gap:1.33em}
+.gear-chart{
+  position:absolute;bottom:14.08vh;left:66%;transform:translateX(-50%);
+  display:flex;align-items:center;gap:1em;font-size:.942em;
+  background:linear-gradient(106deg,#06101ad1,#0f1a23be);padding:.79em 1.55em .86em;
+  letter-spacing:.035em;font-variant-numeric:tabular-nums;
+}
+.gear-chart div{color:#dbe6f0bd;white-space:nowrap;text-align:right;font-size:.812em}
+.gear-chart strong{display:block;color:var(--ice);font-size:1em;letter-spacing:.02em;margin-bottom:.2em}
+.gear-chart span{font:italic 900 1.36em/.93 var(--display);min-width:1.44em;text-align:right}
+.gear-chart em{display:block;color:var(--gold);font-size:.61em;margin-bottom:.326em}
+@media(max-aspect-ratio:4/3){.tuning{font-size:min(1.81vh,1.48vw)}.gear-chart{font-size:.77em}.strip.tune-keys{gap:.92em}.tune-car{padding:.31em .74em}}
+@media(max-aspect-ratio:1/1){.tuning{font-size:min(1.7vh,2.22vw);width:60vw;top:52%}.gear-chart{display:none}.tune-keys{flex-wrap:wrap;width:82vw}}

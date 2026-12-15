@@ -1,0 +1,28 @@
+.controls .shelf.pedals{width:min(76vw,112vh)}
+.test-grid{display:grid;grid-template-columns:1.4fr 1fr;gap:3.3em;align-items:start}
+.test-grid .entry{height:5.79vh;min-height:2.42em}
+.test-grid .entry strong{display:flex;align-items:center;justify-content:space-between;gap:.66em;width:9em;white-space:nowrap}
+.test-grid .entry i{font-size:1.45em;font-style:normal;width:1.39em;text-align:center;line-height:1.33}
+.test-grid .entry i:hover{background:#0002}
+.test-grid p{min-height:3.8em}
+.test-grid aside{background:#132935a8;padding:1.363em 1.59em}
+.test-grid .eyebrow{color:#e2efed}
+.test-grid .curve{display:block;color:var(--gold);width:100%;height:17vh;overflow:visible}
+.pad-meter{display:grid;grid-template-columns:1fr auto;row-gap:.32em;margin-top:1.13em;font-weight:700;font-size:.88em}
+.pad-meter i{display:block;background:#ffffff38;height:.324em;grid-column:1/3;position:relative}
+.pad-meter b{position:absolute;inset:0 auto 0 0;background:var(--gold);width:0}
+.pad-meter[data-meter=steer] i::after{content:'';position:absolute;left:50%;width:1px;height:.824em;top:-.25em;background:white}
+.pad-meter[data-meter=brake] b{background:#ed7856}
+.pad-meter[data-meter=throttle] b{background:#66e8c0}
+@media(max-width:920px),(max-aspect-ratio:1/1){
+  .controls .shelf.pedals{width:86vw}
+  .test-grid{gap:1.52em}.test-grid .entry{padding:0 .7em}
+  .test-grid .entry strong{width:7.23em;gap:.25em}
+}
+@media(max-aspect-ratio:4/5){
+  .test-grid{grid-template-columns:1fr;gap:.5em}
+  .test-grid .curve{display:none}
+  .test-grid .entry{height:4.494vh}
+  .test-grid p{min-height:2.13em}
+  .test-grid aside{padding:1em}
+}

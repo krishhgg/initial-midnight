@@ -1,0 +1,75 @@
+import {loadLibrary,World,type Shape} from './mesh'
+import {StreetOcclusion} from './occlusion'
+import {Flock,type BirdData} from './birds'
+import {makeField} from './skylight'
+import {skyline} from './cityglass'
+import {plumes} from './onsen'
+import {terrain} from './terrain'
+import {streets} from './streets'
+import {place} from './place'
+import {moor} from './soundings'
+import {Neighborhood} from './visibility'
+import {packScenery,type PackedScenery} from './scenery'
+
+export type Request={
+  source:ReadableStream<Uint8Array<ArrayBuffer>>
+  water:Uint8Array<ArrayBuffer>
+}
+export interface Survey {
+  placement:PackedScenery
+  blocks:StreetOcclusion['blocks']
+  birds:BirdData
+  field:Uint16Array<ArrayBuffer>
+  glass:Float32Array<ArrayBuffer>
+}
+export interface District {
+  survey:Survey
+  meshes:World['meshes']
+  lights:World['lights']
+  relief:NonNullable<World['relief']>
+  heights:NonNullable<World['heights']>
+  horizon:World['horizon']
+  vents:Shape[]
+  water:Request['water']
+}
+export type Response={phase:string}|{failure:string}|{district:District}
+export type LoadStage=(name:string)=>void
+
+export async function assemble(request:Request,stage:LoadStage){
+  const world=new World(await loadLibrary(request.source))
+  stage('Building the mountain roads')
+  terrain(world)
+  streets(world)
+  stage('Opening the town')
+  place(world)
+  moor(world,request.water)
+  return world
+}
+
+export function finish(world:World,water:Request['water']):District{
+  const {meshes,lights,horizon,objects}=world
+  const field=makeField(world)
+  // Glazing assigns a reflection address to each facade before packing.
+  const glass=skyline(world)
+  const birds=new Flock(world,water).snapshot()
+  const blocks=new StreetOcclusion(world).blocks
+  const placement=packScenery(new Neighborhood(objects).clusters)
+  const survey={placement,blocks,birds,field,glass}
+  return {meshes,lights,horizon,survey,water,relief:world.relief!,heights:world.heights!,vents:plumes}
+}
+
+export function transfer(site:District){
+  // Some wiper data shares a buffer with the windscreen. Transfer that
+  // buffer once, preserving the original byte offsets in both views.
+  const buffers=new Set<ArrayBuffer>()
+  function add(view?:ArrayBufferView){
+    if(view?.buffer instanceof ArrayBuffer)buffers.add(view.buffer)
+  }
+  for(const m of site.meshes.values()){
+    add(m.vertices);add(m.indices);add(m.sweep);add(m.windshield);add(m.shell)
+  }
+  for(const v of Object.values(site.survey.placement))if(ArrayBuffer.isView(v))add(v)
+  add(site.heights);add(site.horizon);add(site.relief.floor)
+  add(site.survey.field);add(site.survey.glass);add(site.water)
+  return Array.from(buffers)
+}

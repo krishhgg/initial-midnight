@@ -1,0 +1,813 @@
+import {facadeBuffer} from './cityglass'
+import type {Region} from './region'
+import type {Survey} from './survey'
+import {WaterCoverage,WaterView,margin,spectrum} from './water-view'
+import {sheet} from './soundings'
+import {Flock} from './birds'
+import {Mirrors,mirrorHeight,mirrorWidth} from './mirrors'
+import {Headlamps} from './headlights'
+import { Plume } from './plume'
+import {evening} from '../sim/evening'
+import type { RoadBook } from '../sim/records'
+import { roadside } from './timing'
+import { snowfall } from './highlands'
+import { gondolas } from './ropeway'
+import { squall } from '../sim/weather'
+import {DrivingCamera,relativeProjection} from './projection'
+import { Matrix4, OrthographicCamera, type PerspectiveCamera, Vector3, WebGPUCoordinateSystem, type Camera } from 'three'
+import { type Vehicle } from '../sim/dynamics'
+import type { Weather } from '../sim/weather'
+import { clamp,smooth } from '../sim/math'
+import {lightStorage,movingLights} from './illumination'
+import { bladeData,type World } from './mesh'
+import {atmosphere} from './atmosphere'
+import {TrackMap} from './tracks'
+import type { Effects } from './effects'
+import { steeringRotation } from './articulation'
+import { GlassField,windowPlane } from './glass-field'
+import { Cabin,uploadInstruments } from './cabin'
+import { DrawList,type Draw } from './draw'
+import { localTraffic,course } from './traffic'
+import { crossing as ferry } from './inlet'
+import { shuttles } from './metro'
+import { express } from './viaduct'
+import { markers } from './docks'
+import type { Practice } from '../sim/cones'
+import type { Motorist } from '../sim/traffic'
+import type { CourseState } from '../sim/replay'
+import type { Ghost } from '../sim/ghost'
+import { addCar, paintRGB } from './camera'
+import {SheetCache} from './sheets'
+import {pilotOffset} from './wheels'
+import { circleOfConfusion, type Lens } from './lens'
+import { textureBank } from './textures'
+import {gallery} from '../sim/nanase'
+import { enclosure, tunnelSamples } from '../sim/tunnel'
+import { type Programs, programs, depthFormat, auxFormat, hdrFormat, shadowFormat,viewSize } from './pipelines'
+
+type Group={buffer:GPUBuffer,bind:GPUBindGroup}
+const attachments=(...views:GPUTextureView[]):GPURenderPassColorAttachment[]=>views.map(view=>({view,loadOp:'clear',storeOp:'store',clearValue:[0,0,0,0]}))
+const depth=(view:GPUTextureView,depthClearValue=0):GPURenderPassDepthStencilAttachment=>({view,depthLoadOp:'clear',depthStoreOp:'store',depthClearValue})
+const projection=(camera:Camera)=>new Matrix4().multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse)
+const dirs=[[1,0,0],[-1,0,0],[0,1,0],[0,-1,0],[0,0,1],[0,0,-1]]
+import { Reflection,cubeSize,captureMask } from './reflection'
+const N=2048,F=1536
+const vehicleBody=(role:number)=>role===2||role===3||role===5||role===6||role===8||role===40
+const reduced=typeof matchMedia==='function'?matchMedia('(prefers-reduced-motion: reduce)'):null
+const focus=new Vector3(),look=new Vector3(),partner=new Vector3()
+export type Frame={
+  book?:RoadBook
+  ghost?:Pick<Ghost,'opacity'|'car'>
+  lens?:Lens
+  shot?:boolean
+  camera:PerspectiveCamera,player:Vehicle,opponents:Vehicle[],paint:string,weather:Weather,time:number,dt:number,trafficTime:number,practice:Practice,
+  lamps:number,drivers:Motorist[],race?:CourseState,rivalPaint?:string,still?:boolean,garage?:boolean,photo?:boolean,cockpit?:boolean,hood?:boolean,quality:number,scale:number,effects?:Effects
+}
+export async function graphics(canvas:HTMLCanvasElement,prepare:()=>Promise<Region>,onError:(s:string)=>void){
+  const adapter=await navigator.gpu?.requestAdapter({powerPreference:'high-performance'})
+  const context=canvas.getContext('webgpu')
+  if(!adapter||!context)throw Error('WebGPU is unavailable. Use a current desktop browser with hardware acceleration enabled on HTTPS or localhost.')
+  const device=await adapter.requestDevice()
+  device.lost.then(e=>{if(e.reason!=='destroyed')onError('The graphics device stopped. Reload the game to reconnect. '+e.message)})
+  device.addEventListener('uncapturederror',e=>{console.error(e.error.message);onError(e.error.message)})
+  const format=navigator.gpu.getPreferredCanvasFormat()
+  context.configure({device,format,alphaMode:'opaque'})
+  const map=prepare()
+  const [pipes,{world,water,survey},assets]=await Promise.all([programs(device,format),map,textureBank(device,map)])
+  return new Renderer(device,context,canvas,world,water,pipes,assets,survey)
+}
+
+export class Renderer {
+  list:DrawList
+  flock:Flock
+  main:Group
+  otherViews:Group[]=[]
+  sky:GPUTextureView
+  skyGroup:GPUBindGroup
+  radiance:ReturnType<typeof atmosphere>
+  landGroup:GPUBindGroup
+  airGroup:GPUBindGroup
+  air:GPUTexture
+  sunMask:GPUTextureView
+  environment:Reflection
+  companion:Reflection
+  companionDepth:GPUTextureView
+  companionVisible=false
+  lastOpponent=new Vector3(Infinity,0,0)
+  cubeDepth:GPUTextureView
+  cabin=new Cabin()
+  glass:GlassField
+  finishGroup!:GPUBindGroup
+  windshields=new Map<string,Float32Array>()
+  windows=new Map<string,number[]>()
+  mirrors=new Mirrors()
+  mirror:GPUTextureView
+  mirrorDepth:GPUTextureView
+  compare:GPUSampler
+  linear:GPUSampler
+  near:GPUTextureView
+  nearTexture:GPUTexture
+  canopyTexture:GPUTexture
+  canopyView:GPUTextureView
+  canopyCenter=new Vector3(Infinity,0,0)
+  canopySun=new Vector3()
+  canopyValid=false
+  canopyAt=-Infinity
+  canopyRain=0
+  far:GPUTextureView
+  farSun:GPUTextureView
+  projectorMap:GPUTextureView
+  lamps=new Headlamps()
+  frame=0
+  x=0
+  y=0
+  farCamera=new OrthographicCamera()
+  nearCamera=new OrthographicCamera()
+  probeCamera=new DrivingCamera(90,1,.43,12740)
+  lastEye=new Vector3(Infinity,0,0)
+  lastLighting=new Vector3()
+  width=0
+  height=0
+  worldBind:GPUBindGroup
+  probeBind:GPUBindGroup
+  targets:GPUTexture[]=[]
+  post!:GPUBindGroup
+  // One view per mip keeps render attachments disjoint from the sampled input.
+  diffusion:{target:GPUTextureView,source:GPUBindGroup}[]=[]
+  postSpread!:GPUBindGroup
+  postFinal!:GPUBindGroup
+  history:GPUTextureView[]=[]
+  temporalGroups:GPUBindGroup[]=[]
+  composed!:GPUTextureView
+  valid=false
+  previousVP=new Matrix4()
+  previousBody=new Matrix4()
+  previousDrivers=new WeakMap<Vehicle,Matrix4>()
+  reflectiveRival?:Vehicle
+  metering!:GPUBindGroup
+  plume:Plume
+  iris:GPUBuffer
+  light!:GPUTextureView
+  normals!:GPUTextureView
+  depth!:GPUTextureView
+  effects!:GPUTextureView
+  waves:GPUBindGroup
+  waterView:WaterView
+  coverage:WaterCoverage
+  bed:GPUTextureView
+  reflectionLight!:GPUTextureView
+  reflectionDepth!:GPUTextureView
+  waterBind!:GPUBindGroup
+  wetLight!:GPUTextureView
+  wetDepth!:GPUTextureView
+  glow!:GPUTextureView
+  mist!:GPUTextureView
+  bloom!:GPUTextureView
+  tracks:TrackMap
+  uniforms=new Float32Array(viewSize/4)
+  constructor(public device:GPUDevice,public context:GPUCanvasContext,public canvas:HTMLCanvasElement,
+    public world:World,water:Uint8Array<ArrayBuffer>,public pipes:Programs,assets:Awaited<ReturnType<typeof textureBank>>,survey?:Survey){
+    this.glass=new GlassField(device,pipes.film)
+    this.tracks=new TrackMap(device,pipes.tracks,assets.tracks)
+    this.compare=assets.compare
+    this.linear=assets.linear
+    // The production draw list releases the CPU mesh archive after upload.
+    // Copy the glass dimensions so they don't keep the archive alive.
+    for(const mesh of world.meshes.values())if(mesh.windshield)this.windshields.set(mesh.name,mesh.windshield.slice())
+    for(const mesh of world.meshes.values())if(mesh.name.endsWith('_dash'))this.windows.set(mesh.name,windowPlane(mesh))
+    const shifts=bladeData(world.meshes)
+    const keys=device.createBuffer({label:'Blade sweeps',size:shifts.byteLength,usage:GPUBufferUsage.STORAGE,mappedAtCreation:true})
+    new Uint8Array(keys.getMappedRange()).set(shifts)
+    keys.unmap()
+    const facades=facadeBuffer(device,world,survey?.glass)
+    this.flock=new Flock(world,water,survey?.birds)
+    this.list=new DrawList(device,world,survey)
+    const sheets=this.list.sheets=new SheetCache(this.list,pipes.sheets)
+    this.coverage=new WaterCoverage(device)
+    this.waterView=new WaterView(water,assets.shoreline,world.ground)
+    const bottom=device.createTexture({label:'Water depth and river flow',size:[sheet,sheet],format:'rgba8unorm',usage:GPUTextureUsage.COPY_DST|GPUTextureUsage.TEXTURE_BINDING})
+    device.queue.writeTexture({texture:bottom},water,{bytesPerRow:sheet*4},[sheet,sheet])
+    this.bed=bottom.createView()
+    const storage=lightStorage(device,world)
+    this.air=device.createTexture({label:'Scattered light and transmission',size:[192,112,64],format:hdrFormat,dimension:'3d',
+      usage:GPUTextureUsage.STORAGE_BINDING|GPUTextureUsage.TEXTURE_BINDING|GPUTextureUsage.COPY_SRC})
+    const volume=this.air.createView()
+    this.landGroup=this.bind(pipes.hills,[assets.hills])
+    const view=()=>{
+      const buffer=device.createBuffer({size:viewSize,usage:GPUBufferUsage.UNIFORM|GPUBufferUsage.COPY_DST})
+      const bind=this.bind(pipes.global,[{buffer},assets.sampler,assets.linear,assets.noise,assets.artwork,assets.trees,assets.volume,assets.canopy,volume,...storage,assets.surfaces,{buffer:keys},facades,{buffer:sheets.output}])
+      return {buffer,bind}
+    }
+    this.main=view()
+    const waveList=spectrum()
+    const waveBuffer=device.createBuffer({label:'Water wave modes',size:waveList.byteLength,usage:GPUBufferUsage.UNIFORM,mappedAtCreation:true})
+    new Float32Array(waveBuffer.getMappedRange()).set(waveList)
+    waveBuffer.unmap()
+    this.waves=device.createBindGroup({layout:pipes.swell.getBindGroupLayout(0),entries:[
+      {binding:0,resource:{buffer:this.main.buffer}},
+      {binding:12,resource:{buffer:waveBuffer}},{binding:15,resource:assets.waves}
+    ]})
+    this.iris=device.createBuffer({label:'Exposure',size:48,usage:GPUBufferUsage.STORAGE|GPUBufferUsage.COPY_SRC})
+    this.otherViews=Array.from({length:16},view)
+    this.sunMask=this.texture(384,384,'rg8unorm').createView()
+    const sky=device.createTexture({label:'Cloud field and daylight dome',size:[2048,512],format:hdrFormat,mipLevelCount:4,
+      usage:GPUTextureUsage.STORAGE_BINDING|GPUTextureUsage.TEXTURE_BINDING})
+    this.sky=sky.createView()
+    this.radiance=atmosphere(device,pipes,sky.createView({baseMipLevel:3,mipLevelCount:1}),this.main.buffer,assets.linear)
+    this.skyGroup=device.createBindGroup({layout:pipes.cloud.getBindGroupLayout(0),entries:[
+      {binding:0,resource:{buffer:this.main.buffer}},
+      {binding:1,resource:assets.sampler},
+      {binding:3,resource:assets.noise},
+      {binding:6,resource:assets.volume},
+      {binding:15,resource:sky.createView({mipLevelCount:1})}
+    ]})
+    this.nearTexture=device.createTexture({label:'Contact shadows',size:[N,N],format:shadowFormat,
+      usage:GPUTextureUsage.RENDER_ATTACHMENT|GPUTextureUsage.TEXTURE_BINDING|GPUTextureUsage.COPY_DST})
+    this.near=this.nearTexture.createView()
+    this.canopyTexture=device.createTexture({label:'Canopy depth',size:[N,N],format:shadowFormat,
+      usage:GPUTextureUsage.RENDER_ATTACHMENT|GPUTextureUsage.COPY_SRC})
+    this.canopyView=this.canopyTexture.createView()
+    const atlas=this.texture(F,F,shadowFormat,2)
+    this.far=atlas.createView({dimension:'2d-array'})
+    this.farSun=atlas.createView({dimension:'2d',arrayLayerCount:1})
+    this.projectorMap=atlas.createView({dimension:'2d',baseArrayLayer:1,arrayLayerCount:1})
+    this.airGroup=device.createBindGroup({layout:pipes.fog.getBindGroupLayout(0),entries:[
+      {binding:0,resource:{buffer:this.main.buffer}},
+      {binding:1,resource:assets.sampler},
+      {binding:2,resource:assets.linear},
+      {binding:6,resource:assets.volume},
+      {binding:8,resource:this.sunMask},
+      {binding:9,resource:storage[0]},
+      {binding:10,resource:storage[1]},
+      {binding:11,resource:this.near},
+      {binding:12,resource:this.far},
+      {binding:13,resource:assets.compare},
+      {binding:14,resource:volume}
+    ]})
+    this.plume=new Plume(device,pipes,this.main.buffer,assets.linear,assets.volume,assets.sampler,this.near,this.sunMask,this.far,assets.compare)
+    this.environment=new Reflection(device,assets.linear)
+    this.companion=new Reflection(device,assets.linear,128,this.environment)
+    this.companionDepth=this.texture(128,128,depthFormat).createView()
+    this.cubeDepth=this.texture(cubeSize,cubeSize,depthFormat).createView()
+    const empty=this.texture(1,1,hdrFormat,6).createView({dimension:'cube'})
+    this.mirror=this.texture(mirrorWidth,mirrorHeight,hdrFormat).createView()
+    this.mirrorDepth=this.texture(mirrorWidth,mirrorHeight,depthFormat).createView()
+    const blank=this.texture(1,1,hdrFormat).createView()
+    this.worldBind=this.bind(pipes.world,[this.near,this.far,assets.compare,this.sky,this.environment.map,this.environment.brdf,this.mirror,assets.paving,this.sunMask,this.companion.map])
+    this.probeBind=this.bind(pipes.world,[this.near,this.far,assets.compare,this.sky,empty,this.environment.brdf,blank,assets.paving,this.sunMask,empty])
+    this.probeCamera.projectionMatrix.elements[0]*=-1
+  }
+  texture(width:number,height:number,format:GPUTextureFormat,layers=1){
+    return this.device.createTexture({size:[width,height,layers],format,usage:GPUTextureUsage.TEXTURE_BINDING|GPUTextureUsage.RENDER_ATTACHMENT})
+  }
+  bind(layout:GPUBindGroupLayout,resources:GPUBindingResource[]){
+    return this.device.createBindGroup({layout,entries:resources.map((resource,binding)=>({binding,resource}))})
+  }
+  resize(scale:number,output=0){
+    const {canvas}=this
+    const w=canvas.clientWidth || innerWidth,h=canvas.clientHeight || innerHeight
+    const ratio=output?Math.min(output/w,Math.sqrt(9_437_184/(w*h))):Math.min(1.5,window.devicePixelRatio,2304/w)*scale
+    const x=Math.max(320,Math.round(w*ratio/4)*4)
+    const y=Math.max(180,Math.round(h*ratio/4)*4)
+    if(x===this.width&&y===this.height)return
+    canvas.width=this.width=x;canvas.height=this.height=y
+    for(const img of this.targets)img.destroy()
+    this.targets=[]
+    const image=(format:GPUTextureFormat,factor=1,label='')=>{
+      const t=this.texture(x/factor,y/factor,format)
+      if(label)t.label=label
+      this.targets.push(t)
+      return t.createView()
+    }
+    this.light=image(hdrFormat)
+    this.normals=image(auxFormat)
+    this.depth=image(depthFormat)
+    const aerosol=this.device.createTexture({label:'Volume integral',size:[x/2,y/2],format:hdrFormat,
+      usage:GPUTextureUsage.TEXTURE_BINDING|GPUTextureUsage.STORAGE_BINDING})
+    this.targets.push(aerosol)
+    const haze=aerosol.createView()
+    this.plume.resize(this.depth,haze)
+    this.wetLight=image(hdrFormat,2)
+    this.wetDepth=image(depthFormat,2)
+    this.reflectionLight=image(hdrFormat,2,'Water reflection')
+    this.reflectionDepth=image(depthFormat,2)
+    // This pass uses the two texture slots otherwise occupied by the
+    // wing mirrors and the pavement mask. The device limit stays at 16.
+    this.waterBind=this.bind(this.pipes.world,[this.near,this.far,this.compare,this.sky,this.environment.map,this.environment.brdf,this.reflectionLight,this.bed,this.sunMask,this.companion.map])
+    this.effects=image(hdrFormat,2)
+    const glow=this.device.createTexture({label:'Lens scatter',size:[x/4,y/4],mipLevelCount:5,
+      format:hdrFormat,usage:GPUTextureUsage.TEXTURE_BINDING|GPUTextureUsage.RENDER_ATTACHMENT})
+    this.targets.push(glow)
+    const levels=Array.from({length:5},(_,i)=>glow.createView({baseMipLevel:i,mipLevelCount:1}))
+    this.glow=levels[0]
+    this.mist=image('rg16float',4)
+    this.bloom=image(hdrFormat,4)
+    this.composed=image(hdrFormat)
+    this.history=[image(hdrFormat),image(hdrFormat)]
+    this.metering=this.device.createBindGroup({layout:this.pipes.metering.getBindGroupLayout(0),entries:[
+      {binding:0,resource:{buffer:this.main.buffer}},
+      {binding:2,resource:this.linear},
+      {binding:12,resource:this.light},{binding:13,resource:this.normals},
+      {binding:14,resource:{buffer:this.iris}},{binding:15,resource:this.depth}
+    ]})
+    this.temporalGroups=this.history.map(h=>this.bind(this.pipes.fx,[this.composed,this.normals,this.depth,h,this.bloom,this.near,this.far,this.compare,this.sunMask,{buffer:this.iris},haze]))
+    this.valid=false
+    const table=[this.light,this.normals,this.depth]
+    this.post=this.bind(this.pipes.fx,[...table,this.wetLight,this.sky,this.near,this.far,this.compare,this.sunMask,{buffer:this.iris},haze])
+    const scatter=(input:GPUTextureView)=>this.bind(this.pipes.fx,[...table,this.effects,input,this.near,this.far,this.compare,this.sunMask,{buffer:this.iris},haze])
+    this.diffusion=levels.slice(1).map((target,i)=>({target,source:scatter(levels[i])}))
+    this.postSpread=scatter(glow.createView())
+    this.postFinal=this.bind(this.pipes.fx,[...table,this.effects,this.bloom,this.near,this.far,this.compare,this.mist,{buffer:this.iris},haze])
+    const resources=[...table,this.effects,this.bloom,this.mist,{buffer:this.iris},haze,this.glass.texture]
+    this.finishGroup=this.device.createBindGroup({layout:this.pipes.develop,
+      entries:resources.map((resource,i)=>({binding:i<5?i:i+3,resource}))})
+  }
+  fitShadow(camera:OrthographicCamera,light:Vector3,radius:number,point:Vector3,texels:number){
+    camera.coordinateSystem=WebGPUCoordinateSystem
+    camera.left=-radius;camera.right=radius;camera.top=radius;camera.bottom=-radius;camera.near=.1;camera.far=radius*5
+    camera.position.copy(point).addScaledVector(light,radius*2.31)
+    camera.lookAt(point)
+    camera.updateMatrixWorld()
+    camera.updateProjectionMatrix()
+    const vp=projection(camera)
+    const px=vp.elements[12]*texels*.5,py=vp.elements[13]*texels*.5
+    camera.projectionMatrix.elements[12]+=(Math.round(px)-px)*2/texels
+    camera.projectionMatrix.elements[13]+=(Math.round(py)-py)*2/texels
+  }
+  cameraUpload(view:Group,camera:Camera,p=camera.projectionMatrix){
+    const vp=relativeProjection(camera,p)
+    vp.toArray(this.uniforms,0)
+    vp.invert().toArray(this.uniforms,16)
+    camera.position.toArray(this.uniforms,64)
+    this.device.queue.writeBuffer(view.buffer,0,this.uniforms)
+  }
+  configure(frame:Frame,motorists:Vehicle[]){
+    const {player:v,weather:w,time,dt,quality:q,camera}=frame
+    const u=this.uniforms
+    projection(this.nearCamera).toArray(u,32)
+    projection(this.farCamera).toArray(u,48)
+    const storm=squall(time,w.rain)
+    const lens=frame.lens
+    const focalPlane=Math.max(.719,camera.position.distanceTo(focus))
+    const blur=frame.shot?circleOfConfusion(camera,focalPlane,1.81):0
+    u.set([lens?.count??0,blur,focalPlane,this.companionVisible?1:0],476)
+    u.set([w.mist,reduced?.matches?0:storm.flash,storm.bearing,v.gear<0?1:0],472)
+    const fair=evening(time,v,w.night)
+    if(reduced?.matches||frame.garage)u.fill(0,468,472)
+    else u.set([...fair.color.map(x=>x*fair.light),smooth(.39,.896,w.night)],468)
+    u[67]=time
+    w.sun.toArray(u,68);u[71]=w.strength
+    w.sunlight.toArray(u,72);u[75]=w.exposure*(lens?.exposure??1)
+    u.set([w.wet,w.rain,w.haze,w.dusk,v.x,v.y,v.z,v.a,v.speed,v.braking,v.yaw,0],76)
+    u.set([this.width,this.height,1/this.width,1/this.height,q,1/N,1/F,dt],88)
+    w.horizon.toArray(u,96);w.zenith.toArray(u,100);w.ambient.toArray(u,104)
+    u[107]=frame.race?-1:frame.trafficTime%36
+    u.set([w.night,frame.still?0:1,camera.near,camera.far],108)
+    let count=0
+    for(const driver of motorists.slice(0,q===0?2:frame.opponents.length>1?5:4)){
+      const k=112+count*8
+      const dx=Math.sin(driver.a),dz=-Math.cos(driver.a)
+      const z=driver.spec.length*.483
+      u.set([driver.x+dx*(z+1.286),driver.y+.68,driver.z+dz*(z+1.286),1/(9*9),20.8,18.3,12.81,0],k)
+      u.set([driver.x-dx*(z+.442),driver.y+.57,driver.z-dz*(z+.442),1/15,3.7+driver.braking*12,.138,.055,0],k+8)
+      count+=2
+    }
+    u[87]=count
+    movingLights(u)
+    // Reproject the static scene and the moving vehicle independently. Compose the
+    // matrices in double precision so hairpins far from the origin stay stable.
+    const base=projection(camera)
+    const inv=base.clone().invert()
+    const body=new Matrix4().makeRotationY(-v.a).setPosition(v.x,v.y,v.z)
+    const carInverse=body.clone().invert()
+    this.previousVP.clone().multiply(inv).toArray(u,368)
+    this.previousVP.clone().multiply(this.previousBody).multiply(carInverse).multiply(inv).toArray(u,384)
+    const grid=[v,...frame.opponents]
+    u[465]=grid.length
+    u[466]=this.list.probeSlot
+    u[467]=q>0&&(w.wet>.035||frame.garage)&&(!(frame.hood||frame.cockpit)||frame.opponents.length>0)?1:0
+    for(const [index,driver] of grid.entries()){
+      const address=pilotOffset(index)
+      u.set([driver.x,driver.y,driver.z,driver.a],address)
+      u.set([driver.look,clamp(driver.ax*.0083,-.114,.084),clamp(driver.ay*.0086,-.135,.135),driver.reach],address+4)
+      u.set([driver.leverX,driver.leverZ,driver.spec.id==='nsx'?-1:1,steeringRotation(driver.steer)],address+8)
+      u.set(this.windshields.get(driver.spec.id+'_arms')!,address+12)
+      uploadInstruments(u,address+84,driver)
+      if(index===0){
+        if(this.glass.populated)u.set(this.windows.get(driver.spec.id+'_dash')!,address+86)
+        else u[address+86]=0
+        continue
+      }
+      const rigid=new Matrix4().makeRotationY(-driver.a).setPosition(driver.x,driver.y,driver.z)
+      const previous=this.previousDrivers.get(driver)??rigid
+      this.previousVP.clone().multiply(previous).multiply(rigid.clone().invert()).multiply(inv).toArray(u,address+16)
+      this.previousDrivers.set(driver,rigid)
+    }
+    const phase=this.frame%8
+    const x=[0,-.25,.25,-.375,.125,-.125,.375,-.4375][phase]+.0546875
+    const y=[-1,1,-2.333,-.333,1.667,-1.667,.333,2.333][phase]/6
+    u.set([this.valid?1:0,phase,x,y],400)
+    const orbit=w.orbit
+    const l=w.sun.clone()
+    if(orbit)l.lerp(orbit.sun,orbit.weight)
+    l.normalize().multiplyScalar(1400).add(camera.position).project(camera)
+    u.set([.5+l.x*.5,.5-l.y*.5,l.z,frame.garage?1:0],404)
+    const p=v.road
+    const grade=p?p.slope*Math.cos(v.a-p.a)+p.bank*Math.sin(v.a-p.a):0
+    const inside=enclosure(p)
+    const light=this.lamps.update(u,grid,w,frame.lamps,q,Math.abs(dt),!this.valid,!!frame.garage)
+    u.set([inside,grade,frame.photo?1:0,light],408)
+    u.set(tunnelSamples,412)
+    if(orbit){
+      orbit.sun.toArray(u,u.length-24)
+      orbit.moon.toArray(u,u.length-20)
+      u[u.length-21]=orbit.weight
+      u[u.length-17]=orbit.rotation
+    }else{
+      w.sun.toArray(u,u.length-24)
+      u.set([0,-.726,.172,.651,0],u.length-21)
+    }
+    const g=gallery
+    u.set([g.x,g.y,g.z,(g.end-g.start)*.5,g.dx,g.dz,g.slope,g.bend],u.length-16)
+    this.cabin.upload(u,inv,!!frame.cockpit)
+    this.previousVP.copy(base)
+    this.previousBody.copy(body)
+    this.valid=true
+    const jitter=camera.projectionMatrix.clone()
+    jitter.elements[8]+=2*x/this.width
+    jitter.elements[9]+=2*y/this.height
+    this.cameraUpload(this.main,camera,jitter)
+  }
+  render(frame:Frame){
+    const {camera,player:v,opponents,paint,quality:q}=frame
+    const {list,pipes:p,device}=this
+    this.resize(frame.scale,frame.lens?.busy?frame.lens.width:0)
+    focus.set(v.x,v.y,v.z)
+    const moved=frame.weather.sun.distanceToSquared(this.lastLighting)
+    const jump=this.lastEye.distanceToSquared(focus)>18*18||moved>.021
+    const change=moved>.00009
+    const far=jump||change||this.frame%12===0
+    this.lastEye.copy(focus);this.lastLighting.copy(frame.weather.sun)
+    list.begin(focus)
+    list.race=!!frame.race
+    list.photo=!!frame.photo
+    if(!frame.garage)snowfall(list,v.x,v.y,v.z,frame.weather.rain)
+    if(!frame.garage){
+      shuttles(list,frame.time,v.x,v.z)
+      ferry(list,frame.time,v.x,v.z,this.uniforms)
+    }
+    express(list,frame.time,v.x,v.z)
+    if(!frame.garage)gondolas(list,frame.time,v.x,v.z)
+    addCar(list,v,paintRGB(paint),frame.hood||frame.cockpit,0,this.uniforms)
+    this.cabin.wash(v,frame.weather.rain,frame.dt,!!frame.still)
+    if(frame.cockpit)this.cabin.add(list,v,camera)
+    for(const [i,rival] of opponents.entries()){
+      addCar(list,rival,paintRGB(i===0&&frame.rivalPaint?frame.rivalPaint:rival.spec.paint),false,i+1,this.uniforms)
+    }
+    const ghost=frame.ghost
+    if(ghost&&ghost.opacity>.019){
+      const from=list.dynamic.length
+      addCar(list,ghost.car,[1,1,1])
+      for(let i=from;i<list.dynamic.length;i++){
+        const o=list.dynamic[i]
+        o.data=[35,ghost.opacity,o.data[2],o.data[1]]
+        o.cast=false
+      }
+    }
+    const nearby=localTraffic(list,frame.drivers,v)
+    const metric=(driver:Vehicle)=>Math.hypot(v.x-driver.x,v.z-driver.z)
+    const order=opponents.slice().sort((a,b)=>metric(a)-metric(b))
+    nearby.unshift(...order)
+    if(!frame.garage)this.flock.draw(list,v,nearby,frame.time,!frame.still)
+    if(frame.race)course(list,frame.race)
+    if(!frame.garage)markers(list,frame.practice,v)
+    if(frame.book&&!frame.garage&&!frame.race)roadside(list,v,frame.book)
+    const smoky=q>0&&!frame.garage&&this.plume.prepare(v,frame.effects)
+    frame.effects?.draw(list,camera,frame.time,smoky)
+    look.copy(focus)
+    look.x+=Math.sin(v.a)*13;look.z-=Math.cos(v.a)*13
+    // Keep the forest in a fixed light projection for four frames. The
+    // wind moves the leaves less than a texel during a normal interval.
+    const rebuild=!this.canopyValid||jump||!this.valid||q>1||frame.photo||this.frame%4===2||
+      Math.abs(frame.time-this.canopyAt)>.084||Math.abs(frame.weather.rain-this.canopyRain)>.12||
+      look.distanceToSquared(this.canopyCenter)>16||frame.weather.sun.distanceToSquared(this.canopySun)>.0000021
+    if(rebuild){
+      this.canopyCenter.copy(look)
+      this.canopyAt=frame.time;this.canopyRain=frame.weather.rain
+      this.canopySun.copy(frame.weather.sun)
+      this.fitShadow(this.nearCamera,frame.weather.sun,49,look,N)
+    }
+    if(far)this.fitShadow(this.farCamera,frame.weather.sun,176,focus,F)
+    if(jump)this.valid=false
+    const faces=captureMask(this.frame,q,jump,!!frame.garage)
+    for(let f=0;f<6;f++)if(faces&(1<<f)){
+      this.uniforms.set([focus.x,focus.y+1.219,focus.z,frame.time],480+4*f)
+    }
+    // Keep the other car out of its own reflection. A second lower-resolution
+    // probe sees the player and the same road from the rival's windscreen.
+    // Hold the second probe on the nearest opponent until a new subject
+    // is clearly closer. Stable driver slots keep motion vectors continuous.
+    const last=this.reflectiveRival
+    const other=last&&opponents.includes(last)&&metric(last)<metric(order[0])+3.6?last:order[0]
+    list.probeSlot=other?opponents.indexOf(other)+1:0
+    this.reflectiveRival=other
+    if(other)partner.set(other.x,other.y,other.z)
+    const close=!!other&&q>0&&partner.distanceToSquared(focus)<(this.companionVisible?55:46)**2
+    const shift=jump||last!==other||!this.companionVisible||partner.distanceToSquared(this.lastOpponent)>18**2
+    const reverse=close?captureMask(this.frame+3,1,shift,false):0
+    this.companionVisible=close
+    if(close){
+      this.lastOpponent.copy(partner)
+      for(let f=0;f<6;f++)if(reverse&(1<<f)){
+        this.uniforms.set([partner.x,partner.y+1.219,partner.z,frame.time],504+4*f)
+      }
+    }
+    // Update one sample per 4x4 sky tile in a Bayer sequence instead of
+    // sweeping a visible boundary across the cloud deck.
+    const i=(q===0?this.frame>>1:this.frame)%16
+    const stride=jump?1:4
+    const x=((i&1)<<1)+((i>>2)&1),y=(((i>>1)&1)<<1)+(i>>3)
+    this.uniforms.set([jump?0:x,jump?0:x^y,stride,smoky?(frame.photo||frame.shot?2:1):0],528)
+    const water=this.waterView
+    water.update(camera,!frame.garage&&q>0)
+    const query=water.open&&!frame.photo&&!jump?this.coverage.request(camera,this.frame,water):undefined
+    this.uniforms.set([0,water.normal.y,water.normal.z,water.offset,water.fade,margin,Number(water.river),frame.weather.rain],this.uniforms.length-8)
+    const encoder=device.createCommandEncoder()
+    if(frame.cockpit)this.glass.draw(encoder,frame,this.cabin,jump)
+    this.configure(frame,nearby)
+    list.sheets!.update(encoder,this.main.buffer,this.uniforms,v,opponents)
+    this.radiance(encoder,frame.weather.orbit,camera.position.y,q)
+    this.tracks.draw(encoder,v,frame.garage?undefined:frame.effects?.tracks)
+    const screen=(target:GPUTextureView,program:GPURenderPipeline,bind?:GPUBindGroup,second?:GPUTextureView)=>{
+      const pass=encoder.beginRenderPass({colorAttachments:second?attachments(target,second):attachments(target)})
+      pass.setPipeline(program);pass.setBindGroup(0,this.main.bind)
+      if(bind)pass.setBindGroup(1,bind)
+      pass.draw(3);pass.end()
+    }
+    // Each texel holds the optical transmission on a ray parallel to
+    // the sunlight. A partial refresh tracks moving clouds between jumps.
+    if(jump||change)screen(this.sunMask,p.sunMask,this.landGroup)
+    else if(this.frame%2===0){
+      const pass=encoder.beginRenderPass({colorAttachments:[{view:this.sunMask,loadOp:'load',storeOp:'store'}]})
+      pass.setPipeline(p.sunMask)
+      pass.setBindGroup(0,this.main.bind)
+      pass.setBindGroup(1,this.landGroup)
+      pass.setScissorRect(48*((this.frame>>1)%8),0,48,384)
+      pass.draw(3);pass.end()
+    }
+    if(jump||this.frame%2===0||q>0){
+      const pass=encoder.beginComputePass()
+      pass.setPipeline(p.cloud)
+      pass.setBindGroup(0,this.skyGroup)
+      pass.dispatchWorkgroups(256/stride,64/stride)
+      pass.end()
+    }
+    const shadow=(which:'near'|'far',cam:OrthographicCamera,radius:number)=>{
+      const a=list.prepare(cam,focus,which,radius)
+      const leaves=a.filter(d=>d.model.forest)
+      const local=which==='near'
+      const attachment=depth(local?this.near:this.farSun,1)
+      if(local){
+        if(rebuild){
+          const amount=leaves.reduce((n,d)=>n+d.n*(d.part??d.model).size,0)
+          this.canopyValid=q<2&&!frame.photo&&amount>492000
+          if(this.canopyValid){
+            const tree=encoder.beginRenderPass({colorAttachments:[],depthStencilAttachment:depth(this.canopyView,1)})
+            tree.setPipeline(p.nearTrees);tree.setBindGroup(0,this.main.bind)
+            list.draw(tree,leaves)
+            tree.end()
+          }
+        }
+        if(this.canopyValid){
+          encoder.copyTextureToTexture({texture:this.canopyTexture},{texture:this.nearTexture},[N,N])
+          attachment.depthLoadOp='load'
+        }
+      }
+      const pass=encoder.beginRenderPass({colorAttachments:[],depthStencilAttachment:attachment})
+      pass.setPipeline(p[which]);pass.setBindGroup(0,this.main.bind)
+      list.draw(pass,a.filter(d=>!d.model.forest))
+      if(leaves.length&&!(local&&this.canopyValid)){
+        pass.setPipeline(which==='near'?p.nearTrees:p.farTrees)
+        list.draw(pass,leaves)
+      }
+      pass.end()
+    }
+    shadow('near',this.nearCamera,96)
+    if(far)shadow('far',this.farCamera,267)
+    if(this.lamps.active){
+      const map=encoder.beginRenderPass({label:'Projector shadows',colorAttachments:[],depthStencilAttachment:depth(this.projectorMap,1)})
+      const casters=list.prepare(this.lamps.volume,focus,'beam',101)
+      map.setBindGroup(0,this.main.bind)
+      const size=q===1?1024:F
+      for(let i=0;i<2;i++){
+        map.setViewport(0,i*F/2,size,size/2,0,1)
+        map.setScissorRect(0,i*F/2,size,size/2)
+        map.setPipeline(i===0?p.leftBeam:p.rightBeam)
+        list.draw(map,casters)
+      }
+      map.end()
+    }
+    if(q>0&&!frame.garage){
+      const pass=encoder.beginComputePass({label:'Valley air'})
+      pass.setPipeline(p.fog)
+      pass.setBindGroup(0,this.airGroup)
+      pass.dispatchWorkgroups(q===1?16:24,q===1?9:14)
+      pass.end()
+    }
+    const reflection=(pass:GPURenderPassEncoder,group:Group,items:Draw[])=>{
+      const body:Draw[]=[],surroundings:Draw[]=[]
+      for(const d of items)(vehicleBody(list.data[d.first*24+20])?body:surroundings).push(d)
+      pass.setBindGroup(0,group.bind)
+      pass.setBindGroup(1,this.probeBind)
+      if(body.length){
+        pass.setPipeline(p.probeBody)
+        list.draw(pass,body)
+      }
+      pass.setPipeline(p.probe)
+      list.draw(pass,surroundings)
+      list.draw(pass,surroundings,true)
+      if(body.length){
+        pass.setPipeline(p.probeBody)
+        list.draw(pass,body,true)
+      }
+      pass.setPipeline(p.probeSky);pass.draw(3)
+    }
+    const capture=(face:number,opposite=false)=>{
+      const map=opposite?this.companion:this.environment
+      const depthView=opposite?this.companionDepth:this.cubeDepth
+      const center=opposite?partner:focus
+      const group=this.otherViews[face+(opposite?7:0)]
+      const cam=this.probeCamera,dir=dirs[face]
+      cam.position.copy(center);cam.position.y+=1.219
+      cam.up.set(0,dir[1]===0?1:0,-dir[1])
+      cam.lookAt(cam.position.x+dir[0],cam.position.y+dir[1],cam.position.z+dir[2])
+      cam.updateMatrixWorld()
+      this.cameraUpload(group,cam)
+      const a=list.prepare(cam,center,opposite?'opposite':'probe',opposite?91:131)
+      const pass=encoder.beginRenderPass({colorAttachments:attachments(map.faces[face]),depthStencilAttachment:depth(depthView)})
+      reflection(pass,group,a)
+      pass.end()
+    }
+    for(let f=0;f<6;f++)if(faces&(1<<f))capture(f)
+    for(let f=0;f<6;f++)if(faces&(1<<f))this.environment.convolve(encoder,f)
+    for(let f=0;f<6;f++)if(reverse&(1<<f))capture(f,true)
+    for(let f=0;f<6;f++)if(reverse&(1<<f))this.companion.convolve(encoder,f)
+    if(frame.cockpit){
+      const visible=this.mirrors.update(v,camera)
+      const pass=encoder.beginRenderPass({label:'Rear and wing mirrors',colorAttachments:attachments(this.mirror),depthStencilAttachment:depth(this.mirrorDepth)})
+      for(const [i,pane] of this.mirrors.panes.entries()){
+        if(!(visible&(1<<i)))continue
+        const group=this.otherViews[i===0?6:12+i]
+        this.cameraUpload(group,pane.camera)
+        const behind=list.prepare(pane.camera,focus,i===0?'mirror':'wing',q===0?89:i?121:187)
+        pass.setViewport(...pane.rect,0,1)
+        pass.setScissorRect(...pane.rect)
+        reflection(pass,group,behind)
+      }
+      pass.end()
+    }
+    if(water.open){
+      const waves=encoder.beginComputePass()
+      waves.setPipeline(p.swell);waves.setBindGroup(0,this.waves)
+      waves.dispatchWorkgroups(32,32);waves.end()
+      const group=this.otherViews[15]
+      const eye=water.camera
+      this.cameraUpload(group,eye)
+      water.crop()
+      const opposite=list.prepare(eye,focus,'water',water.river?304:q===2?780:558)
+      water.restore()
+      const reflected=encoder.beginRenderPass({label:'Above the waterline',colorAttachments:attachments(this.reflectionLight),depthStencilAttachment:depth(this.reflectionDepth)})
+      if(water.clip){
+        const [l,t,r,b]=water.clip
+        const w=this.width/2,h=this.height/2,x=Math.floor(l*w),y=Math.floor(t*h)
+        reflected.setScissorRect(x,y,Math.ceil(r*w)-x,Math.ceil(b*h)-y)
+      }
+      reflected.setPipeline(p.coast);reflected.setBindGroup(0,group.bind);reflected.setBindGroup(1,this.probeBind)
+      list.draw(reflected,opposite)
+      list.draw(reflected,opposite,true)
+      reflected.setPipeline(p.probeSky);reflected.draw(3);reflected.end()
+    }
+    const a=list.prepare(camera,focus,'scene',q===0?388:671)
+    const pass=encoder.beginRenderPass({colorAttachments:attachments(this.light,this.normals),depthStencilAttachment:depth(this.depth)})
+    pass.setBindGroup(0,this.main.bind);pass.setBindGroup(1,this.worldBind)
+    const covers=a.filter(d=>{
+      const i=d.first*24
+      const role=list.data[i+20]
+      // Opaque needles often overlap ten or more layers of moving foliage.
+      // The photo lens deliberately removes branches near the subject.
+      if(d.model.forest)return !frame.photo&&role!==42
+      // The opaque walls and towers hide long streets of overlapping lit signs.
+      if(!frame.photo){
+        const mesh=d.model.model
+        if(role===45&&!mesh.startsWith('bayRoom'))return true
+        if(mesh.startsWith('hamaya')||mesh.startsWith('funaya'))return true
+        if(mesh.startsWith('shop')||mesh.startsWith('inn')||mesh.startsWith('office')||mesh.startsWith('pavement/'))return true
+      }
+      return role>=24&&role<=26||(role===2||role===6)&&
+        (list.data[i+12]-camera.position.x)**2+(list.data[i+14]-camera.position.z)**2<13**2
+    })
+    if(covers.length){
+      pass.setPipeline(p.cover)
+      list.draw(pass,covers.filter(d=>!d.model.forest))
+      const leaves=covers.filter(d=>d.model.forest)
+      if(leaves.length){
+        pass.setPipeline(p.branchCover)
+        list.draw(pass,leaves)
+      }
+    }
+    const body=[],interior=[],environment=[],surface=[],grove=[]
+    for(const draw of a){
+      const role=list.data[draw.first*24+20]
+      const mesh=draw.model.model
+      if(mesh==='river'||mesh==='nanaseStream'||mesh==='shiosaiInlet'||mesh==='lake_surface')surface.push(draw)
+      else if(role>=24&&role<=26)interior.push(draw)
+      else if(vehicleBody(role))body.push(draw)
+      else if(draw.model.forest)grove.push(draw)
+      else environment.push(draw)
+    }
+    if(interior.length){
+      pass.setPipeline(p.interior)
+      list.draw(pass,interior)
+    }
+    pass.setPipeline(p.body)
+    list.draw(pass,body)
+    pass.setPipeline(p.main)
+    list.draw(pass,environment)
+    if(grove.length){pass.setPipeline(p.grove);list.draw(pass,grove)}
+    if(surface.length){
+      pass.setPipeline(p.openWater)
+      pass.setBindGroup(1,this.waterBind)
+      list.draw(pass,surface)
+      pass.setBindGroup(1,this.worldBind)
+    }
+    pass.setPipeline(p.sky);pass.draw(3)
+    pass.setPipeline(p.glassPass);list.draw(pass,a,true)
+    if(ghost&&ghost.opacity>.019){
+      // Write only the nearest face into depth before shading it. Otherwise
+      // every layer of the transparent body draws on top of its cabin.
+      const car=list.prepare(camera,focus,'ghost',161)
+      pass.setPipeline(p.ghostDepth)
+      list.draw(pass,car);list.draw(pass,car,true)
+      pass.setPipeline(p.ghostLight)
+      list.draw(pass,car);list.draw(pass,car,true)
+    }
+    pass.end()
+    if(this.uniforms[467]){
+      // Reuse the instanced body and wheel transforms, reflected in each
+      // contact plane. The small silhouette meshes are sufficient for the
+      // filtered, half-resolution image except in high quality stills.
+      const reflected=[]
+      for(const draw of body){
+        const index=24*draw.first
+        const role=list.data[index+20]
+        if(role===5||role===40||((role===2||role===3)&&(frame.hood||frame.cockpit)))continue
+        if((list.data[index+12]-camera.position.x)**2+(list.data[index+14]-camera.position.z)**2>73**2)continue
+        const model=draw.model
+        if(!frame.lens?.busy&&model.reduced)reflected.push(list.reflection(draw))
+        else reflected.push(draw)
+      }
+      const pool=encoder.beginRenderPass({label:'Vehicle reflections',colorAttachments:attachments(this.wetLight),depthStencilAttachment:depth(this.wetDepth)})
+      pool.setPipeline(p.receivers)
+      pool.setBindGroup(0,this.main.bind)
+      pool.setBindGroup(1,this.postFinal)
+      pool.draw(3)
+      pool.setPipeline(p.imageDepth)
+      pool.setBindGroup(1,this.worldBind)
+      list.draw(pool,reflected)
+      list.draw(pool,reflected,true)
+      pool.setPipeline(p.image)
+      list.draw(pool,reflected)
+      list.draw(pool,reflected,true)
+      pool.end()
+    }
+    if(!frame.lens?.busy){
+      // All sub-frames of a long photographic exposure use the same meter.
+      const read=encoder.beginComputePass()
+      read.setPipeline(p.metering);read.setBindGroup(0,this.metering)
+      read.dispatchWorkgroups(1)
+      read.end()
+    }
+    if(smoky)this.plume.draw(encoder,this.width,this.height)
+    screen(this.effects,p.effects,this.post)
+    screen(this.glow,p.extract,this.post,this.mist)
+    for(const level of this.diffusion)screen(level.target,p.diffusion,level.source)
+    screen(this.bloom,p.spread,this.postSpread)
+    screen(this.composed,p.finish,this.finishGroup)
+    const back=this.frame%2
+    const output=encoder.beginRenderPass({colorAttachments:attachments(this.context.getCurrentTexture().createView(),this.history[1-back])})
+    output.setPipeline(p.resolve)
+    output.setBindGroup(0,this.main.bind)
+    output.setBindGroup(1,this.temporalGroups[back])
+    output.draw(3)
+    if(!frame.garage&&frame.weather.rain>.011&&camera.position.y<453){
+      output.setPipeline(p.precipitation)
+      output.draw(6,q===0?14336:q===1?32768:49152)
+    }
+    output.end()
+    if(query)encoder.copyBufferToBuffer(this.iris,12,query.buffer!,0,20)
+    list.upload()
+    device.queue.submit([encoder.finish()])
+    if(query)this.coverage.read(query)
+    this.frame++
+  }
+}

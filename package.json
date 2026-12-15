@@ -1,0 +1,33 @@
+{
+  "name": "kasane-pass",
+  "private": true,
+  "version": "1.0.0",
+  "type": "module",
+  "scripts": {
+    "dev": "vite --host 127.0.0.1 --port 5194",
+    "build": "tsc --noEmit && node tools/release.mjs",
+    "preview": "vite preview --host 127.0.0.1 --port 4194",
+    "models": "node tools/models.mjs",
+    "paint": "node tools/paint.mjs",
+    "cove": "tsx tools/cove.ts",
+    "title": "OUTPUT=src/ui/summit.webp node tools/title.mjs",
+    "relief": "tsx tools/relief.ts",
+    "soundings": "tsx tools/soundings.ts",
+    "test": "tsx --test tests/*.check.ts",
+    "drive": "node tools/drive.mjs",
+    "check:game": "node tools/gameplay.mjs",
+    "check:release": "node tools/check-release.mjs"
+  },
+  "dependencies": {
+    "three": "0.187.0"
+  },
+  "devDependencies": {
+    "@playwright/test": "1.65.1",
+    "@types/node": "26.6.6",
+    "@types/three": "0.187.0",
+    "@webgpu/types": "0.1.74",
+    "tsx": "4.23.15",
+    "typescript": "7.0.2",
+    "vite": "8.3.8"
+  }
+}

@@ -1,0 +1,2 @@
+models/Kasane.blend filter=lfs diff=lfs merge=lfs -text
+public/kasane.mesh filter=lfs diff=lfs merge=lfs -text

@@ -1,0 +1,21 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="theme-color" content="#101b23">
+  <link rel="icon" href="data:,">
+  <title>Kasane Pass</title>
+  <link href="./src/ui/game.css" rel="stylesheet">
+</head>
+<body>
+  <canvas id="world" aria-label="Kasane Pass"></canvas>
+  <canvas id="meters" hidden aria-hidden="true"></canvas>
+  <main id="menus" aria-label="Kasane Pass"></main>
+  <section id="status" role="status">
+    <img fetchpriority="high" src="./src/ui/summit.webp" alt="">
+    <div class="startup"><div class="phase"><span>Loading Kasane Pass</span><b aria-hidden="true"></b></div><i></i></div>
+  </section>
+  <script type="module" src="./src/main.ts"></script>
+</body>
+</html>
