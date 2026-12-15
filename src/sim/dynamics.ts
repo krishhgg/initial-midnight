@@ -1,4 +1,4 @@
-import {steering,shiftProtection,tireAngle,TireState,type Handling,type Profile} from './handling'
+import {axleTransfer,progressive,refined,steering,shiftProtection,tireAngle,TireState,type Handling,type Profile} from './handling'
 import { angle, clamp, damp, hypot, mix, smooth } from './math'
 import {bruise,collision,impactWindow,scarFloats,yawInertia,type Hit} from './impact'
 import {roadLayers,fling} from './deposits'
@@ -106,7 +106,7 @@ export class Vehicle {
     return true
   }
   step(input:Input,wet:number,dt=stepTime,flat=false){
-    const t=this.handling
+    const t=this.handling,detail=refined(t)?t:undefined
     const c=this.spec,sin=Math.sin(this.a),cos=Math.cos(this.a)
     const u=sin*this.vx-cos*this.vz, v=cos*this.vx+sin*this.vz
     this.u=u;this.v=v;this.speed=hypot(u,v)
@@ -212,7 +212,8 @@ export class Vehicle {
     const springs=tune.rate*.01
     const damping=tune.damping*.01
     const frequency=Math.sqrt(springs)
-    if(t){
+    if(detail)axleTransfer(this,detail,frequency,damping,dt)
+    else if(t){
       const rate=frequency/t.loadTime
       this.response.longitudinal=damp(this.response.longitudinal,this.ax,rate,dt)
       this.response.lateral=damp(this.response.lateral,this.ay,rate*(.79+.24*damping),dt)
@@ -230,7 +231,14 @@ export class Vehicle {
         const power=Math.abs(drive)*share
         const coast=(1-this.throttle)*c.mass*4.15
         const preload=(62+t.powerLock*power+t.coastLock*coast)*tune.differential/44
-        return preload*Math.tanh(delta*t.clampRate/Math.max(1,preload))
+        const target=preload*Math.tanh(delta*t.clampRate/Math.max(1,preload))
+        if(detail){
+          // The clutch pack builds locking torque under load. Crossing
+          // zero shaft speed cannot feed energy back into the faster wheel.
+          const current=this.response.lock
+          return this.response.lock=damp(current*target<0?0:current,target,1/detail.lockTime,dt)
+        }
+        return target
       }
       const preload=share>0?60+Math.abs(drive)*share*(i===0?.097:.219):0
       const torqueBias=i===0?1:tune.differential/44
@@ -315,14 +323,15 @@ export class Vehicle {
       const free=wheel+mobility*(effort-(rolling+overrun)*Math.tanh(long*1.45))
       const braked=free-clamp(free,-brakeForce*mobility,brakeForce*mobility)
       const elastic=(braked-long)/(mobility+peak*rollingSpeed/limit)
-      const excess=smooth(peak*.95,peak+.24,Math.abs(slipRate))
+      const stress=detail?hypot(slipRate,detail.fadeAngle*Math.sin(slip)):Math.abs(slipRate)
+      const excess=smooth(peak*.95,peak+.24,stress)
       const wheelLimit=limit*(1-(t?.traction??.16)*excess)
       // In a power slide the friction vector turns towards the lateral
       // slip velocity. This also sheds speed by scrubbing across the road.
       const slipMagnitude=Math.max(peak,Math.abs(slipRate))
       const direction=slipMagnitude/hypot(slipMagnitude,lat/rollingSpeed*(t?.vector??.81))
       const saturation=wheelLimit*mix(.981,direction*.981,smooth(.06,.31,Math.abs(slip))*(1-hand))
-      let fx=clamp(elastic,-saturation,saturation)
+      let fx=detail?progressive(saturation,elastic,detail.saturation):clamp(elastic,-saturation,saturation)
       const newSpeed=free-fx*mobility
       const peripheral=newSpeed-clamp(newSpeed,-brakeForce*mobility,brakeForce*mobility)
       // Only motion across the pads heats the disc. A locked wheel heats
@@ -351,7 +360,7 @@ export class Vehicle {
       const rollingWork=rolling*Math.abs(long)/elasticity
       tireHeat(this,i,shear,rollingWork,tireWet,dt,intensity)
       this.tireFx[i]=fx;this.tireFy[i]=fy
-      if(share>0&&slipRate*this.direction>0&&this.clutch<.5)breakaway=Math.max(breakaway,excess)
+      if(share>0&&slipRate*this.direction>0&&this.clutch<.5)breakaway=Math.max(breakaway,detail?smooth(peak*.95,peak+.24,Math.abs(slipRate)):excess)
       sliding=Math.max(sliding,Math.abs(slip)*2.36,excess*.57,locked)
       const forward=fx*ca-fy*sa-waterDrag(mm,dx,trackWidth)
       const lateral=fx*sa+fy*ca-waterDrag(mm,dy,trackWidth)
@@ -367,9 +376,10 @@ export class Vehicle {
     this.skid=clamp(sliding)*smooth(1,8,this.speed)
     const ax=(lx-.6125*c.drag*u*Math.abs(u))/c.mass-g*grade
     const ay=ly/c.mass-g*cross
+    if(detail){this.response.ax=ax;this.response.ay=ay}
     this.ax=damp(this.ax,ax,11,dt);this.ay=damp(this.ay,ay,10,dt)
     this.vx+=(ax*sin+ay*cos)*dt;this.vz+=(-ax*cos+ay*sin)*dt
-    const inertia=yawInertia(this)*(t?.inertia??1)
+    const inertia=yawInertia(this)*(detail?1:t?.inertia??1)
     this.yaw+=moment/inertia*dt
     const returning=t?.unwind?smooth(.008,.154,this.yaw*this.slip)*t.unwind*(1-smooth(.042,.23,input.steer*this.slip)):0
     this.yaw*=Math.exp(-dt*(.28+this.assist*(smooth(.19,.73,Math.abs(this.slip))*(t?.yawDrag??3.5)*(1-.351*hold)+returning)))

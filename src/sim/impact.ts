@@ -4,7 +4,7 @@ import {clamp,smooth} from './math'
 export const impactWindow=.24
 export const scars=5
 export const scarFloats=8*scars
-export const yawInertia=(v:Vehicle)=>v.spec.mass*(v.spec.wheelbase**2+v.spec.track**2)*.173
+export const yawInertia=(v:Vehicle)=>v.spec.mass*(v.spec.wheelbase**2+v.spec.track**2)*.173*(v.handling?.progression?v.handling.inertia:1)
 
 // World-space contact point and outward normal. Slip is relative speed
 // along the shared tangent. The points in the history move with the shell.

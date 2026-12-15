@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import {resolve} from 'node:path'
 import {pathToFileURL} from 'node:url'
 
-const tag=process.env.TAG??'B01'
+const tag=process.env.TAG??'trial'
 const browser=await chromium.launch({channel:'chromium',headless:true})
 const page=await browser.newPage({viewport:{width:1440,height:810},offline:true})
 const errors=[]
@@ -60,4 +60,37 @@ try{
   console.log('Mode changes',badges,errors)
   assert.deepEqual(errors,[])
   assert.equal(badges.length,3)
+  await page.keyboard.press('k')
+  await page.waitForTimeout(206)
+  await shoot('instructor')
+  await page.keyboard.press('k')
+  await page.keyboard.press('k')
+  await page.waitForSelector('.results .paired',{timeout:18000})
+  const comparison=page.locator('.paired')
+  assert.match(await comparison.innerText(),/You/i)
+  await shoot('results')
+  await page.getByText('Compare replays',{exact:true}).click()
+  const label=page.locator('.coach-call')
+  await label.waitFor()
+  await page.waitForTimeout(833)
+  await page.keyboard.press('Space')
+  await page.waitForTimeout(100)
+  const time=await page.locator('.scrub').inputValue()
+  assert.match(await label.innerText(),/ORIGINAL/i)
+  await shoot('watchA')
+  await page.keyboard.press('k')
+  await page.waitForTimeout(150)
+  assert.match(await label.innerText(),/EXPERIMENTAL/i)
+  assert.equal(await page.locator('.scrub').inputValue(),time)
+  await shoot('watchB')
+  await page.evaluate(()=>window.button(8,true))
+  await page.waitForTimeout(250)
+  await page.evaluate(()=>window.button(8,false))
+  assert.match(await label.innerText(),/ORIGINAL/i)
+  assert.deepEqual(errors,[])
+  await page.keyboard.press('Escape')
+  await page.keyboard.press('v')
+  await page.waitForFunction(()=>window.badges.at(-1)?.includes('EXPERIMENTAL'))
+  assert.deepEqual(errors,[])
+  console.log('Matched replay swap at',time,'s, keyboard and pad passed')
 }finally{await browser.close()}

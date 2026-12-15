@@ -1,4 +1,6 @@
-import candidate from './B02.json'
+import candidate from './B03.json'
+import {Comparison,guides,rollingDelay} from './comparison'
+import {TireState} from './handling'
 import {washPanels} from './deposits'
 import { Traffic } from './traffic'
 import {Attempt,demonstration,lessons,loadSchool,rollingStart,type Demo,type SchoolMark} from './school'
@@ -167,10 +169,24 @@ export class Session {
   ghost?:Ghost
   lesson?:Attempt
   demo?:Demo
+  comparison?:Comparison
+  guideMode=1
+  get reference(){
+    if(!this.lesson)return this.settings.ghost?this.ghost:undefined
+    return this.guideMode===0?this.comparison:this.guideMode===1&&this.settings.teacher?this.lesson.guide:undefined
+  }
+  cycleReference(){
+    this.guideMode=wrap(this.guideMode+1,guides.length)
+    if(this.guideMode===1&&!this.settings.teacher)this.guideMode=2
+  }
+  shift(delta:number){
+    this.comparison?.car.changeGear(delta)
+    return this.player.changeGear(delta)
+  }
   private seed?:{id:number,weather:Forecast,headlights:number,oilC:number,waterC:number,fuel:number,odometer:number,worldTime:number}
   get model(){return this.player.handling?.name??'A'}
   get modelName(){return this.player.handling?'Experimental':'Original'}
-  get lessonTime(){return this.lesson&&this.race&&this.seed?this.seed.worldTime+this.race.elapsed+.55:undefined}
+  get lessonTime(){return this.lesson&&this.race&&this.seed?this.seed.worldTime+this.race.elapsed+rollingDelay:undefined}
   worldTime=0
   time=0
   newBest=false
@@ -221,7 +237,7 @@ export class Session {
   }
   toast(message:string,seconds=2){this.alert=message;this.toastTime=seconds}
   warp(id:number,dest:Waypoint=spawnSites[id]){
-    this.lesson=this.demo=undefined
+    this.comparison=this.lesson=this.demo=undefined
     this.book.clear()
     this.ghost=this.recording=this.replay=undefined
     this.practice.reset()
@@ -296,7 +312,7 @@ export class Session {
     return eventAtLevel(id,l,f.index===4?.45:f.current.wet)
   }
   begin(id:number){
-    this.lesson=this.demo=undefined
+    this.comparison=this.lesson=this.demo=undefined
     this.book.clear()
     this.replay=undefined
     this.practice.reset()
@@ -330,12 +346,17 @@ export class Session {
     const v=this.player
     v.handling=v.handling?undefined:candidate
     if(this.lesson)this.startLesson(this.lesson.lesson.id,true)
-    else this.toast(this.model+'   /   '+this.modelName+' handling')
+    else{
+      v.response=Object.assign(new TireState(),{ax:v.ax,ay:v.ay,roll:v.ay,brakeDive:v.ax,
+        longitudinal:v.ax,lateral:v.ay})
+      this.toast(this.model+'   /   '+this.modelName+' handling')
+    }
   }
-  startLesson(id:number,quick=false){
+  startLesson(id:number,quick=false,test=false){
     const lesson=lessons[id],v=this.player
     const repeat=quick&&this.lesson?.lesson===lesson&&this.seed?.id===id
     if(!repeat){
+      this.guideMode=test?0:this.settings.teacher?1:2
       this.seed={id,weather:Object.assign(new Forecast(),this.forecast),headlights:this.headlights,
         fuel:v.fuel,odometer:v.odometer,oilC:v.oilC,waterC:v.waterC,worldTime:this.worldTime}
     }
@@ -352,13 +373,14 @@ export class Session {
     this.book.clear()
     this.demo=this.replay=this.ghost=this.navigation=undefined
     this.practice.reset()
-    this.race=rollingStart(lesson,this.player,this.forecast.current.wet,.55)
+    this.race=rollingStart(lesson,this.player,this.forecast.current.wet,rollingDelay)
+    this.comparison=new Comparison(lesson,v,this.forecast.current.wet,v.handling?undefined:candidate)
     this.lesson=new Attempt(lesson,example)
     this.recording=new Recording(this.race)
     this.resetCamera=true;this.screen='drive';this.newBest=false;this.toastTime=0
   }
   quitRace(){
-    this.lesson=this.demo=undefined
+    this.comparison=this.lesson=this.demo=undefined
     this.ghost=this.recording=this.replay=undefined
     this.race=undefined;this.drift=new Drift();this.screen='drive'
     this.reset()
@@ -389,6 +411,7 @@ export class Session {
       this.ghost?.advance(r)
       const attempt=this.lesson
       attempt?.sample(r,input,wet)
+      this.comparison?.tick(r,input,this.forecast,this.lessonTime??this.worldTime,this.headlights,this.practice)
       if(r.outcome&&attempt){
         const id=attempt.lesson.id
         if(r.outcome==='won'&&r.drift.total>this.settings.school[id].points){
@@ -433,7 +456,7 @@ export class Session {
     this.updateInstruments()
     if(this.time-this.lastSave>=12)this.save()
     this.practice.step(this.player,stepTime)
-    this.recording?.capture(this.forecast,this.worldTime,this.headlights,this.practice)
+    this.recording?.capture(this.forecast,this.lessonTime??this.worldTime,this.headlights,this.practice)
     if(this.newBest&&this.recording&&r?.outcome&&r.spec.mode==='clock')Ghost.save(this.event,this.recording)
   }
 }

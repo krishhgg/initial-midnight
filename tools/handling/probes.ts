@@ -100,7 +100,7 @@ export function corner(t:Trial,model:Model,raw=.47,trace?:Trace){
     settle,retained,yaw,steer,beta,roll,minLoad}
 }
 
-export type Phase='carry'|'counter'|'link'|'flick'|'power'
+export type Phase='carry'|'counter'|'link'|'flick'|'power'|'correct'|'ease'
 export function pullTime(t:Trial){
   return t.pull??(cars[t.car].awd?.38:.29)
 }
@@ -116,8 +116,10 @@ export function command(t:Trial,k:number,phase:Phase,gas:number,raw:number,input
   let steer=k<to+22?(phase==='power'?raw:1):tick>=0
     ?link&&tick<reapply+57?-1:link&&tick<163?-raw:0
     :phase==='counter'&&k>=to+83?-1:raw
+  if(phase==='correct'&&k>=161&&k<203)steer=-.58
   input.handbrake=+(phase!=='power'&&k<to||phase==='link'&&tick>=reapply&&tick<reapply+Math.round(to*.76))
   input.throttle=k<to?(phase==='power'?gas:0):tick<0?gas:link&&tick<163&&tick>(phase==='link'?reapply+Math.round(to*.76):20)?gas:0
+  if(phase==='ease'&&k>=161&&k<change)input.throttle=.45
   if(t.keys&&k>=to&&k<change){
     // Six input decisions per second, with no fractional key travel.
     if(steer===raw&&raw!==0&&Math.abs(raw)<1&&k>=to+22&&((k-to-22)%80)>=Math.round(Math.abs(raw)*4)*20)
@@ -136,7 +138,7 @@ export function slide(t:Trial,model:Model,gas=.88,raw=.36,phase:Phase='carry',tr
   let peak=0,yaw=0,slew=0,drift=0,onset=0,settle=0,bounce=0,reverseYaw=0,spin=false
   let hold=0,variance=0,samples=0,entry=0,exit=0,carry=0,angleEnd=0,peakTail=0,loss=0,after=0
   let recoverYaw=0,from=-1,cross=-1,to=-1,opposite=0,oppositeTime=0,flips=0,lastSide=0
-  let speedFlip=0,neutral=0,peakRoll=0,load=0,prevYaw=0,duration=0
+  let before=0,corrected=0,afterCorrection=0,speedFlip=0,neutral=0,peakRoll=0,load=0,prevYaw=0,duration=0
   for(let k=0;k<release+204;k++){
     command(t,k,phase,gas,raw,input)
     v.step(input,t.wet,stepTime,true)
@@ -146,6 +148,9 @@ export function slide(t:Trial,model:Model,gas=.88,raw=.36,phase:Phase='carry',tr
     peakRoll=Math.max(peakRoll,Math.abs(v.roll.x*deg))
     load=Math.max(load,Math.abs((v.loads[0]+v.loads[2])/(v.spec.mass*9.80665)-.5))
     spin ||= Math.abs(b)>66||v.u<0
+    if(k===160)before=b
+    if(k===202)corrected=b
+    if(k===232)afterCorrection=b
     if(k<change){
       if(!onset&&b>10)onset=elapsed
       if(k>=change-90){
@@ -189,7 +194,7 @@ export function slide(t:Trial,model:Model,gas=.88,raw=.36,phase:Phase='carry',tr
   carry=exit/Math.max(.01,entry)
   return {peak,yaw,slew,drift,duration,onset,hold,jitter:Math.sqrt(Math.max(0,variance/samples-hold**2)),
     angleEnd,entry,exit,carry,loss,peakTail,settle,bounce,reverseYaw,recoverYaw,spin,peakRoll,load,
-    opposite,oppositeTime,after,speedFlip,flips,neutral,linked:angleEnd>10&&to>=change,
+    before,corrected,afterCorrection,opposite,oppositeTime,after,speedFlip,flips,neutral,linked:angleEnd>10&&to>=change,
     transition:to<0?-1:(to-(from<0?change:from))/hz,cross:cross<0?-1:(cross-change)/hz}
 }
 

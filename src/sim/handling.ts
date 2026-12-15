@@ -1,5 +1,6 @@
 import {clamp,damp,mix,smooth} from './math'
 import type {Vehicle} from './dynamics'
+import second from './B02.json'
 
 // A missing profile always selects the original force calculation.
 export const pilot={
@@ -15,8 +16,19 @@ export const development={
   rearStiffness:1.06,handGain:.94,handReturn:10.6,
   roadLock:.037,roadGain:1.36,roadDamping:.049,roadAlign:.29,
 }
-export type Handling=typeof pilot & Partial<typeof development>
+export const refinement={
+  ...second,name:'B03',inertia:1.118,yawDrag:2.66,powerSteer:.178,ceiling:.123,
+  preload:.047,progression:.287,follow:.712,saturation:.243,fadeAngle:.46,
+  unsprung:.208,balance:12.8,lockTime:.032,roadShape:.31,releaseGain:.92,
+  reserve:.023,opposition:.34,powerRack:.154,angleBlend:.256,forceFeedback:.62,
+}
+export type Handling=typeof pilot & Partial<typeof refinement>
 export type Profile=typeof development
+export type Refined=typeof refinement
+
+export function refined(t:Handling|undefined):t is Refined{
+  return t?.progression!==undefined
+}
 
 export class TireState {
   angle=[0,0,0,0]
@@ -24,6 +36,37 @@ export class TireState {
   lateral=0
   rack=0
   hold=0
+  lock=0
+  brakeDive=0
+  roll=0
+  pitchRate=0
+  rollRate=0
+  ax=0
+  ay=0
+}
+
+export function axleTransfer(v:Vehicle,t:Refined,frequency:number,damping:number,dt:number){
+  // A fraction of the load acts directly through the wheel assemblies.
+  // The sprung mass lags, and the dampers carry some load during roll-in.
+  const s=v.response
+  const roll=t.balance*frequency*v.spec.stiffness,dive=t.balance*frequency*1.17
+  const zeta=2*damping
+  s.pitchRate+=dt*dive*((s.ax-s.brakeDive)*dive-zeta*s.pitchRate)
+  s.brakeDive+=s.pitchRate*dt
+  s.rollRate+=dt*roll*((s.ay-s.roll)*roll-zeta*s.rollRate)
+  s.roll+=s.rollRate*dt
+  s.longitudinal=mix(s.brakeDive+zeta*s.pitchRate/dive,s.ax,t.unsprung)
+  s.lateral=mix(s.roll+zeta*s.rollRate/roll,s.ay,t.unsprung)
+}
+
+// A quadratic shoulder joins the elastic region to the sliding limit
+// continuously in value and slope. The wheel solver still conserves the
+// force impulse as the patch begins to slide.
+export function progressive(available:number,force:number,softness:number){
+  const width=available*softness,x=Math.abs(force)-available
+  if(x>=width)return Math.sign(force)*available
+  if(x<=-width)return force
+  return Math.sign(force)*(available-(width-x)**2/(4*width))
 }
 
 export function shiftProtection(v:Vehicle,t:Profile,dt:number){
@@ -38,7 +81,7 @@ export function shiftProtection(v:Vehicle,t:Profile,dt:number){
 
 function selfAlign(v:Vehicle,t:Profile,request:number,maxTurn:number,rack:number,dt:number,wet:number){
   const beta=v.slip,slide=Math.abs(beta),speed=smooth(3.5,9,v.u)
-  const drift=smooth(.054,.245,slide)*speed
+  const drift=smooth(.054,refined(t)?t.angleBlend:.245,slide)*speed
   const unwind=smooth(.014,.228,beta*request)
   const power=smooth(.05,1,v.throttle)*(1-v.hand)
   const base=request*maxTurn
@@ -56,15 +99,35 @@ function selfAlign(v:Vehicle,t:Profile,request:number,maxTurn:number,rack:number
   // stick inputs and release the limit when deliberately breaking grip.
   const grip=v.spec.grip*(1-.255*wet)
   const radius=Math.atan(9.80665*grip*v.spec.wheelbase/(v.u*v.u+14))
-  const needed=radius*t.roadGain+t.roadLock*(1-.64*wet)
-  const active=Math.max(v.hand,v.clutch,.38*smooth(.68,1,v.throttle))
+  const extra=refined(t)?t.reserve*smooth(.22,.81,v.ay*request/(9.81*grip))*(1-smooth(17,29,v.speed)):0
+  const needed=radius*t.roadGain+t.roadLock*(1-.64*wet)+extra
+  const active=Math.max(v.hand,v.clutch,(refined(t)?t.powerRack:.38)*smooth(.68,1,v.throttle))
   const factor=clamp((1-needed/maxTurn)*smooth(8,19,v.u))*(1-smooth(.015,.43,active))
   const room=1-factor
-  const speedRack=maxTurn*room*Math.tanh(request/room)/Math.tanh(1/room)
+  const shape=refined(t)?1-t.roadShape*room:1
+  const speedRack=maxTurn*room*Math.tanh(request*shape/room)/Math.tanh(shape/room)
   const road=speedRack+(t.roadAlign*beta-t.roadDamping*v.yaw)*speed
-  const assisted=mix(road,follow+reserve+balance,drift)
+  let sliding=follow+reserve+balance
+  let gain=v.assist
+  if(refined(t)){
+    // Caster aligns the fronts with local travel. Feed back the *measured*
+    // lateral demand on the rear axle as the available grip changes.
+    const rear=(v.tireFy[2]+v.tireFy[3])/Math.max(500,v.loads[2]+v.loads[3])
+    const lateral=Math.atan2(v.v+v.frontAxle*v.yaw,Math.max(2,v.u))
+    const demand=clamp(-Math.sign(beta)*rear/Math.max(.45,grip),0,.983)
+    const attack=Math.tan(Math.asin(demand)/1.5)/(10.3*v.spec.stiffness)
+    const caster=t.catch*beta+t.follow*(lateral-beta)+t.preview*clamp(betaRate,-2,2)-t.feedback*v.yaw
+    const powerBias=(1-v.hand)*(1-t.opposition*unwind)
+    const torque=t.preload+t.powerSteer*v.throttle*powerBias-t.progression*slide
+    const protection=t.ceiling*smooth(.56*limit,.98*limit,slide)
+    const counter=balance*(1-t.releaseGain*.25*unwind)
+    const axle=mix(.068,attack,t.forceFeedback)
+    sliding=caster-Math.tanh(beta*9)*(axle+torque-protection)+counter
+    gain+=gain*(1-gain)*t.releaseGain*drift
+  }
+  const assisted=mix(road,sliding,drift)
   const direct=request*mix(maxTurn,rack,drift)
-  const target=clamp(mix(direct,assisted,v.assist),-rack,rack)
+  const target=clamp(mix(direct,assisted,gain),-rack,rack)
   const reversing=target*v.steer<0||Math.abs(target)<Math.abs(v.steer)
   const rate=(reversing?t.release:t.rack)+drift*(3+3*unwind)
   const next=damp(v.steer,target,rate,dt)

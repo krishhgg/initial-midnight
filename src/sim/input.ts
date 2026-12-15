@@ -2,12 +2,12 @@ import {calibration,keyboard,stick,type Calibration,Feedback} from './calibratio
 import type {Vehicle} from './dynamics'
 import { clamp } from './math'
 import type { Input } from './dynamics'
-export type Action='windows'|'telemetry'|'records'|'zoomIn'|'zoomOut'|'shiftUp'|'shiftDown'|'transmission'|'lights'|'next'|'previous'|'left'|'right'|'start'|'back'|'drive'|'change'|'reset'|'pause'|'events'|'garage'|'map'|'weather'|'photo'|'controls'|'mute'|'save'|'settings'|'view'
+export type Action='reference'|'windows'|'telemetry'|'records'|'zoomIn'|'zoomOut'|'shiftUp'|'shiftDown'|'transmission'|'lights'|'next'|'previous'|'left'|'right'|'start'|'back'|'drive'|'change'|'reset'|'pause'|'events'|'garage'|'map'|'weather'|'photo'|'controls'|'mute'|'save'|'settings'|'view'
 const keys:Record<string,Action>={
   Equal:'zoomIn',NumpadAdd:'zoomIn',Minus:'zoomOut',NumpadSubtract:'zoomOut',
   ArrowUp:'previous',ArrowDown:'next',ArrowLeft:'left',ArrowRight:'right',
   KeyW:'drive',Enter:'start',Space:'start',Escape:'back',KeyC:'change',KeyR:'reset',KeyV:'view',
-  KeyJ:'windows',KeyI:'telemetry',KeyU:'records',KeyE:'events',KeyG:'garage',KeyM:'map',KeyT:'weather',KeyP:'photo',KeyH:'controls',
+  KeyK:'reference',KeyJ:'windows',KeyI:'telemetry',KeyU:'records',KeyE:'events',KeyG:'garage',KeyM:'map',KeyT:'weather',KeyP:'photo',KeyH:'controls',
   KeyL:'lights',KeyN:'mute',KeyO:'settings',KeyF:'shiftUp',KeyQ:'shiftDown',KeyB:'transmission',KeyA:'left',KeyD:'right',KeyS:'next',
 }
 const buttons:Partial<Record<number,Action>>={

@@ -216,17 +216,26 @@ export class HUD {
       const end=r.progress+a.lesson.from>b.end-3.7
       const side=b.side>0?'RIGHT':'LEFT'
       const action=a.blocked?a.blocked.toUpperCase():end?'STRAIGHTEN TO BANK':
-        !a.released&&a.pullAt===undefined&&left>2?(game.settings.teacher?'FOLLOW THE SILVIA':'KEEP TO THE '+(b.side>0?'LEFT':'RIGHT')):
+        !a.released&&a.pullAt===undefined&&left>2?(game.guideMode===1?'FOLLOW THE SILVIA':'KEEP TO THE '+(b.side>0?'LEFT':'RIGHT')):
         !a.released&&a.firstPull>0?'TURN '+side:a.released&&a.afterPull<1.18?'HOLD THE LINE':note?.index===id?note.tip:'HOLD THE LINE'
-      c.save();c.translate(44,162)
-      c.fillStyle='rgba(7,17,28,.812)';c.fillRect(0,0,216,86)
-      c.fillStyle=tone;c.fillRect(0,0,4,86)
-      c.fillStyle=white;c.textAlign='left';c.font='italic 900 19px '+digits
-      c.fillText(side+(left>0?'   /   '+meter(left):''),17,19)
-      c.fillStyle=tone;c.font='bold 12px '+sans
-      c.fillText(action,17,42,187)
-      c.fillStyle='#cedade';c.font='bold 11px '+sans
-      c.fillText((pad?'LS':'R')+'   RETRY HAIRPIN',17,66)
+      const v=r.car,accent=v.handling?aqua:amber
+      const other=game.comparison?.other.name
+      const ghost=game.guideMode===0?other+' GHOST':game.guideMode===1?'INSTRUCTOR':'HIDDEN'
+      c.save();c.translate(44,157)
+      c.fillStyle='rgba(7,17,28,.822)';c.fillRect(0,0,265,110)
+      c.fillStyle=accent;c.fillRect(0,0,4,110)
+      c.textAlign='left';c.font='italic 900 18px '+digits
+      c.fillText(game.model+'   /   '+game.modelName.toUpperCase(),16,19,155)
+      c.textAlign='right';c.fillStyle=white;c.font='bold 12px '+sans
+      c.fillText((pad?'Y':'V')+'   SWAP',250,19)
+      c.fillText((pad?'LS':'R')+'   RETRY',250,42)
+      c.fillText((pad?'VIEW':'K')+'   GHOST',250,65)
+      c.textAlign='left'
+      c.fillText(Math.round(v.slip*57.296)+'° SLIP     '+Math.round(v.yaw*57.296)+'°/s YAW',16,42,159)
+      c.fillStyle='#cedade';c.fillText(ghost,16,65,161)
+      c.fillStyle='#defbff2c';c.fillRect(16,79,234,1)
+      c.fillStyle=tone;c.font='bold 11px '+sans
+      c.fillText(side+(left>0?' '+meter(left):'')+'   /   '+action,16,94,234)
       c.restore()
       return
     }
@@ -346,7 +355,7 @@ export class HUD {
     c.save();c.translate(cockpit?109:148,h-(cockpit?108:148))
     if(cockpit)c.scale(.792,.792)
     const ghost=game.settings.ghost?game.ghost:undefined
-    this.radar.draw(c,player,94,r?.spec.route??nav?.route,r?.opponents,r?undefined:game.traffic,kind==='parking'&&r?r.progress:nav?.progress??0,ghost?.car,worldTime);c.restore()
+    this.radar.draw(c,player,94,r?.spec.route??nav?.route,r?.opponents,r?undefined:game.traffic,kind==='parking'&&r?r.progress:nav?.progress??0,game.reference?.car,worldTime);c.restore()
     if(!cockpit){c.save();c.translate(w-156,h-145);this.speedo(player);c.restore()}
     c.save()
     c.shadowColor='rgba(7,18,27,.87)';c.shadowBlur=6;c.shadowOffsetY=1
@@ -400,23 +409,11 @@ export class HUD {
     }
     c.textAlign='center';c.fillStyle=white
     const mid=w*.5
-    if(game.lesson||player.handling){
-      c.save()
-      const accent=player.handling?aqua:amber
-      const left=cockpit?29:44,top=cockpit?92:157
-      const toggle=pad?(game.lesson?'Y':'LB + Y'):'V'
-      c.fillStyle='rgba(5,17,26,.79)'
-      c.fillRect(left,top,254,game.lesson?59:34)
-      c.fillStyle=accent;c.fillRect(left,top,4,game.lesson?59:34)
-      c.textAlign='left';c.font='italic 900 18px '+digits
-      c.fillText(game.model+'   /   '+game.modelName.toUpperCase(),left+16,top+19,158)
-      c.textAlign='right';c.fillStyle=white;c.font='bold 12px '+sans
-      c.fillText(toggle+'   SWAP',left+241,top+19,69)
-      if(game.lesson){
-        c.fillText((pad?'LS':'R')+'   RETRY',left+241,top+43)
-        c.textAlign='left';c.fillStyle=white
-        c.fillText(Math.round(player.slip*57.296)+'° SLIP     '+Math.round(player.yaw*57.296)+'°/s YAW',left+16,top+43,157)
-      }
+    if(!game.lesson&&player.handling){
+      c.save();c.translate(mid,h-24)
+      c.fillStyle='rgba(5,17,26,.78)';c.fillRect(-126,-13,252,26)
+      c.fillStyle=aqua;c.textAlign='center';c.font='italic 900 13px '+digits
+      c.fillText(game.model+'   /   EXPERIMENTAL       '+(pad?'LB + Y':'V')+'   SWAP',0,1,233)
       c.restore()
     }
     if(game.settings.telemetry)diagnostic(c,player,w-276,Math.max(194,h*.477-106))

@@ -1,4 +1,5 @@
 import {cars} from '../../src/sim/cars'
+import {roadRun} from './drivers'
 import {keyboardLine} from '../keyline'
 import {corner,slide,straight,throttlePair,type Model,type Trial} from './probes'
 
@@ -23,9 +24,9 @@ export const check:Trial[]=[
   {car:5,wet:0,speed:23.6,pull:.243,manual:true},
   {car:6,wet:0,speed:16.3,left:true},
 ]
-export type Section='entry'|'throttle'|'recovery'|'links'|'grip'|'road'|'brakes'
-export function evaluate(m:Model,validate=false,track=true,detail=false){
-  const results={entry:0,throttle:0,recovery:0,links:0,grip:0,road:0,brakes:0}
+export type Section='entry'|'throttle'|'recovery'|'links'|'grip'|'road'|'brakes'|'pedal'|'counter'|'balance'
+export function evaluate(m:Model,validate=false,track=true,detail=false,extended=false){
+  const results={entry:0,throttle:0,recovery:0,links:0,grip:0,road:0,brakes:0,pedal:0,counter:0,balance:0}
   const trials=validate?check:learn
   const log:{id:string,key:Section,error:number}[]=[]
   let id=''
@@ -82,6 +83,38 @@ export function evaluate(m:Model,validate=false,track=true,detail=false){
     cost('grip',grip.beta,0,7.45,3)
     cost('grip',grip.g,(t.car%2===0?.82:.4)*(1-.26*t.wet),1.18,.157)
     cost('grip',grip.retained,.92,1.22,.047)
+    if(extended&&!awd){
+      const before=slide(t,m,.92,.36)
+      const correction=slide(t,m,.92,.36,'correct')
+      const lift=slide(t,m,.92,.36,'ease')
+      const from=before.afterCorrection
+      cost('counter',before.before,14,31,5)
+      cost('counter',from-correction.afterCorrection,4,16,4)
+      cost('counter',correction.afterCorrection,0,21,6)
+      cost('counter',correction.angleEnd-before.angleEnd,-29,3,5)
+      cost('counter',from-lift.afterCorrection,2.6,15,5)
+      cost('counter',lift.angleEnd,-2,10,6)
+      // Small trigger changes are deliberately separate from the three
+      // original set points. Large jumps and reversed response both hurt.
+      let prev=low.hold
+      for(const gas of [.47,.58,.69,.8,.92,1]){
+        const a=gas===.69?mid:gas===.92?before:gas===1?h:slide(t,m,gas,.36)
+        cost('pedal',a.hold-prev,-.5,9,4,.78)
+        cost('pedal',a.peak,15,35,7,.4)
+        if(gas===.58)cost('pedal',a.hold,3,17,6,.83)
+        if(gas===.8)cost('pedal',a.hold,12,26,6,.71)
+        prev=a.hold
+      }
+      const ordinary=slide({...t,duration:1.55},m,.76,.46,'power')
+      cost('balance',ordinary.peak,0,10+t.wet*8,6,.8)
+      const grip=corner({...t,speed:t.speed*1.13,keys:true},m,1)
+      cost('balance',grip.g,.9*(1-t.wet*.26),1.21,.108,.93)
+      cost('balance',grip.beta,0,8,3.5)
+      cost('balance',grip.settle,0,.54,.19)
+      const sport=slide({...t,assist:.57},m,.814,.24)
+      cost('balance',sport.peak,14,44,8)
+      cost('balance',sport.bounce,0,5,4)
+    }
     if(t.car===0||t.car===1||validate){
       const b=straight(t,m,false)
       const distance=39.5*(1+.31*t.wet)/c.grip
@@ -103,6 +136,20 @@ export function evaluate(m:Model,validate=false,track=true,detail=false){
       cost('road',run.offset,0,2.95,1.06,s)
       cost('road',run.angle,18,38,9,s)
       cost('road',run.drift,cars[car].awd?.42:.84,3.2,.52,s*.77)
+    }
+  }
+  if(track&&extended){
+    const entries=validate?[[5,0,.66],[1,2,.83],[3,2,.44],[0,4,.5],[6,3,.26],[4,6,.18],[5,1,0]]:
+      [[2,0,0],[5,5,.57],[3,1,0],[6,3,1],[0,5,0],[1,6,.57]]
+    for(const [bend,car,wet] of entries){
+      id='pad'+bend+' '+cars[car].id
+      const line=roadRun({car,wet,bend},m)
+      const w=1/entries.length
+      cost('road',+line.rail,0,0,.088,w)
+      cost('road',+line.cleared,1,1,.37,w)
+      cost('road',line.offset,0,2.45,1.1,w)
+      cost('road',line.anglePeak,17,35,8,w)
+      if(line.runout)cost('road',line.retained,.71,1.23,.17,w)
     }
   }
   const score=Object.values(results).reduce((s,x)=>s+x,0)

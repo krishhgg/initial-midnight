@@ -218,7 +218,7 @@ async function boot(){
     const race=replay??session.race
     const clubPaint=race?.spec.club?members[race.spec.opponent].paint:undefined
     g.render({player:vehicle,paint:session.demo?vehicle.spec.paint:replay?.other?clubPaint??vehicle.spec.paint:paintOverride||ui.color,rivalPaint:replay?.other?ui.color:clubPaint,
-      ghost:session.playing?(session.lesson?session.settings.teacher?session.lesson.guide:undefined:session.settings.ghost?session.ghost:undefined):undefined,
+      ghost:session.playing?session.reference:undefined,
       lens:photo?lens:undefined,shot:!!watching&&camera.mode<0,
       opponents:replay?.opponents??session.race?.opponents??[],camera:camera.camera,
       race,book:session.book,drivers:race||garage||hero?[]:session.traffic.cars,trafficTime:session.traffic.time,practice:replay?.practice??session.practice,

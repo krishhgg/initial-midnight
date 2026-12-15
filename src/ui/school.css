@@ -56,3 +56,10 @@
   .school .shelf,.school-card,.pedal-demo{font-size:1.93vh}
   .school .strip{font-size:1.97vh}
 }
+
+.school-card .pair-time{color:#f2f6f9;font-size:.94em;font-weight:600;margin-top:.48em}
+.school-card .paired{display:block;margin:1em 0 1.48em;padding:1.017em 0}
+.paired div{display:grid;grid-template-columns:1.28fr 1fr 1fr;align-items:center;padding:.34em 0}
+.paired div:first-child dd{font-size:1em;text-transform:uppercase;color:var(--gold)}
+.paired div:first-child dd:last-child{color:#68f2dc}
+.school-card .paired dd{font-size:1.22em;white-space:nowrap}

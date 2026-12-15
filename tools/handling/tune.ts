@@ -1,10 +1,10 @@
 import {Worker} from 'node:worker_threads'
 import {readFileSync,writeFileSync} from 'node:fs'
-import {development,pilot,type Profile} from '../../src/sim/handling'
+import {development,pilot,refinement,type Refined,type Profile} from '../../src/sim/handling'
 import {random,clamp} from '../../src/sim/math'
 import {evaluate} from './fitness'
 
-const ranges={
+const original={
   rack:[8,17],release:[11,24],catch:[.85,1.135],preview:[.02,.162],
   control:[.33,.84],powerSteer:[.092,.183],ceiling:[.09,.32],
   yawDrag:[1.12,4.65],inertia:[.96,1.18],relax:[.16,.64],traction:[.095,.232],
@@ -15,12 +15,20 @@ const ranges={
   roadGain:[1.04,1.96],roadLock:[.019,.061],roadDamping:[.018,.081],roadAlign:[.14,.56],
 } satisfies Record<Exclude<keyof Profile,'name'>,[number,number]>
 
-const {env}=process,keys=Object.keys(ranges) as (keyof typeof ranges)[]
+const {env}=process
+const extended=env.EXTENDED==='1'
+const ranges={
+  ...original,preload:[.004,.09],progression:[.13,.48],follow:[.22,1.04],
+  saturation:[.1,.47],fadeAngle:[.16,.74],unsprung:[.08,.37],balance:[9.6,17.2],
+  lockTime:[.016,.076],roadShape:[0,.48],releaseGain:[.44,1],reserve:[0,.058],
+  opposition:[.1,.81],powerRack:[.03,.36],angleBlend:[.187,.342],forceFeedback:[.21,1],
+} satisfies Record<Exclude<keyof Refined,'name'>,[number,number]>
+const keys=(extended?Object.keys(ranges).filter(k=>!['loadTime','cutoff'].includes(k)):Object.keys(original)) as (keyof typeof ranges)[]
 const seed=Number(env.SEED??91573),rand=random(seed)
 const generations=Number(env.STEPS??72),poolSize=Number(env.WORKERS??4)
 const width=Number(env.BATCH??12),track=env.TRACK!=='0'
 const path=env.OUT??'artifacts/tune-'+seed+'.json'
-const start:Profile=env.FROM?JSON.parse(readFileSync(env.FROM,'utf8')).best.model:development
+const start:Profile=env.FROM?JSON.parse(readFileSync(env.FROM,'utf8')).best.model:extended?refinement:development
 const workers=Array.from({length:poolSize},()=>new Worker(new URL('scorer.mjs',import.meta.url)))
 const integer=(n:number)=>Math.floor(rand()*n)
 const choose=<T>(list:T[])=>list[integer(list.length)]
@@ -36,7 +44,7 @@ async function batch(models:Profile[]){
         const fail=(err:unknown)=>reject(err)
         worker.once('error',fail)
         worker.once('message',(r:Result)=>{worker.off('error',fail);resolve(r)})
-        worker.postMessage({model:models[index],track,validate:false})
+        worker.postMessage({model:models[index],track,validate:false,extended})
       })
     }
   }))
@@ -44,7 +52,7 @@ async function batch(models:Profile[]){
 }
 
 const mutate=(base:Profile,scale:number,n:number)=>{
-  const child={...base}
+  const child={...base} as Refined
   for(let i=0;i<n;i++){
     const key=choose(keys),[low,high]=ranges[key]
     const jitter=(rand()+rand()+rand()-1.5)*2
@@ -62,7 +70,7 @@ async function climb(){
   const bests:Result[]=[first]
   const snapshot=()=>{
     const best=elite[0]
-    const pack={seed,generations,width,track,first,best,gains,
+    const pack={seed,generations,width,track,extended,first,best,gains,
       finalists:bests.filter((_,i)=>i%10===0).slice(-8)}
     writeFileSync(path,JSON.stringify(pack,null,2)+'\n')
   }
@@ -87,7 +95,7 @@ async function climb(){
     }
   }
   for(const model of [undefined,pilot,start,elite[0].model]){
-    console.log(model?.name??'A',...([false,true].map(v=>evaluate(model,v,track).score.toFixed(4))))
+    console.log(model?.name??'A',...([false,true].map(v=>evaluate(model,v,track,false,extended).score.toFixed(4))))
   }
   console.log(path)
 }

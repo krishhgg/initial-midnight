@@ -26,7 +26,7 @@ import { logbook } from './logbook'
 import { sections,startFor } from '../sim/records'
 import { bendPoints } from '../sim/hairpins'
 import { lessons } from '../sim/school'
-import { school,controllerReadout,updateReadout,report } from './school'
+import { updateComparison,school,controllerReadout,updateReadout,report } from './school'
 
 type Item={title:string,icon:Icon,run:()=>void}
 const cameraLabels=['Chase','Close chase','Hood','Cockpit']
@@ -351,7 +351,7 @@ export class Menus{
     g.save();this.render()
   }
   private compareStart(){
-    this.game.startLesson(this.lessonIndex)
+    this.game.startLesson(this.lessonIndex,false,true)
     this.onClear();this.open('drive');this.actionSeconds=15
   }
   act(action:Action){
@@ -359,6 +359,14 @@ export class Menus{
     const compare=action==='view'||(this.pad&&action==='garage'&&
       (g.screen==='home'||!!g.lesson||this.input.rear))
     if(compare&&g.screen==='home'){this.compareStart();return}
+    const reference=action==='reference'||(this.pad&&action==='map')
+    if(reference&&g.lesson&&g.comparison){
+      if(g.playing){g.cycleReference();return}
+      if(g.screen==='replay'&&g.replay&&g.recording){
+        g.replay=g.comparison.swapReplay(g.replay,g.recording)
+        this.onClear();this.render();this.updateReplay();return
+      }
+    }
     if(compare&&(g.playing||g.lesson&&(g.screen==='pause'||g.screen==='results'))){
       g.switchModel()
       if(g.lesson){this.onClear();this.open('drive')}
@@ -460,7 +468,7 @@ export class Menus{
       }
       if(action==='shiftUp'||action==='shiftDown'){
         if(!p.manual)g.toast(this.pad?'Select Manual in Options':'Press B for manual shifting')
-        else if(!g.player.changeGear(action==='shiftUp'?1:-1)&&g.player.shift<=0&&g.player.gear>1&&action==='shiftDown')g.toast('Too fast to downshift',1.25)
+        else if(!g.shift(action==='shiftUp'?1:-1)&&g.player.shift<=0&&g.player.gear>1&&action==='shiftDown')g.toast('Too fast to downshift',1.25)
       }
       if(action==='lights'){
         g.headlights=wrap(g.headlights+1,4)
@@ -573,6 +581,7 @@ export class Menus{
     patch('.take-play',t.ended?'Replay':t.paused?'Play':'Pause')
     patch('.take-owner',t.rivals.length>1?'Next car':t.other?'Your car':'Rival')
     if(this.game.demo)updateReadout(this.root,t,this.game.demo,this.pad)
+    else if(this.game.comparison)updateComparison(this.root,t,this.game.comparison)
     const track=this.root.querySelector<HTMLInputElement>('.scrub')
     if(track){
       track.value=String(t.cursor)
@@ -725,12 +734,12 @@ export class Menus{
       const swap:Item={title:'Try '+(g.player.handling?'A / Original':'B / Experimental'),icon:'reset',run:()=>this.act('view')}
       const next:Item={title:id===6?'Full descent':'Next hairpin',icon:'arrow',run:()=>{
         if(id===6)g.begin(events.findIndex(e=>e.bends))
-        else g.startLesson(id+1)
+        else g.startLesson(id+1,false,g.guideMode===0)
         this.onClear();this.open('drive')
       }}
       html=`<div class="shelf">${topLabel(r.spec.title,won?'Cleared':'Try again')}<div class="result-value">${score.toLocaleString()} pts</div>
         <p>${g.newBest?'Personal best &nbsp; / &nbsp; ':''}Bank 100 pts in the hairpin</p>
-        ${this.list([retry,swap,next,{title:'Your replay',icon:'play',run:()=>{
+        ${this.list([retry,swap,next,{title:'Compare replays',icon:'play',run:()=>{
           if(!g.recording?.frames.length)return
           g.replay=new Replay(g.recording);this.open('replay')
         }},{title:'Drift school',icon:'school',run:()=>{
@@ -751,7 +760,7 @@ export class Menus{
       }},{title:'Events',icon:'flag',run:()=>this.open('events')},{title:'Free roam',icon:'road',run:roam},{title:'Main menu',icon:'home',run:home}])}</div>${r.field?classification(r):scorecard(r)}${this.footer}`
     }else if(screen==='replay'&&g.replay){
       const t=g.replay
-      html=`${this.exit}<div class="take-name"><b>${g.demo?'Drift demo':'Replay'}</b>${t.spec.title}</div>${g.demo?controllerReadout:''}
+      html=`${this.exit}<div class="take-name"><b>${g.demo?'Drift demo':'Replay'}</b>${t.spec.title}</div>${g.demo||g.comparison?controllerReadout:''}
       <div class="transport">
         <div class="take-title"><strong class="take-car"></strong><span class="take-motion"></span><span class="take-rate"></span></div>
         <div class="take-timeline"><time class="take-position"></time>
@@ -761,6 +770,7 @@ export class Menus{
         ${hot(this.pad?'A':'Space','<span class="take-play"></span>','start')}
         ${hot('← →','Seek 5 s','right')}
         ${hot('↑ ↓','Speed','previous')}${hot(this.pad?'RB':'C','Camera','change')}
+        ${g.comparison?hot(this.pad?'View':'K','Swap A/B','reference'):''}
         ${t.rival?hot(this.pad?'Y':'G','<span class="take-owner"></span>','garage'):''}
         ${hot(this.pad?'RS':'P','Photo','photo')}${hot(this.pad?'X':'V','Hide','view')}
         </div></div>`
