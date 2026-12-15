@@ -1,0 +1,88 @@
+<!doctype html>
+<html lang="en" data-appearance="local">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="dark light">
+<title>Kasane Pass | Driver telemetry</title>
+<style>
+*{box-sizing:border-box}
+:root{--old:var(--chart-3);--fresh:var(--chart-1);--dim:var(--muted-foreground);--line:var(--border)}
+:root[data-appearance=local]{color-scheme:dark;--background:#07131d;--foreground:#f7f9f6;--muted-foreground:#afc3cf;--border:#30424e;--card:#122430;--secondary:#1e3747;--chart-3:#ffc648;--chart-1:#64ead3;--radius:5px;--font-sans:"Avenir Next",Arial,sans-serif;--font-mono:ui-monospace,Menlo,monospace;background:var(--background);color:var(--foreground)}
+body{margin:0;font:14px/1.45 var(--font-sans);font-variant-numeric:tabular-nums}
+[data-appearance=local] main{max-width:1068px;margin:0 auto;padding:clamp(18px,4vw,48px)}
+[data-appearance=inline] .local{display:none!important}
+header,nav,.toolbar,.cursor,.numbers,.reading,.control,.info{display:flex;align-items:center;flex-wrap:wrap}
+header,.toolbar,.cursor,.numbers,.info{justify-content:space-between;gap:8px}
+header{padding-bottom:22px;border-bottom:1px solid var(--border);margin-bottom:18px}
+.brand{font-weight:900;font-style:italic;letter-spacing:-.045em;text-transform:uppercase;font-size:29px}
+.brand:before{display:inline-block;content:"";height:.81em;width:.27em;transform:skew(-15deg);background:var(--old);margin-right:.34em}
+.brand small{font:600 13px var(--font-sans);letter-spacing:0;text-transform:none;color:var(--dim);margin-left:10px}
+nav{gap:14px;margin-bottom:24px}
+nav label{display:grid;gap:6px;font-size:12px;color:var(--dim);flex:1 1 124px}
+select,button,.file{font:inherit;font-weight:600;color:inherit;cursor:pointer;border:1px solid var(--line);background:var(--card);border-radius:var(--radius);padding:8px 12px}
+button:hover,.file:hover,select:hover{background:var(--secondary)}
+select{color:var(--foreground);font-size:14px}
+.local input[type=file]{position:absolute;left:-10000px}
+.file:focus-within,button:focus-visible,select:focus-visible{outline:2px solid var(--fresh)}
+.note{font-size:12px;color:var(--dim);margin:8px 0 12px}
+h2{font-size:15px;letter-spacing:-.01em;margin:0}
+[data-appearance=local] h2{font-size:21px}
+.toolbar{margin:4px 0 8px}
+.toolbar select{font-size:13px;padding:6px 9px;max-width:100%}
+.numbers{padding-block:8px;gap:10px 20px;justify-content:flex-start}
+.reading{gap:8px;font-weight:650}
+.reading i{width:19px;border-top:3px solid}
+.beta i{border-color:var(--fresh)}
+.alpha i{border-color:var(--old);border-top-style:dashed}
+.reading strong{font:600 17px var(--font-mono)}
+.plot{height:218px;width:100%;position:relative;touch-action:pan-y}
+[data-appearance=local] .plot{height:310px}
+canvas{display:block;width:100%;height:100%;cursor:crosshair}
+.cursor{color:var(--dim);font-size:12px}
+input[type=range]{flex:1;min-width:50px;accent-color:var(--fresh);cursor:pointer}
+output{color:var(--foreground);font:600 13px var(--font-mono);min-width:54px}
+.controls{display:grid;grid-template-columns:repeat(4,1fr);gap:8px 22px;border-top:1px solid var(--line);margin-top:14px;padding-top:12px}
+.control{justify-content:space-between;gap:3px;color:var(--dim);font-size:12px}
+.control b{color:var(--foreground);font-size:13px}
+.control span{display:block;flex-basis:100%;height:4px;background:var(--border);margin:3px 0;position:relative}
+.control i{display:block;background:var(--fresh);height:100%;position:absolute}
+.control:first-child span:after{content:"";height:10px;top:-3px;border-left:1px solid var(--foreground);position:absolute;left:50%}
+#status{color:var(--old);margin-bottom:14px}
+#status:empty{display:none}
+.info{border-top:1px solid var(--line);margin-top:22px;padding-top:12px;color:var(--dim);font-size:13px}
+#guide{max-width:76ch}
+@media(max-width:555px){.controls{grid-template-columns:1fr 1fr}.reading strong{font-size:15px}.numbers{gap:10px 16px}.toolbar{align-items:baseline}.toolbar select{font-size:12px}.brand small{display:block;margin:2px 0 8px}}
+</style>
+</head>
+<body>
+<main>
+<header class="local">
+<div class="brand">Kasane Pass <small>Driver telemetry</small></div>
+<label class="file">Open game CSV<input type="file" id="file" accept=".csv,text/csv"></label>
+</header>
+<nav class="local" aria-label="Comparison options">
+<label>Car<select id="car"></select></label>
+<label>Surface<select id="wet"><option>Dry</option><option>Rain</option></select></label>
+<label>Compare<select id="first"></select></label>
+<label>With<select id="second"></select></label>
+</nav>
+<div role="status" id="status" class="local"></div>
+<div class="toolbar"><h2 id="title"></h2><select id="metric" aria-label="Chart measurement"></select></div>
+<div id="caption" class="note"></div>
+<div class="numbers">
+<div class="reading alpha"><i></i><span id="a"></span><strong id="valueA"></strong></div>
+<div class="reading beta"><i></i><span id="b"></span><strong id="valueB"></strong></div>
+</div>
+<div class="plot"><canvas id="plot" aria-label="Two handling models over time. Use the slider to inspect the values."></canvas></div>
+<div class="cursor"><label for="time">Time</label><input id="time" type="range" min="0" max="100" value="0"><output id="stamp" for="time"></output></div>
+<div id="controls" class="controls"></div>
+<div id="definition" class="note"></div>
+<footer class="local info"><div id="guide">To compare a personal run, select Save telemetry on the hairpin results screen, then open the CSV here. The file stays on your device.</div><button id="restore">Reset view</button></footer>
+</main>
+<script>
+'use strict'
+const data=/* DATA */null
+</script>
+</body>
+</html>

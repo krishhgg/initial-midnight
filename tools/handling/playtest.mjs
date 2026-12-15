@@ -79,6 +79,7 @@ try{
   assert.ok(fields.includes('a_slip_deg')&&fields.includes('b_rear_r_slip'))
   assert.ok(samples.every(row=>row.split(',').length===fields.split(',').length))
   console.log(samples.length,'paired telemetry samples')
+  await download.saveAs('artifacts/'+tag+'-telemetry.csv')
   await download.delete()
   await page.getByText('Compare replays',{exact:true}).click()
   const label=page.locator('.coach-call')
