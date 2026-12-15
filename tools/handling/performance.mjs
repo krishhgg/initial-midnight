@@ -9,8 +9,8 @@ const {env}=process
 const width=Number(env.WIDTH??1920),height=Number(env.HEIGHT??1080)
 const quality=Number(env.DETAIL??1)
 const tests=JSON.parse(env.ROUTES??'null')??[
-  {car:5,bend:3,keys:true,weather:1,from:1.35,until:8.15},
-  {car:0,bend:0,keys:false,driver:'A',weather:2,from:1.35,until:8.15},
+  {car:5,bend:3,keys:true,driver:'A',weather:1,from:1.35,until:8.15},
+  {car:0,bend:0,keys:false,driver:'A',weather:2,from:1.35,until:6.18},
   {car:1,stage:0,weather:0,from:3,until:21},
 ]
 const order=env.ORDER??'ABBA'
@@ -52,7 +52,11 @@ try{
         clear();setClock(14)
         const times=[],ticks=[],sizes={},v=g.player,r=g.race
         let peak=0,angle=0,triangles=0,hits=0,cost=0,count=0,highest=0
-        let last=0,prev=0
+        // Animation timestamps are rounded to the display clock. Also
+        // measure the wall clock between completed JS render callbacks
+        // and sample the remaining GPU queue delay without stalling.
+        const wall=[],pending=[],latency=[]
+        let last=0,prev=0,previous=0,initialFrame=0,finalFrame=0
         g.tick=()=>{
           const start=performance.now()
           const impact=v.impactCooldown
@@ -67,7 +71,14 @@ try{
           const measure=now=>{
             if(!g.playing)return reject(new Error('Drive stopped at '+r.elapsed+' s on '+g.screen))
             if(r.elapsed>=from){
+              const actual=performance.now()
+              if(!last)initialFrame=window.stats().frames
               if(last&&now>last){
+                wall.push(actual-previous)
+                finalFrame=window.stats().frames
+                if(times.length%30===0){
+                  pending.push(window.gpu.queue.onSubmittedWorkDone().then(()=>latency.push(performance.now()-actual)))
+                }
                 const dt=now-last
                 times.push(dt)
                 ticks.push(cost)
@@ -78,7 +89,7 @@ try{
                 triangles=Math.max(triangles,tris)
                 sizes[resolution]=(sizes[resolution]??0)+1
               }
-              last=now;cost=0
+              last=now;previous=actual;cost=0
               prev=r.elapsed
             }
             if(r.elapsed>=until)return resolve()
@@ -86,10 +97,14 @@ try{
           }
           requestAnimationFrame(measure)
         })
+        await Promise.all(pending)
         const sum=a=>a.reduce((s,x)=>s+x,0)
         const at=(a,f)=>a.slice().sort((a,b)=>a-b)[Math.ceil(f*a.length)-1]
         const val=x=>Number(x.toFixed(3))
         return {model:g.model,paired:!!tape,from,until:val(prev),sizes,frames:times.length,
+          rendered:finalFrame-initialFrame,wallFps:val((finalFrame-initialFrame)*1000/sum(wall)),
+          wall95:val(at(wall,.95)),wall99:val(at(wall,.99)),wall25:wall.filter(t=>t>25).length,
+          queueSamples:latency.length,queue95:val(at(latency,.95)),wallWorst:val(Math.max(...wall)),
           fps:val(times.length*1000/sum(times)),median:val(at(times,.5)),p95:val(at(times,.95)),
           p99:val(at(times,.99)),over25:times.filter(x=>x>25).length,worst:val(Math.max(...times)),
           stepCount:count,cpuPerFrame:val(sum(ticks)/times.length),cpu95:val(at(ticks,.95)),highest:val(highest),
@@ -97,9 +112,10 @@ try{
       },{options,model,quality,tape})
       assert.deepEqual(problems,[])
       assert.ok(report.frames>10)
+      assert.equal(report.rendered,report.frames)
       assert.equal(report.model,model==='A'?'A':candidate.name)
       results.push({options,...report})
-      console.log(report.model,bend??'race',report.frames,report.fps,report.p95,report.over25,report.cpuPerFrame,JSON.stringify(report.sizes))
+      console.log(report.model,bend??'race',report.frames,report.fps,report.p95,report.over25,report.cpuPerFrame,report.wallFps,report.wall95,report.queue95,JSON.stringify(report.sizes))
       await writeFile(env.OUT??'artifacts/handling-performance.json',JSON.stringify({machine,results},null,2)+'\n')
     }
   }

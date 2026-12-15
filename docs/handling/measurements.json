@@ -1,0 +1,5080 @@
+{
+  "hz": 120,
+  "seed": 9081567,
+  "report": {
+    "A": {
+      "dry": {
+        "lead": 2.33333,
+        "entry": 66.7131,
+        "exit": 69.8235,
+        "retained": 1.04662,
+        "peak": 32.98938,
+        "angle": 30.8537,
+        "rear": 0.51611,
+        "spin": 0.61988,
+        "force": 0.80654,
+        "yaw": 81.64203,
+        "offset": -2.1619,
+        "heading": 84.73936,
+        "contact": false
+      },
+      "rain": {
+        "lead": 2.69167,
+        "entry": 57.71797,
+        "exit": 50.82038,
+        "retained": 0.8805,
+        "peak": 38.38576,
+        "angle": 28.43386,
+        "rear": 0.54737,
+        "spin": 0.3012,
+        "force": 0.69451,
+        "yaw": 69.5116,
+        "offset": 2.92116,
+        "heading": 87.11803,
+        "contact": false
+      },
+      "circle": {
+        "entry": 15.57709,
+        "speed": 17.14461,
+        "retained": 1.10063,
+        "overall": 0.95248,
+        "loss": 20.63978,
+        "heading": 59.78397,
+        "force": 0.79022,
+        "forceSD": 0.00283,
+        "headingMin": 25.71601,
+        "headingMax": 28.57156,
+        "minAngle": 34.00022,
+        "angle": 35.02792,
+        "peak": 35.49224,
+        "yaw": 26.62813,
+        "angleSD": 0.45393,
+        "drift": 1,
+        "spin": 0.80621,
+        "maxSlip": 0.843,
+        "torque": 0,
+        "rear": 0.47996,
+        "front": 0.846,
+        "sliding": 2.2,
+        "stalled": false,
+        "measured": 34.48626,
+        "radius": 29,
+        "departure": 2.53649,
+        "wide": 2.53649,
+        "inside": 0.00086,
+        "back": 0
+      },
+      "keyCorrection": {
+        "hold": {
+          "entry": 35.20943,
+          "min": 33.563,
+          "tMin": 1.2,
+          "drop": 1.64643,
+          "a30": 34.83907,
+          "a60": 34.42528,
+          "a90": 33.99661,
+          "peak": 33.98461,
+          "finish": 31.84145,
+          "retained": 1.10684,
+          "travel": 60.67208
+        },
+        "lift": {
+          "entry": 35.20943,
+          "min": 18.96476,
+          "tMin": 0.93333,
+          "drop": 16.24467,
+          "a30": 32.44357,
+          "a60": 23.01639,
+          "a90": 19.00221,
+          "peak": 31.44065,
+          "finish": 31.44065,
+          "retained": 1.12437,
+          "travel": 59.51739
+        },
+        "liftLong": {
+          "entry": 35.20943,
+          "min": 3.56355,
+          "tMin": 1.18333,
+          "drop": 31.64588,
+          "a30": 32.43936,
+          "a60": 19.79214,
+          "a90": 7.66009,
+          "peak": 32.13582,
+          "finish": 32.13582,
+          "retained": 1.13514,
+          "travel": 61.42254
+        },
+        "straighten": {
+          "entry": 35.20943,
+          "min": 22.15138,
+          "tMin": 0.8,
+          "drop": 13.05805,
+          "a30": 31.68682,
+          "a60": 23.39561,
+          "a90": 22.38263,
+          "peak": 30.49059,
+          "finish": 30.45209,
+          "retained": 1.16261,
+          "travel": 54.74135
+        },
+        "correct": {
+          "entry": 35.20943,
+          "min": 17.64422,
+          "tMin": 0.85833,
+          "drop": 17.56521,
+          "a30": 31.73682,
+          "a60": 20.18524,
+          "a90": 17.69811,
+          "peak": 30.05195,
+          "finish": 30.05195,
+          "retained": 1.1835,
+          "travel": 52.40964
+        }
+      },
+      "padCorrection": {
+        "hold": {
+          "entry": 35.18406,
+          "min": 33.65451,
+          "tMin": 1.2,
+          "drop": 1.52955,
+          "a30": 34.85281,
+          "a60": 34.47392,
+          "a90": 34.07095,
+          "peak": 34.05953,
+          "finish": 31.95438,
+          "retained": 1.10736,
+          "travel": 60.91619
+        },
+        "lift": {
+          "entry": 35.18406,
+          "min": 19.20826,
+          "tMin": 0.975,
+          "drop": 15.9758,
+          "a30": 33.46273,
+          "a60": 24.23521,
+          "a90": 19.38239,
+          "peak": 31.46861,
+          "finish": 31.46861,
+          "retained": 1.12433,
+          "travel": 59.78955
+        },
+        "liftLong": {
+          "entry": 35.18406,
+          "min": 3.56259,
+          "tMin": 1.2,
+          "drop": 31.62146,
+          "a30": 33.45723,
+          "a60": 21.89512,
+          "a90": 8.95304,
+          "peak": 31.80812,
+          "finish": 31.80812,
+          "retained": 1.13586,
+          "travel": 61.75106
+        },
+        "straighten": {
+          "entry": 35.18406,
+          "min": 21.4538,
+          "tMin": 0.83333,
+          "drop": 13.73026,
+          "a30": 32.61415,
+          "a60": 23.31058,
+          "a90": 21.56164,
+          "peak": 30.49501,
+          "finish": 30.47854,
+          "retained": 1.16688,
+          "travel": 54.62595
+        },
+        "correct": {
+          "entry": 35.18406,
+          "min": 13.47459,
+          "tMin": 1,
+          "drop": 21.70946,
+          "a30": 32.77425,
+          "a60": 19.58614,
+          "a90": 13.77456,
+          "peak": 27.89766,
+          "finish": 27.89766,
+          "retained": 1.21619,
+          "travel": 51.71027
+        },
+        "ease": {
+          "entry": 35.18406,
+          "min": 27.67613,
+          "tMin": 1.15833,
+          "drop": 7.50792,
+          "a30": 34.53034,
+          "a60": 31.92687,
+          "a90": 28.6448,
+          "peak": 31.32374,
+          "finish": 31.32374,
+          "retained": 1.10595,
+          "travel": 61.10391
+        }
+      },
+      "camera": {
+        "direct": {
+          "left": {
+            "time": 2.3,
+            "x": -110.34953,
+            "angle": 38.11589,
+            "yaw": -42.16698,
+            "speed": 54.62099
+          },
+          "right": {
+            "time": 2.83333,
+            "x": 121.8993,
+            "angle": -11.99418,
+            "yaw": -126.03316,
+            "speed": 48.81927
+          },
+          "low": -218.1631,
+          "high": 243.90007,
+          "seconds": 0.53333,
+          "linked": false,
+          "transition": 0.18333,
+          "zero": 0.5
+        },
+        "assisted": {
+          "right": {
+            "time": 3.36667,
+            "x": 110.85238,
+            "angle": -14.90118,
+            "yaw": -86.24164,
+            "speed": 74.64133
+          },
+          "low": -77.78158,
+          "high": 159.67443,
+          "seconds": null,
+          "linked": false,
+          "transition": 0.59167,
+          "zero": 0.23333
+        }
+      },
+      "cars": [
+        {
+          "car": "AE86",
+          "grip": {
+            "ten": 0.05,
+            "ninety": 0.21667,
+            "settle": 0.175,
+            "peak": 14.57115,
+            "beta": 1.47881,
+            "steadyG": 0.52382,
+            "roll": 1.92244
+          },
+          "sixty": 3.78333,
+          "hundred": 7.86667,
+          "stoppingM": {
+            "dry": 42.68209,
+            "rain": 53.6957
+          },
+          "trail": {
+            "front": 0.7244,
+            "g": 0.95813,
+            "beta": 3.59311
+          },
+          "held": {
+            "angle": 35.02792,
+            "yaw": 26.62813,
+            "force": 0.79022,
+            "retained": 1.10063,
+            "spin": 0.80621,
+            "rear": 0.47996
+          },
+          "pedal": [
+            0.2061,
+            0.3684,
+            0.54634,
+            0.7623,
+            1.06537
+          ],
+          "link": {
+            "onset": 0.44167,
+            "peak": 26.23188,
+            "opposite": 31.84501,
+            "yaw": 89.69595,
+            "transition": 0.64167,
+            "linked": false,
+            "neutral": 0.49167,
+            "retained": 0.94661,
+            "tailSlipTime": 0.8,
+            "spin": false
+          },
+          "manual": {
+            "linked": false,
+            "transition": 0.2,
+            "retained": 0.82836
+          },
+          "lift": {
+            "start": 1.16366,
+            "attach": 0,
+            "a60": -0.0351,
+            "settled": 0.08333,
+            "overshoot": 0.03673,
+            "reverse": 1.3934
+          }
+        },
+        {
+          "car": "FD3S",
+          "grip": {
+            "ten": 0.04167,
+            "ninety": 0.21667,
+            "settle": 0.175,
+            "peak": 15.0208,
+            "beta": 1.17755,
+            "steadyG": 0.56479,
+            "roll": 2.05681
+          },
+          "sixty": 2.9,
+          "hundred": 5.41667,
+          "stoppingM": {
+            "dry": 39.88904,
+            "rain": 49.62519
+          },
+          "trail": {
+            "front": 0.67529,
+            "g": 0.96412,
+            "beta": 2.75892
+          },
+          "held": {
+            "angle": 17.38473,
+            "yaw": 26.01735,
+            "force": 0.96042,
+            "retained": 1.04735,
+            "spin": 0.29028,
+            "rear": 0.80284
+          },
+          "pedal": [
+            0.04082,
+            0.22283,
+            0.43668,
+            0.70196,
+            1.7963
+          ],
+          "link": {
+            "onset": 0.425,
+            "peak": 26.04363,
+            "opposite": 30.92647,
+            "yaw": 95.05611,
+            "transition": 0.63333,
+            "linked": false,
+            "neutral": 0.49167,
+            "retained": 0.94619,
+            "tailSlipTime": 0.65,
+            "spin": false
+          },
+          "manual": {
+            "linked": false,
+            "transition": 0.20833,
+            "retained": 0.7956
+          },
+          "lift": {
+            "start": 2.35678,
+            "attach": 0.04167,
+            "a60": -0.06792,
+            "settled": 0.1,
+            "overshoot": 0.08132,
+            "reverse": 3.61661
+          }
+        },
+        {
+          "car": "BNR32",
+          "grip": {
+            "ten": 0.04167,
+            "ninety": 0.225,
+            "settle": 0.18333,
+            "peak": 14.75923,
+            "beta": 1.06849,
+            "steadyG": 0.55679,
+            "roll": 2.02694
+          },
+          "sixty": 2.7,
+          "hundred": 5.21667,
+          "stoppingM": {
+            "dry": 41.01912,
+            "rain": 50.69769
+          },
+          "trail": {
+            "front": 0.769,
+            "g": 0.97775,
+            "beta": 1.68229
+          },
+          "held": {
+            "angle": 11.44651,
+            "yaw": 15.60883,
+            "force": 0.894,
+            "retained": 1.398,
+            "spin": 0.21488,
+            "rear": 0.67436
+          },
+          "pedal": [
+            -0.2687,
+            -0.06623,
+            0.1953,
+            0.37579,
+            0.60605
+          ],
+          "link": {
+            "onset": 0.475,
+            "peak": 30.3643,
+            "opposite": 32.48569,
+            "yaw": 95.59702,
+            "transition": 0.66667,
+            "linked": false,
+            "neutral": 0.525,
+            "retained": 0.94615,
+            "tailSlipTime": 0.84167,
+            "spin": false
+          },
+          "manual": {
+            "linked": true,
+            "transition": 0.34167,
+            "retained": 0.84837
+          },
+          "lift": {
+            "start": 0.69194,
+            "attach": 0,
+            "a60": -0.01748,
+            "settled": 0.06667,
+            "overshoot": 0.01911,
+            "reverse": 0.80644
+          }
+        },
+        {
+          "car": "CN9A",
+          "grip": {
+            "ten": 0.04167,
+            "ninety": 0.225,
+            "settle": 0.175,
+            "peak": 14.78372,
+            "beta": 1.06937,
+            "steadyG": 0.55298,
+            "roll": 2.01596
+          },
+          "sixty": 2.43333,
+          "hundred": 4.90833,
+          "stoppingM": {
+            "dry": 40.30953,
+            "rain": 50.32948
+          },
+          "trail": {
+            "front": 0.77166,
+            "g": 0.97637,
+            "beta": 1.7648
+          },
+          "held": {
+            "angle": 5.15928,
+            "yaw": 10.79774,
+            "force": 0.80864,
+            "retained": 1.493,
+            "spin": 0.12405,
+            "rear": 0.59191
+          },
+          "pedal": [
+            -0.15014,
+            0.04181,
+            0.20059,
+            0.32262,
+            0.40956
+          ],
+          "link": {
+            "onset": 0.48333,
+            "peak": 29.01079,
+            "opposite": 32.28999,
+            "yaw": 95.85029,
+            "transition": 0.65833,
+            "linked": false,
+            "neutral": 0.51667,
+            "retained": 0.95292,
+            "tailSlipTime": 0.45833,
+            "spin": false
+          },
+          "manual": {
+            "linked": true,
+            "transition": 0.35,
+            "retained": 0.88429
+          },
+          "lift": {
+            "start": 0.46637,
+            "attach": 0,
+            "a60": -0.01436,
+            "settled": 0.04167,
+            "overshoot": 0.01922,
+            "reverse": 0.66134
+          }
+        },
+        {
+          "car": "NA1",
+          "grip": {
+            "ten": 0.04167,
+            "ninety": 0.21667,
+            "settle": 0.175,
+            "peak": 15.2934,
+            "beta": 1.12757,
+            "steadyG": 0.59082,
+            "roll": 2.1434
+          },
+          "sixty": 2.975,
+          "hundred": 5.86667,
+          "stoppingM": {
+            "dry": 39.37692,
+            "rain": 47.37143
+          },
+          "trail": {
+            "front": 0.57606,
+            "g": 0.9309,
+            "beta": 2.96193
+          },
+          "held": {
+            "angle": 40.74044,
+            "yaw": 34.92882,
+            "force": 0.89206,
+            "retained": 0.90371,
+            "spin": 0.95302,
+            "rear": 0.54868
+          },
+          "pedal": [
+            0.19705,
+            0.37806,
+            0.4631,
+            0.50113,
+            0.56062
+          ],
+          "link": {
+            "onset": 0.40833,
+            "peak": 26.49733,
+            "opposite": 29.26001,
+            "yaw": 93.98311,
+            "transition": 0.63333,
+            "linked": false,
+            "neutral": 0.49167,
+            "retained": 0.93555,
+            "tailSlipTime": 1.23333,
+            "spin": false
+          },
+          "manual": {
+            "linked": true,
+            "transition": 0.36667,
+            "retained": 0.75004
+          },
+          "lift": {
+            "start": 0.63815,
+            "attach": 0,
+            "a60": -0.01264,
+            "settled": 0.075,
+            "overshoot": 0.01267,
+            "reverse": 0.61467
+          }
+        },
+        {
+          "car": "S15",
+          "grip": {
+            "ten": 0.04167,
+            "ninety": 0.225,
+            "settle": 0.18333,
+            "peak": 14.51185,
+            "beta": 1.31328,
+            "steadyG": 0.53229,
+            "roll": 1.94823
+          },
+          "sixty": 3.4,
+          "hundred": 6.06667,
+          "stoppingM": {
+            "dry": 41.97535,
+            "rain": 53.5675
+          },
+          "trail": {
+            "front": 0.7252,
+            "g": 0.96551,
+            "beta": 2.89914
+          },
+          "held": {
+            "angle": 24.18412,
+            "yaw": 25.1934,
+            "force": 0.88713,
+            "retained": 0.97135,
+            "spin": 0.37534,
+            "rear": 0.71307
+          },
+          "pedal": [
+            0.09044,
+            0.30512,
+            0.59049,
+            1.46513,
+            13.60655
+          ],
+          "link": {
+            "onset": 0.45833,
+            "peak": 25.11746,
+            "opposite": 35.47429,
+            "yaw": 87.13514,
+            "transition": 0.40833,
+            "linked": true,
+            "neutral": 0.175,
+            "retained": 0.9758,
+            "tailSlipTime": 2.025,
+            "spin": false
+          },
+          "manual": {
+            "linked": false,
+            "transition": 0.18333,
+            "retained": 0.85156
+          },
+          "lift": {
+            "start": 9.17528,
+            "attach": 0.16667,
+            "a60": -0.38781,
+            "settled": 0.58333,
+            "overshoot": 0.4812,
+            "reverse": 17.39324
+          }
+        },
+        {
+          "car": "JZA80",
+          "grip": {
+            "ten": 0.04167,
+            "ninety": 0.225,
+            "settle": 0.18333,
+            "peak": 14.69391,
+            "beta": 1.23039,
+            "steadyG": 0.54776,
+            "roll": 1.99928
+          },
+          "sixty": 3.1,
+          "hundred": 5.70833,
+          "stoppingM": {
+            "dry": 40.93319,
+            "rain": 51.82079
+          },
+          "trail": {
+            "front": 0.70438,
+            "g": 0.96507,
+            "beta": 2.69076
+          },
+          "held": {
+            "angle": 19.37992,
+            "yaw": 23.51713,
+            "force": 0.92734,
+            "retained": 1.02858,
+            "spin": 0.3242,
+            "rear": 0.75948
+          },
+          "pedal": [
+            0.10652,
+            0.33851,
+            0.64639,
+            1.64071,
+            5.72015
+          ],
+          "link": {
+            "onset": 0.45,
+            "peak": 24.63707,
+            "opposite": 32.36498,
+            "yaw": 87.78331,
+            "transition": 0.59167,
+            "linked": false,
+            "neutral": 0.28333,
+            "retained": 0.96432,
+            "tailSlipTime": 2.075,
+            "spin": false
+          },
+          "manual": {
+            "linked": false,
+            "transition": 0.19167,
+            "retained": 0.83006
+          },
+          "lift": {
+            "start": 10.6553,
+            "attach": 0.15,
+            "a60": -0.40403,
+            "settled": 0.63333,
+            "overshoot": 0.60391,
+            "reverse": 23.37553
+          }
+        }
+      ],
+      "mountain": {
+        "total": 84,
+        "clean": 69,
+        "impacts": 15,
+        "hard": 15,
+        "inside": 12,
+        "outside": 3,
+        "over10": 69,
+        "angle": 29.16902,
+        "retained": 0.9476,
+        "turn": 0.75522,
+        "offset95": 4.21706
+      },
+      "extended": {
+        "total": 84,
+        "clean": 27,
+        "impacts": 54,
+        "hard": 43,
+        "inside": 33,
+        "outside": 24,
+        "over10": 27,
+        "angle": 25.24609,
+        "retained": 1.00677,
+        "turn": 0.74234,
+        "offset95": 4.48145
+      },
+      "variable": {
+        "total": 112,
+        "clean": 79,
+        "impacts": 32,
+        "hard": 30,
+        "inside": 30,
+        "outside": 3,
+        "over10": 79,
+        "angle": 32.13991,
+        "retained": 0.96505,
+        "turn": 0.75413,
+        "offset95": 3.83538
+      },
+      "highSpeed": {
+        "total": 224,
+        "p95Slip": 27.73194,
+        "p95Settle": 1.5,
+        "over10": 172,
+        "over25": 38,
+        "maxSlip": 35.29494,
+        "turn": 0.80115
+      },
+      "standard": {
+        "keys": {
+          "total": 147,
+          "cleared": 147,
+          "spin": 0,
+          "hard": 0,
+          "impacts": 0,
+          "any": 0,
+          "offset95": 2.85695,
+          "drift": 2.08549,
+          "angle": 31.76235
+        },
+        "pad": {
+          "total": 147,
+          "cleared": 101,
+          "spin": 0,
+          "hard": 0,
+          "impacts": 0,
+          "any": 0,
+          "offset95": 1.96061,
+          "drift": 0.73832,
+          "angle": 24.93694
+        },
+        "school": {
+          "total": 294,
+          "cleared": 248,
+          "spin": 0,
+          "hard": 0,
+          "impacts": 0,
+          "any": 0,
+          "offset95": 2.18085,
+          "drift": 1.4119,
+          "angle": 28.34965
+        },
+        "shifted": {
+          "total": 882,
+          "cleared": 817,
+          "spin": 0,
+          "hard": 3,
+          "impacts": 8,
+          "any": 9,
+          "offset95": 3.07977,
+          "drift": 1.67061,
+          "angle": 31.37352
+        }
+      },
+      "mixed": {
+        "overall": {
+          "total": 392,
+          "cleared": 317,
+          "spin": 14,
+          "hard": 40,
+          "impacts": 48,
+          "any": 50,
+          "offset95": 4.54341,
+          "drift": 1.90676,
+          "angle": 37.20583
+        },
+        "assists": [
+          {
+            "total": 196,
+            "cleared": 174,
+            "spin": 0,
+            "hard": 3,
+            "impacts": 6,
+            "any": 6,
+            "offset95": 3.68238,
+            "drift": 1.50561,
+            "angle": 30.33112
+          },
+          {
+            "total": 98,
+            "cleared": 94,
+            "spin": 0,
+            "hard": 3,
+            "impacts": 4,
+            "any": 5,
+            "offset95": 3.44892,
+            "drift": 2.20213,
+            "angle": 35.95295
+          },
+          {
+            "total": 98,
+            "cleared": 49,
+            "spin": 14,
+            "hard": 34,
+            "impacts": 38,
+            "any": 39,
+            "offset95": 4.74419,
+            "drift": 2.41369,
+            "angle": 52.20814
+          }
+        ],
+        "setups": [
+          {
+            "total": 98,
+            "cleared": 78,
+            "spin": 5,
+            "hard": 13,
+            "impacts": 17,
+            "any": 17,
+            "offset95": 4.74288,
+            "drift": 1.92866,
+            "angle": 37.40634
+          },
+          {
+            "total": 98,
+            "cleared": 81,
+            "spin": 3,
+            "hard": 6,
+            "impacts": 8,
+            "any": 9,
+            "offset95": 4.58317,
+            "drift": 2.10264,
+            "angle": 37.7346
+          },
+          {
+            "total": 98,
+            "cleared": 77,
+            "spin": 2,
+            "hard": 13,
+            "impacts": 13,
+            "any": 13,
+            "offset95": 4.15273,
+            "drift": 1.89116,
+            "angle": 35.71214
+          },
+          {
+            "total": 98,
+            "cleared": 81,
+            "spin": 4,
+            "hard": 8,
+            "impacts": 10,
+            "any": 11,
+            "offset95": 4.60026,
+            "drift": 1.70459,
+            "angle": 37.97026
+          }
+        ],
+        "byCar": [
+          {
+            "total": 56,
+            "cleared": 40,
+            "spin": 3,
+            "hard": 10,
+            "impacts": 12,
+            "any": 13,
+            "offset95": 4.72196,
+            "drift": 2.3369,
+            "angle": 37.66852
+          },
+          {
+            "total": 56,
+            "cleared": 41,
+            "spin": 2,
+            "hard": 9,
+            "impacts": 11,
+            "any": 11,
+            "offset95": 4.73174,
+            "drift": 2.12396,
+            "angle": 37.15059
+          },
+          {
+            "total": 56,
+            "cleared": 54,
+            "spin": 0,
+            "hard": 1,
+            "impacts": 2,
+            "any": 2,
+            "offset95": 4.27382,
+            "drift": 1.29375,
+            "angle": 37.39936
+          },
+          {
+            "total": 56,
+            "cleared": 50,
+            "spin": 0,
+            "hard": 1,
+            "impacts": 2,
+            "any": 2,
+            "offset95": 3.77391,
+            "drift": 0.90565,
+            "angle": 35.30443
+          },
+          {
+            "total": 56,
+            "cleared": 42,
+            "spin": 5,
+            "hard": 8,
+            "impacts": 9,
+            "any": 9,
+            "offset95": 4.63661,
+            "drift": 1.71429,
+            "angle": 40.7738
+          },
+          {
+            "total": 56,
+            "cleared": 44,
+            "spin": 3,
+            "hard": 7,
+            "impacts": 8,
+            "any": 9,
+            "offset95": 4.63815,
+            "drift": 2.61771,
+            "angle": 37.62866
+          },
+          {
+            "total": 56,
+            "cleared": 46,
+            "spin": 1,
+            "hard": 4,
+            "impacts": 4,
+            "any": 4,
+            "offset95": 4.13194,
+            "drift": 2.35506,
+            "angle": 34.51548
+          }
+        ]
+      }
+    },
+    "B05": {
+      "dry": {
+        "lead": 2.33333,
+        "entry": 66.71309,
+        "exit": 67.1918,
+        "retained": 1.00718,
+        "peak": 37.43825,
+        "angle": 32.2782,
+        "rear": 0.51633,
+        "spin": 0.73172,
+        "force": 0.82053,
+        "yaw": 70.70234,
+        "offset": 0.2659,
+        "heading": 89.97626,
+        "contact": false
+      },
+      "rain": {
+        "lead": 2.69167,
+        "entry": 57.71795,
+        "exit": 62.7907,
+        "retained": 1.08789,
+        "peak": 39.98845,
+        "angle": 35.63397,
+        "rear": 0.31595,
+        "spin": 1.04954,
+        "force": 0.5956,
+        "yaw": 65.05499,
+        "offset": -1.49237,
+        "heading": 73.36536,
+        "contact": false
+      },
+      "recorded": {
+        "peak": [
+          39.52193,
+          38.76101
+        ],
+        "points": {
+          "entry": [
+            {
+              "angle": -0.02837,
+              "yaw": 0.04351,
+              "kmh": 61.88071,
+              "offset": -1.31666,
+              "sideSpeed": 0.00851,
+              "rack": 0.00698
+            },
+            {
+              "angle": -0.03073,
+              "yaw": 0.01982,
+              "kmh": 61.88071,
+              "offset": -1.31674,
+              "sideSpeed": 0.00922,
+              "rack": 0.00442
+            }
+          ],
+          "beforeLift": [
+            {
+              "angle": 39.04882,
+              "yaw": 27.92173,
+              "kmh": 59.4466,
+              "offset": 2.1132,
+              "sideSpeed": 10.40286,
+              "rack": -28.33983
+            },
+            {
+              "angle": 35.94415,
+              "yaw": 13.61715,
+              "kmh": 59.67402,
+              "offset": 2.59401,
+              "sideSpeed": 9.73012,
+              "rack": -28.2092
+            }
+          ],
+          "afterLift": [
+            {
+              "angle": 21.27898,
+              "yaw": -48.93085,
+              "kmh": 58.89407,
+              "offset": 2.19368,
+              "sideSpeed": 5.937,
+              "rack": -21.12159
+            },
+            {
+              "angle": 22.85304,
+              "yaw": -22.02599,
+              "kmh": 59.88304,
+              "offset": 2.30354,
+              "sideSpeed": 6.4602,
+              "rack": -21.30031
+            }
+          ]
+        },
+        "rows": 742,
+        "end": 6.16667,
+        "contact": [
+          true,
+          false
+        ]
+      },
+      "circle": {
+        "entry": 15.49157,
+        "speed": 16.99695,
+        "retained": 1.09717,
+        "overall": 0.94428,
+        "loss": 19.46278,
+        "heading": 60.83341,
+        "force": 0.79894,
+        "forceSD": 0.01999,
+        "headingMin": 26.15851,
+        "headingMax": 28.76315,
+        "minAngle": 31.2421,
+        "angle": 33.06838,
+        "peak": 38.75829,
+        "yaw": 24.72123,
+        "angleSD": 2.04277,
+        "drift": 1,
+        "spin": 0.83564,
+        "maxSlip": 0.93941,
+        "torque": 0,
+        "rear": 0.49171,
+        "front": 0.87734,
+        "sliding": 2.2,
+        "stalled": false,
+        "measured": 33.66236,
+        "radius": 29,
+        "departure": 2.18609,
+        "wide": 2.18609,
+        "inside": 0.00037,
+        "back": 0
+      },
+      "keyCorrection": {
+        "hold": {
+          "entry": 32.05107,
+          "min": 30.94919,
+          "tMin": 0.34167,
+          "drop": 1.10188,
+          "a30": 30.96383,
+          "a60": 31.33868,
+          "a90": 32.10459,
+          "peak": 32.37505,
+          "finish": 31.57158,
+          "retained": 1.09313,
+          "travel": 63.1859
+        },
+        "lift": {
+          "entry": 32.05107,
+          "min": 20.88605,
+          "tMin": 0.8,
+          "drop": 11.16502,
+          "a30": 29.10805,
+          "a60": 22.31557,
+          "a90": 21.19063,
+          "peak": 35.32919,
+          "finish": 31.72932,
+          "retained": 1.06206,
+          "travel": 63.48846
+        },
+        "liftLong": {
+          "entry": 32.05107,
+          "min": 10.17841,
+          "tMin": 1.15,
+          "drop": 21.87266,
+          "a30": 29.19799,
+          "a60": 19.42499,
+          "a90": 12.03875,
+          "peak": 37.11639,
+          "finish": 37.11639,
+          "retained": 1.05045,
+          "travel": 64.77707
+        },
+        "straighten": {
+          "entry": 32.05107,
+          "min": 23.94865,
+          "tMin": 0.66667,
+          "drop": 8.10242,
+          "a30": 28.85031,
+          "a60": 24.09571,
+          "a90": 25.39371,
+          "peak": 34.34227,
+          "finish": 30.81779,
+          "retained": 1.099,
+          "travel": 60.69793
+        },
+        "correct": {
+          "entry": 32.05107,
+          "min": 19.46436,
+          "tMin": 0.775,
+          "drop": 12.58671,
+          "a30": 29.42099,
+          "a60": 20.65482,
+          "a90": 20.01434,
+          "peak": 35.30909,
+          "finish": 31.17213,
+          "retained": 1.10386,
+          "travel": 55.5388
+        }
+      },
+      "padCorrection": {
+        "hold": {
+          "entry": 31.85829,
+          "min": 30.99718,
+          "tMin": 0.30833,
+          "drop": 0.86111,
+          "a30": 30.99755,
+          "a60": 31.47093,
+          "a90": 32.19535,
+          "peak": 32.39278,
+          "finish": 31.59956,
+          "retained": 1.09395,
+          "travel": 63.32564
+        },
+        "lift": {
+          "entry": 31.85829,
+          "min": 21.56574,
+          "tMin": 0.83333,
+          "drop": 10.29255,
+          "a30": 29.95125,
+          "a60": 23.3773,
+          "a90": 21.71099,
+          "peak": 35.18477,
+          "finish": 31.85873,
+          "retained": 1.06278,
+          "travel": 63.78467
+        },
+        "liftLong": {
+          "entry": 31.85829,
+          "min": 10.78331,
+          "tMin": 1.175,
+          "drop": 21.07498,
+          "a30": 29.98473,
+          "a60": 20.99201,
+          "a90": 13.12588,
+          "peak": 37.10315,
+          "finish": 37.10315,
+          "retained": 1.04903,
+          "travel": 64.89181
+        },
+        "straighten": {
+          "entry": 31.85829,
+          "min": 24.11313,
+          "tMin": 0.69167,
+          "drop": 7.74516,
+          "a30": 29.57994,
+          "a60": 24.39502,
+          "a90": 25.25945,
+          "peak": 34.3088,
+          "finish": 30.87721,
+          "retained": 1.10044,
+          "travel": 60.84165
+        },
+        "correct": {
+          "entry": 31.85829,
+          "min": 19.43812,
+          "tMin": 0.83333,
+          "drop": 12.42018,
+          "a30": 30.53667,
+          "a60": 21.64286,
+          "a90": 19.58805,
+          "peak": 35.29575,
+          "finish": 31.5204,
+          "retained": 1.10827,
+          "travel": 56.06702
+        },
+        "ease": {
+          "entry": 31.85829,
+          "min": 26.99492,
+          "tMin": 0.90833,
+          "drop": 4.86337,
+          "a30": 30.59478,
+          "a60": 28.42121,
+          "a90": 26.99617,
+          "peak": 33.65841,
+          "finish": 31.78837,
+          "retained": 1.0721,
+          "travel": 64.4937
+        }
+      },
+      "camera": {
+        "direct": {
+          "left": {
+            "time": 2.4,
+            "x": -112.98922,
+            "angle": 38.65223,
+            "yaw": -39.00811,
+            "speed": 58.90428
+          },
+          "right": {
+            "time": 3.16667,
+            "x": 113.658,
+            "angle": -12.93682,
+            "yaw": -62.12587,
+            "speed": 53.4151
+          },
+          "low": -188.67148,
+          "high": 156.75959,
+          "seconds": 0.76667,
+          "linked": true,
+          "transition": 0.28333,
+          "zero": 0.66667
+        },
+        "assisted": {
+          "left": {
+            "time": 2.8,
+            "x": -110.55452,
+            "angle": 28.03343,
+            "yaw": 0.96851,
+            "speed": 66.41043
+          },
+          "right": {
+            "time": 3.66667,
+            "x": 115.43229,
+            "angle": -13.44109,
+            "yaw": -79.54553,
+            "speed": 59.1551
+          },
+          "low": -128.03598,
+          "high": 158.86503,
+          "seconds": 0.86667,
+          "linked": true,
+          "transition": 0.39167,
+          "zero": 0.5
+        }
+      },
+      "cars": [
+        {
+          "car": "AE86",
+          "grip": {
+            "ten": 0.05,
+            "ninety": 0.24167,
+            "settle": 0.19167,
+            "peak": 15.07409,
+            "beta": 1.84047,
+            "steadyG": 0.58262,
+            "roll": 2.10513
+          },
+          "sixty": 3.78333,
+          "hundred": 7.86667,
+          "stoppingM": {
+            "dry": 42.76634,
+            "rain": 53.82349
+          },
+          "trail": {
+            "front": 0.74216,
+            "g": 0.95048,
+            "beta": 3.54492
+          },
+          "held": {
+            "angle": 33.06838,
+            "yaw": 24.72123,
+            "force": 0.79894,
+            "retained": 1.09717,
+            "spin": 0.83564,
+            "rear": 0.49171
+          },
+          "pedal": [
+            0.20213,
+            3.62679,
+            16.5675,
+            23.30406,
+            25.72359
+          ],
+          "link": {
+            "onset": 0.5,
+            "peak": 29.53276,
+            "opposite": 31.66552,
+            "yaw": 76.85908,
+            "transition": 0.35,
+            "linked": true,
+            "neutral": 0.15833,
+            "retained": 0.91451,
+            "tailSlipTime": 2.00833,
+            "spin": false
+          },
+          "manual": {
+            "linked": true,
+            "transition": 0.25833,
+            "retained": 0.87588
+          },
+          "lift": {
+            "start": 27.01776,
+            "attach": 0.39167,
+            "a60": 11.32882,
+            "settled": 0.875,
+            "overshoot": 0.07269,
+            "reverse": 17.002
+          }
+        },
+        {
+          "car": "FD3S",
+          "grip": {
+            "ten": 0.05,
+            "ninety": 0.225,
+            "settle": 0.18333,
+            "peak": 15.86075,
+            "beta": 1.53568,
+            "steadyG": 0.62612,
+            "roll": 2.26039
+          },
+          "sixty": 2.9,
+          "hundred": 5.425,
+          "stoppingM": {
+            "dry": 40.52499,
+            "rain": 49.72555
+          },
+          "trail": {
+            "front": 0.69273,
+            "g": 0.97711,
+            "beta": 3.05573
+          },
+          "held": {
+            "angle": 32.33854,
+            "yaw": 22.10257,
+            "force": 0.81451,
+            "retained": 1.2204,
+            "spin": 0.97215,
+            "rear": 0.46797
+          },
+          "pedal": [
+            0.02778,
+            1.35872,
+            19.4763,
+            24.60658,
+            26.48181
+          ],
+          "link": {
+            "onset": 0.475,
+            "peak": 29.00356,
+            "opposite": 31.42331,
+            "yaw": 82.46826,
+            "transition": 0.33333,
+            "linked": true,
+            "neutral": 0.16667,
+            "retained": 0.92528,
+            "tailSlipTime": 2.075,
+            "spin": false
+          },
+          "manual": {
+            "linked": true,
+            "transition": 0.24167,
+            "retained": 0.8689
+          },
+          "lift": {
+            "start": 25.31108,
+            "attach": 0.26667,
+            "a60": 9.35292,
+            "settled": 0.825,
+            "overshoot": 0.05538,
+            "reverse": 16.17485
+          }
+        },
+        {
+          "car": "BNR32",
+          "grip": {
+            "ten": 0.05,
+            "ninety": 0.23333,
+            "settle": 0.18333,
+            "peak": 15.51761,
+            "beta": 1.40176,
+            "steadyG": 0.61022,
+            "roll": 2.20503
+          },
+          "sixty": 2.7,
+          "hundred": 5.21667,
+          "stoppingM": {
+            "dry": 41.06943,
+            "rain": 50.97968
+          },
+          "trail": {
+            "front": 0.77371,
+            "g": 0.99026,
+            "beta": 1.88986
+          },
+          "held": {
+            "angle": 26.1569,
+            "yaw": 24.25026,
+            "force": 0.91676,
+            "retained": 1.29748,
+            "spin": 0.68857,
+            "rear": 0.56141
+          },
+          "pedal": [
+            -0.26606,
+            -0.08991,
+            0.14014,
+            1.81727,
+            14.78012
+          ],
+          "link": {
+            "onset": 0.53333,
+            "peak": 28.72665,
+            "opposite": 30.54904,
+            "yaw": 83.66264,
+            "transition": 0.68333,
+            "linked": false,
+            "neutral": 0.54167,
+            "retained": 0.94416,
+            "tailSlipTime": 2.01667,
+            "spin": false
+          },
+          "manual": {
+            "linked": true,
+            "transition": 0.25833,
+            "retained": 0.89479
+          },
+          "lift": {
+            "start": 16.41763,
+            "attach": 0.38333,
+            "a60": 11.41655,
+            "settled": 0.84167,
+            "overshoot": 0.04272,
+            "reverse": 6.2393
+          }
+        },
+        {
+          "car": "CN9A",
+          "grip": {
+            "ten": 0.05,
+            "ninety": 0.23333,
+            "settle": 0.18333,
+            "peak": 15.50543,
+            "beta": 1.40014,
+            "steadyG": 0.60579,
+            "roll": 2.19103
+          },
+          "sixty": 2.43333,
+          "hundred": 4.90833,
+          "stoppingM": {
+            "dry": 40.34117,
+            "rain": 50.78934
+          },
+          "trail": {
+            "front": 0.77544,
+            "g": 0.98871,
+            "beta": 1.79339
+          },
+          "held": {
+            "angle": 16.22867,
+            "yaw": 12.75403,
+            "force": 0.91708,
+            "retained": 1.32996,
+            "spin": 0.47603,
+            "rear": 0.68667
+          },
+          "pedal": [
+            -0.11947,
+            0.04764,
+            0.15087,
+            0.593,
+            3.95842
+          ],
+          "link": {
+            "onset": 0.54167,
+            "peak": 27.06682,
+            "opposite": 29.73065,
+            "yaw": 82.94198,
+            "transition": 0.68333,
+            "linked": false,
+            "neutral": 0.53333,
+            "retained": 0.95121,
+            "tailSlipTime": 1.66667,
+            "spin": false
+          },
+          "manual": {
+            "linked": true,
+            "transition": 0.4,
+            "retained": 0.90243
+          },
+          "lift": {
+            "start": 0.41252,
+            "attach": 0,
+            "a60": 0.01285,
+            "settled": 0.075,
+            "overshoot": 0.00515,
+            "reverse": 0.35759
+          }
+        },
+        {
+          "car": "NA1",
+          "grip": {
+            "ten": 0.05,
+            "ninety": 0.225,
+            "settle": 0.175,
+            "peak": 16.47417,
+            "beta": 1.49853,
+            "steadyG": 0.6635,
+            "roll": 2.39104
+          },
+          "sixty": 2.975,
+          "hundred": 5.86667,
+          "stoppingM": {
+            "dry": 39.47032,
+            "rain": 47.64816
+          },
+          "trail": {
+            "front": 0.59065,
+            "g": 0.94332,
+            "beta": 3.49037
+          },
+          "held": {
+            "angle": 30.25242,
+            "yaw": 28.83465,
+            "force": 0.90546,
+            "retained": 1.1142,
+            "spin": 0.60539,
+            "rear": 0.59547
+          },
+          "pedal": [
+            -0.0005,
+            0.20543,
+            1.79322,
+            15.40096,
+            24.0562
+          ],
+          "link": {
+            "onset": 0.45,
+            "peak": 27.24108,
+            "opposite": 30.14849,
+            "yaw": 84.23898,
+            "transition": 0.325,
+            "linked": true,
+            "neutral": 0.15833,
+            "retained": 0.87367,
+            "tailSlipTime": 2.09167,
+            "spin": false
+          },
+          "manual": {
+            "linked": true,
+            "transition": 0.38333,
+            "retained": 0.81886
+          },
+          "lift": {
+            "start": 25.25964,
+            "attach": 0.175,
+            "a60": 6.09211,
+            "settled": 0.7,
+            "overshoot": 0.03322,
+            "reverse": 13.05715
+          }
+        },
+        {
+          "car": "S15",
+          "grip": {
+            "ten": 0.05,
+            "ninety": 0.24167,
+            "settle": 0.19167,
+            "peak": 14.99332,
+            "beta": 1.66962,
+            "steadyG": 0.5845,
+            "roll": 2.11214
+          },
+          "sixty": 3.4,
+          "hundred": 6.075,
+          "stoppingM": {
+            "dry": 42.14292,
+            "rain": 53.97917
+          },
+          "trail": {
+            "front": 0.74151,
+            "g": 0.95744,
+            "beta": 2.94458
+          },
+          "held": {
+            "angle": 34.48402,
+            "yaw": 21.53137,
+            "force": 0.77313,
+            "retained": 1.14662,
+            "spin": 1.05989,
+            "rear": 0.43633
+          },
+          "pedal": [
+            0.27953,
+            9.89092,
+            21.10287,
+            25.3073,
+            26.59251
+          ],
+          "link": {
+            "onset": 0.525,
+            "peak": 30.35638,
+            "opposite": 31.16279,
+            "yaw": 74.29469,
+            "transition": 0.39167,
+            "linked": true,
+            "neutral": 0.16667,
+            "retained": 0.91534,
+            "tailSlipTime": 2.025,
+            "spin": false
+          },
+          "manual": {
+            "linked": true,
+            "transition": 0.28333,
+            "retained": 0.89748
+          },
+          "lift": {
+            "start": 27.66464,
+            "attach": 0.35,
+            "a60": 13.21953,
+            "settled": 0.925,
+            "overshoot": 0.06805,
+            "reverse": 17.48127
+          }
+        },
+        {
+          "car": "JZA80",
+          "grip": {
+            "ten": 0.05,
+            "ninety": 0.23333,
+            "settle": 0.19167,
+            "peak": 15.3629,
+            "beta": 1.59553,
+            "steadyG": 0.60426,
+            "roll": 2.18241
+          },
+          "sixty": 3.11667,
+          "hundred": 5.725,
+          "stoppingM": {
+            "dry": 40.95608,
+            "rain": 52.19897
+          },
+          "trail": {
+            "front": 0.72086,
+            "g": 0.97808,
+            "beta": 2.78143
+          },
+          "held": {
+            "angle": 33.10336,
+            "yaw": 21.49007,
+            "force": 0.79504,
+            "retained": 1.1789,
+            "spin": 1.00898,
+            "rear": 0.45336
+          },
+          "pedal": [
+            0.17982,
+            9.00144,
+            19.97554,
+            23.74352,
+            26.12075
+          ],
+          "link": {
+            "onset": 0.51667,
+            "peak": 29.90679,
+            "opposite": 31.60459,
+            "yaw": 75.39279,
+            "transition": 0.35833,
+            "linked": true,
+            "neutral": 0.16667,
+            "retained": 0.91532,
+            "tailSlipTime": 2.09167,
+            "spin": false
+          },
+          "manual": {
+            "linked": true,
+            "transition": 0.275,
+            "retained": 0.89548
+          },
+          "lift": {
+            "start": 27.07258,
+            "attach": 0.30833,
+            "a60": 10.69909,
+            "settled": 0.86667,
+            "overshoot": 0.06614,
+            "reverse": 17.70157
+          }
+        }
+      ],
+      "mountain": {
+        "total": 84,
+        "clean": 80,
+        "impacts": 4,
+        "hard": 4,
+        "inside": 0,
+        "outside": 4,
+        "over10": 80,
+        "angle": 34.32169,
+        "retained": 1.05266,
+        "turn": 0.70937,
+        "offset95": 3.92831
+      },
+      "extended": {
+        "total": 84,
+        "clean": 19,
+        "impacts": 65,
+        "hard": 65,
+        "inside": 0,
+        "outside": 65,
+        "over10": 19,
+        "angle": 32.18384,
+        "retained": 1.05772,
+        "turn": 0.76542,
+        "offset95": 4.03937
+      },
+      "variable": {
+        "total": 112,
+        "clean": 88,
+        "impacts": 22,
+        "hard": 21,
+        "inside": 13,
+        "outside": 11,
+        "over10": 88,
+        "angle": 34.57158,
+        "retained": 1.03783,
+        "turn": 0.70735,
+        "offset95": 4.02456
+      },
+      "highSpeed": {
+        "total": 224,
+        "p95Slip": 34.85501,
+        "p95Settle": 1.5,
+        "over10": 117,
+        "over25": 62,
+        "maxSlip": 36.76898,
+        "turn": 0.79548
+      },
+      "standard": {
+        "keys": {
+          "total": 147,
+          "cleared": 147,
+          "spin": 0,
+          "hard": 0,
+          "impacts": 3,
+          "any": 4,
+          "offset95": 2.65947,
+          "drift": 2.48243,
+          "angle": 30.98308
+        },
+        "pad": {
+          "total": 147,
+          "cleared": 147,
+          "spin": 0,
+          "hard": 0,
+          "impacts": 6,
+          "any": 6,
+          "offset95": 4.23293,
+          "drift": 1.63696,
+          "angle": 25.24528
+        },
+        "school": {
+          "total": 294,
+          "cleared": 294,
+          "spin": 0,
+          "hard": 0,
+          "impacts": 9,
+          "any": 10,
+          "offset95": 3.96904,
+          "drift": 2.05969,
+          "angle": 28.11418
+        },
+        "shifted": {
+          "total": 882,
+          "cleared": 865,
+          "spin": 0,
+          "hard": 3,
+          "impacts": 23,
+          "any": 30,
+          "offset95": 3.98251,
+          "drift": 2.3679,
+          "angle": 30.74437
+        }
+      },
+      "mixed": {
+        "overall": {
+          "total": 392,
+          "cleared": 364,
+          "spin": 13,
+          "hard": 14,
+          "impacts": 24,
+          "any": 28,
+          "offset95": 4.31714,
+          "drift": 2.70102,
+          "angle": 33.41499
+        },
+        "assists": [
+          {
+            "total": 196,
+            "cleared": 194,
+            "spin": 0,
+            "hard": 2,
+            "impacts": 9,
+            "any": 11,
+            "offset95": 4.40305,
+            "drift": 2.5398,
+            "angle": 30.06238
+          },
+          {
+            "total": 98,
+            "cleared": 95,
+            "spin": 0,
+            "hard": 2,
+            "impacts": 4,
+            "any": 5,
+            "offset95": 4.31714,
+            "drift": 2.654,
+            "angle": 30.86708
+          },
+          {
+            "total": 98,
+            "cleared": 75,
+            "spin": 13,
+            "hard": 10,
+            "impacts": 11,
+            "any": 12,
+            "offset95": 4.24203,
+            "drift": 3.07049,
+            "angle": 42.6681
+          }
+        ],
+        "setups": [
+          {
+            "total": 98,
+            "cleared": 90,
+            "spin": 1,
+            "hard": 6,
+            "impacts": 9,
+            "any": 9,
+            "offset95": 3.93767,
+            "drift": 2.63912,
+            "angle": 33.33004
+          },
+          {
+            "total": 98,
+            "cleared": 91,
+            "spin": 5,
+            "hard": 2,
+            "impacts": 5,
+            "any": 6,
+            "offset95": 4.40305,
+            "drift": 3.30595,
+            "angle": 33.89629
+          },
+          {
+            "total": 98,
+            "cleared": 91,
+            "spin": 3,
+            "hard": 4,
+            "impacts": 6,
+            "any": 8,
+            "offset95": 4.53436,
+            "drift": 2.53844,
+            "angle": 33.31936
+          },
+          {
+            "total": 98,
+            "cleared": 92,
+            "spin": 4,
+            "hard": 2,
+            "impacts": 4,
+            "any": 5,
+            "offset95": 4.42464,
+            "drift": 2.32058,
+            "angle": 33.11426
+          }
+        ],
+        "byCar": [
+          {
+            "total": 56,
+            "cleared": 51,
+            "spin": 3,
+            "hard": 2,
+            "impacts": 9,
+            "any": 9,
+            "offset95": 4.87765,
+            "drift": 3.57098,
+            "angle": 35.34014
+          },
+          {
+            "total": 56,
+            "cleared": 52,
+            "spin": 1,
+            "hard": 3,
+            "impacts": 3,
+            "any": 3,
+            "offset95": 3.93767,
+            "drift": 2.95149,
+            "angle": 32.42042
+          },
+          {
+            "total": 56,
+            "cleared": 56,
+            "spin": 0,
+            "hard": 0,
+            "impacts": 0,
+            "any": 0,
+            "offset95": 3.36503,
+            "drift": 1.76726,
+            "angle": 32.29322
+          },
+          {
+            "total": 56,
+            "cleared": 55,
+            "spin": 0,
+            "hard": 0,
+            "impacts": 0,
+            "any": 0,
+            "offset95": 2.78097,
+            "drift": 1.2692,
+            "angle": 30.57216
+          },
+          {
+            "total": 56,
+            "cleared": 54,
+            "spin": 0,
+            "hard": 2,
+            "impacts": 2,
+            "any": 3,
+            "offset95": 3.87727,
+            "drift": 2.41384,
+            "angle": 31.86315
+          },
+          {
+            "total": 56,
+            "cleared": 47,
+            "spin": 5,
+            "hard": 4,
+            "impacts": 7,
+            "any": 9,
+            "offset95": 4.82566,
+            "drift": 3.6683,
+            "angle": 36.94339
+          },
+          {
+            "total": 56,
+            "cleared": 49,
+            "spin": 4,
+            "hard": 3,
+            "impacts": 3,
+            "any": 4,
+            "offset95": 3.77124,
+            "drift": 3.26607,
+            "angle": 34.47244
+          }
+        ]
+      }
+    },
+    "B11": {
+      "dry": {
+        "lead": 2.33333,
+        "entry": 66.71308,
+        "exit": 64.2671,
+        "retained": 0.96334,
+        "peak": 31.89853,
+        "angle": 25.63138,
+        "rear": 0.63824,
+        "spin": 0.36481,
+        "force": 0.85785,
+        "yaw": 72.45378,
+        "offset": 1.21115,
+        "heading": 92.52362,
+        "contact": false
+      },
+      "rain": {
+        "lead": 2.69167,
+        "entry": 57.71794,
+        "exit": 57.41871,
+        "retained": 0.99482,
+        "peak": 32.11643,
+        "angle": 25.88417,
+        "rear": 0.46584,
+        "spin": 0.38155,
+        "force": 0.63772,
+        "yaw": 63.19155,
+        "offset": 0.9629,
+        "heading": 78.94901,
+        "contact": false
+      },
+      "recorded": {
+        "peak": [
+          39.52193,
+          32.53235
+        ],
+        "points": {
+          "entry": [
+            {
+              "angle": -0.02837,
+              "yaw": 0.04351,
+              "kmh": 61.88071,
+              "offset": -1.31666,
+              "sideSpeed": 0.00851,
+              "rack": 0.00698
+            },
+            {
+              "angle": -0.03064,
+              "yaw": 0.01512,
+              "kmh": 61.8807,
+              "offset": -1.31679,
+              "sideSpeed": 0.00919,
+              "rack": 0.00319
+            }
+          ],
+          "beforeLift": [
+            {
+              "angle": 39.04882,
+              "yaw": 27.92173,
+              "kmh": 59.4466,
+              "offset": 2.1132,
+              "sideSpeed": 10.40286,
+              "rack": -28.33983
+            },
+            {
+              "angle": 26.08377,
+              "yaw": 18.70185,
+              "kmh": 57.96603,
+              "offset": 2.39671,
+              "sideSpeed": 7.07966,
+              "rack": -16.92022
+            }
+          ],
+          "afterLift": [
+            {
+              "angle": 21.27898,
+              "yaw": -48.93085,
+              "kmh": 58.89407,
+              "offset": 2.19368,
+              "sideSpeed": 5.937,
+              "rack": -21.12159
+            },
+            {
+              "angle": 5.2404,
+              "yaw": -16.23521,
+              "kmh": 55.22851,
+              "offset": 3.0347,
+              "sideSpeed": 1.40119,
+              "rack": -0.07552
+            }
+          ]
+        },
+        "rows": 742,
+        "end": 6.16667,
+        "contact": [
+          true,
+          false
+        ]
+      },
+      "circle": {
+        "entry": 15.54829,
+        "speed": 15.74938,
+        "retained": 1.01293,
+        "overall": 0.87497,
+        "loss": 15.58437,
+        "heading": 66.8564,
+        "force": 0.84546,
+        "forceSD": 0.01335,
+        "headingMin": 29.29551,
+        "headingMax": 31.1361,
+        "minAngle": 25.52306,
+        "angle": 26.95697,
+        "peak": 32.63945,
+        "yaw": 27.6468,
+        "angleSD": 1.34836,
+        "drift": 1,
+        "spin": 0.39646,
+        "maxSlip": 0.42855,
+        "torque": 0.32017,
+        "rear": 0.62703,
+        "front": 0.92683,
+        "sliding": 2.2,
+        "stalled": false,
+        "measured": 29.47429,
+        "radius": 29,
+        "departure": 0.08817,
+        "wide": 0.08817,
+        "inside": 0.0191,
+        "back": 0
+      },
+      "keyCorrection": {
+        "hold": {
+          "entry": 24.94534,
+          "min": 24.8668,
+          "tMin": 0.1,
+          "drop": 0.07854,
+          "a30": 25.07019,
+          "a60": 25.64566,
+          "a90": 25.67258,
+          "peak": 25.66086,
+          "finish": 22.28847,
+          "retained": 1.02463,
+          "travel": 69.60644
+        },
+        "lift": {
+          "entry": 24.94534,
+          "min": 17.16999,
+          "tMin": 0.78333,
+          "drop": 7.77535,
+          "a30": 22.61428,
+          "a60": 18.06525,
+          "a90": 17.47748,
+          "peak": 26.31225,
+          "finish": 21.91559,
+          "retained": 0.97195,
+          "travel": 74.27522
+        },
+        "liftLong": {
+          "entry": 24.94534,
+          "min": 11.71641,
+          "tMin": 1.01667,
+          "drop": 13.22893,
+          "a30": 22.6332,
+          "a60": 16.71644,
+          "a90": 12.10855,
+          "peak": 26.91197,
+          "finish": 23.96695,
+          "retained": 0.95673,
+          "travel": 75.84337
+        },
+        "straighten": {
+          "entry": 24.94534,
+          "min": 15.93588,
+          "tMin": 0.79167,
+          "drop": 9.00946,
+          "a30": 23.00766,
+          "a60": 16.97133,
+          "a90": 16.21327,
+          "peak": 26.22017,
+          "finish": 21.43596,
+          "retained": 1.03308,
+          "travel": 67.63325
+        },
+        "correct": {
+          "entry": 24.94534,
+          "min": 3.85882,
+          "tMin": 0.93333,
+          "drop": 21.08652,
+          "a30": 23.22981,
+          "a60": 9.15766,
+          "a90": 3.9077,
+          "peak": 15.22238,
+          "finish": 3.09166,
+          "retained": 1.23826,
+          "travel": 52.27037
+        }
+      },
+      "padCorrection": {
+        "hold": {
+          "entry": 25.31643,
+          "min": 25.26122,
+          "tMin": 0.09167,
+          "drop": 0.05521,
+          "a30": 25.4683,
+          "a60": 25.98351,
+          "a90": 25.97108,
+          "peak": 25.95937,
+          "finish": 22.72047,
+          "retained": 1.0234,
+          "travel": 69.9039
+        },
+        "lift": {
+          "entry": 25.31643,
+          "min": 17.21799,
+          "tMin": 0.84167,
+          "drop": 8.09844,
+          "a30": 23.70303,
+          "a60": 18.71708,
+          "a90": 17.30728,
+          "peak": 26.59203,
+          "finish": 22.56585,
+          "retained": 0.97036,
+          "travel": 74.39853
+        },
+        "liftLong": {
+          "entry": 25.31643,
+          "min": 11.28724,
+          "tMin": 1.075,
+          "drop": 14.02919,
+          "a30": 23.71509,
+          "a60": 17.66649,
+          "a90": 12.20574,
+          "peak": 27.22737,
+          "finish": 25.10083,
+          "retained": 0.95985,
+          "travel": 75.66369
+        },
+        "straighten": {
+          "entry": 25.31643,
+          "min": 16.81303,
+          "tMin": 0.81667,
+          "drop": 8.5034,
+          "a30": 24.22276,
+          "a60": 18.06315,
+          "a90": 16.9887,
+          "peak": 26.45615,
+          "finish": 22.01875,
+          "retained": 1.02969,
+          "travel": 68.07955
+        },
+        "correct": {
+          "entry": 25.31643,
+          "min": 5.7385,
+          "tMin": 1,
+          "drop": 19.57793,
+          "a30": 25.2128,
+          "a60": 12.3924,
+          "a90": 6.11714,
+          "peak": 18.04113,
+          "finish": 5.27179,
+          "retained": 1.20167,
+          "travel": 55.52727
+        },
+        "ease": {
+          "entry": 25.31643,
+          "min": 20.23347,
+          "tMin": 0.975,
+          "drop": 5.08296,
+          "a30": 24.64099,
+          "a60": 22.26718,
+          "a90": 20.3217,
+          "peak": 25.48123,
+          "finish": 22.80346,
+          "retained": 1.00726,
+          "travel": 71.47172
+        }
+      },
+      "camera": {
+        "direct": {
+          "left": {
+            "time": 2.33333,
+            "x": -113.36997,
+            "angle": 36.42173,
+            "yaw": -33.87971,
+            "speed": 54.61191
+          },
+          "right": {
+            "time": 2.96667,
+            "x": 117.79478,
+            "angle": -12.92192,
+            "yaw": -88.17295,
+            "speed": 47.87574
+          },
+          "low": -183.02085,
+          "high": 183.31367,
+          "seconds": 0.63333,
+          "linked": true,
+          "transition": 0.225,
+          "zero": 0.56667
+        },
+        "assisted": {
+          "right": {
+            "time": 3.4,
+            "x": 110.45926,
+            "angle": -13.06048,
+            "yaw": -81.58617,
+            "speed": 56.47979
+          },
+          "low": -97.56712,
+          "high": 151.31829,
+          "seconds": null,
+          "linked": true,
+          "transition": 0.4,
+          "zero": 0.3
+        }
+      },
+      "cars": [
+        {
+          "car": "AE86",
+          "grip": {
+            "ten": 0.05,
+            "ninety": 0.25,
+            "settle": 0.20833,
+            "peak": 17.58077,
+            "beta": 2.34329,
+            "steadyG": 0.68438,
+            "roll": 2.4615
+          },
+          "sixty": 3.78333,
+          "hundred": 7.86667,
+          "stoppingM": {
+            "dry": 41.88459,
+            "rain": 53.9023
+          },
+          "trail": {
+            "front": 0.74992,
+            "g": 0.96019,
+            "beta": 3.70671
+          },
+          "held": {
+            "angle": 26.95697,
+            "yaw": 27.6468,
+            "force": 0.84546,
+            "retained": 1.01293,
+            "spin": 0.39646,
+            "rear": 0.62703
+          },
+          "pedal": [
+            0.25608,
+            0.71421,
+            9.46942,
+            14.93319,
+            20.64033
+          ],
+          "link": {
+            "onset": 0.48333,
+            "peak": 23.11305,
+            "opposite": 29.44479,
+            "yaw": 77.72729,
+            "transition": 0.425,
+            "linked": true,
+            "neutral": 0.20833,
+            "retained": 0.92739,
+            "tailSlipTime": 1.96667,
+            "spin": false
+          },
+          "manual": {
+            "linked": true,
+            "transition": 0.21667,
+            "retained": 0.83746
+          },
+          "lift": {
+            "start": 20.41528,
+            "attach": 0.175,
+            "a60": 0.60307,
+            "settled": 0.60833,
+            "overshoot": 0.16416,
+            "reverse": 23.30105
+          }
+        },
+        {
+          "car": "FD3S",
+          "grip": {
+            "ten": 0.05,
+            "ninety": 0.23333,
+            "settle": 0.19167,
+            "peak": 18.5407,
+            "beta": 1.96323,
+            "steadyG": 0.73884,
+            "roll": 2.65708
+          },
+          "sixty": 2.9,
+          "hundred": 5.425,
+          "stoppingM": {
+            "dry": 39.67871,
+            "rain": 49.76464
+          },
+          "trail": {
+            "front": 0.70654,
+            "g": 1.0359,
+            "beta": 2.70729
+          },
+          "held": {
+            "angle": 26.05207,
+            "yaw": 29.34574,
+            "force": 0.90786,
+            "retained": 1.04634,
+            "spin": 0.42139,
+            "rear": 0.67802
+          },
+          "pedal": [
+            0.05967,
+            0.26641,
+            9.81659,
+            14.5378,
+            20.69305
+          ],
+          "link": {
+            "onset": 0.45833,
+            "peak": 22.17414,
+            "opposite": 28.27783,
+            "yaw": 82.0517,
+            "transition": 0.43333,
+            "linked": true,
+            "neutral": 0.21667,
+            "retained": 0.91831,
+            "tailSlipTime": 2.03333,
+            "spin": false
+          },
+          "manual": {
+            "linked": true,
+            "transition": 0.225,
+            "retained": 0.82634
+          },
+          "lift": {
+            "start": 20.05551,
+            "attach": 0.11667,
+            "a60": 0.12878,
+            "settled": 0.575,
+            "overshoot": 0.14555,
+            "reverse": 21.82026
+          }
+        },
+        {
+          "car": "BNR32",
+          "grip": {
+            "ten": 0.05,
+            "ninety": 0.24167,
+            "settle": 0.19167,
+            "peak": 18.04819,
+            "beta": 1.74456,
+            "steadyG": 0.71218,
+            "roll": 2.56491
+          },
+          "sixty": 2.7,
+          "hundred": 5.21667,
+          "stoppingM": {
+            "dry": 40.47988,
+            "rain": 50.94766
+          },
+          "trail": {
+            "front": 0.77405,
+            "g": 1.01845,
+            "beta": 1.64985
+          },
+          "held": {
+            "angle": 22.15602,
+            "yaw": 30.4307,
+            "force": 0.96051,
+            "retained": 1.09138,
+            "spin": 0.37284,
+            "rear": 0.71328
+          },
+          "pedal": [
+            -0.30799,
+            -0.08784,
+            0.20773,
+            2.41984,
+            15.06462
+          ],
+          "link": {
+            "onset": 0.51667,
+            "peak": 24.65527,
+            "opposite": 29.1442,
+            "yaw": 82.50781,
+            "transition": 0.66667,
+            "linked": false,
+            "neutral": 0.525,
+            "retained": 0.94567,
+            "tailSlipTime": 1.875,
+            "spin": false
+          },
+          "manual": {
+            "linked": true,
+            "transition": 0.21667,
+            "retained": 0.85827
+          },
+          "lift": {
+            "start": 17.45439,
+            "attach": 0.15833,
+            "a60": 0.73108,
+            "settled": 0.63333,
+            "overshoot": 0.25106,
+            "reverse": 23.84523
+          }
+        },
+        {
+          "car": "CN9A",
+          "grip": {
+            "ten": 0.05,
+            "ninety": 0.24167,
+            "settle": 0.19167,
+            "peak": 18.03436,
+            "beta": 1.73359,
+            "steadyG": 0.70654,
+            "roll": 2.54646
+          },
+          "sixty": 2.43333,
+          "hundred": 4.90833,
+          "stoppingM": {
+            "dry": 39.77547,
+            "rain": 50.60981
+          },
+          "trail": {
+            "front": 0.77546,
+            "g": 1.02197,
+            "beta": 1.59883
+          },
+          "held": {
+            "angle": 21.12098,
+            "yaw": 28.92255,
+            "force": 0.96581,
+            "retained": 1.11906,
+            "spin": 0.38658,
+            "rear": 0.72122
+          },
+          "pedal": [
+            -0.17108,
+            0.0488,
+            0.25012,
+            1.18662,
+            11.64854
+          ],
+          "link": {
+            "onset": 0.525,
+            "peak": 24.30635,
+            "opposite": 28.59617,
+            "yaw": 83.02328,
+            "transition": 0.66667,
+            "linked": false,
+            "neutral": 0.525,
+            "retained": 0.9533,
+            "tailSlipTime": 1.69167,
+            "spin": false
+          },
+          "manual": {
+            "linked": true,
+            "transition": 0.225,
+            "retained": 0.8732
+          },
+          "lift": {
+            "start": 11.51334,
+            "attach": 0.14167,
+            "a60": 0.13906,
+            "settled": 0.53333,
+            "overshoot": 0.09708,
+            "reverse": 13.49607
+          }
+        },
+        {
+          "car": "NA1",
+          "grip": {
+            "ten": 0.05,
+            "ninety": 0.23333,
+            "settle": 0.19167,
+            "peak": 18.97807,
+            "beta": 1.89247,
+            "steadyG": 0.77406,
+            "roll": 2.7838
+          },
+          "sixty": 2.975,
+          "hundred": 5.86667,
+          "stoppingM": {
+            "dry": 38.69151,
+            "rain": 47.59116
+          },
+          "trail": {
+            "front": 0.60353,
+            "g": 1.00206,
+            "beta": 3.07277
+          },
+          "held": {
+            "angle": 24.36065,
+            "yaw": 32.80023,
+            "force": 0.95712,
+            "retained": 1.0191,
+            "spin": 0.33264,
+            "rear": 0.74395
+          },
+          "pedal": [
+            0.02738,
+            0.31838,
+            0.53691,
+            11.40064,
+            19.44144
+          ],
+          "link": {
+            "onset": 0.43333,
+            "peak": 20.68001,
+            "opposite": 26.74146,
+            "yaw": 80.87399,
+            "transition": 0.475,
+            "linked": true,
+            "neutral": 0.24167,
+            "retained": 0.91292,
+            "tailSlipTime": 2.00833,
+            "spin": false
+          },
+          "manual": {
+            "linked": true,
+            "transition": 0.25833,
+            "retained": 0.76524
+          },
+          "lift": {
+            "start": 18.63589,
+            "attach": 0.10833,
+            "a60": -0.04357,
+            "settled": 0.54167,
+            "overshoot": 0.11649,
+            "reverse": 19.36122
+          }
+        },
+        {
+          "car": "S15",
+          "grip": {
+            "ten": 0.05,
+            "ninety": 0.24167,
+            "settle": 0.20833,
+            "peak": 17.48107,
+            "beta": 2.11428,
+            "steadyG": 0.68569,
+            "roll": 2.46634
+          },
+          "sixty": 3.4,
+          "hundred": 6.075,
+          "stoppingM": {
+            "dry": 41.53298,
+            "rain": 53.9564
+          },
+          "trail": {
+            "front": 0.74848,
+            "g": 0.97324,
+            "beta": 3.01106
+          },
+          "held": {
+            "angle": 27.89335,
+            "yaw": 26.92924,
+            "force": 0.85011,
+            "retained": 1.03406,
+            "spin": 0.46501,
+            "rear": 0.60723
+          },
+          "pedal": [
+            0.07613,
+            1.22598,
+            10.85306,
+            15.03697,
+            20.80114
+          ],
+          "link": {
+            "onset": 0.5,
+            "peak": 23.05208,
+            "opposite": 29.26416,
+            "yaw": 76.34288,
+            "transition": 0.425,
+            "linked": true,
+            "neutral": 0.20833,
+            "retained": 0.92053,
+            "tailSlipTime": 2.00833,
+            "spin": false
+          },
+          "manual": {
+            "linked": true,
+            "transition": 0.225,
+            "retained": 0.85026
+          },
+          "lift": {
+            "start": 20.66503,
+            "attach": 0.15,
+            "a60": 0.89334,
+            "settled": 0.625,
+            "overshoot": 0.1655,
+            "reverse": 22.4026
+          }
+        },
+        {
+          "car": "JZA80",
+          "grip": {
+            "ten": 0.05,
+            "ninety": 0.24167,
+            "settle": 0.2,
+            "peak": 17.91447,
+            "beta": 2.01752,
+            "steadyG": 0.70913,
+            "roll": 2.55052
+          },
+          "sixty": 3.11667,
+          "hundred": 5.71667,
+          "stoppingM": {
+            "dry": 40.22015,
+            "rain": 52.35909
+          },
+          "trail": {
+            "front": 0.73144,
+            "g": 1.00104,
+            "beta": 2.78757
+          },
+          "held": {
+            "angle": 26.29824,
+            "yaw": 27.86646,
+            "force": 0.88795,
+            "retained": 1.0305,
+            "spin": 0.45051,
+            "rear": 0.65127
+          },
+          "pedal": [
+            0.10793,
+            1.68117,
+            10.61483,
+            14.61904,
+            20.32888
+          ],
+          "link": {
+            "onset": 0.49167,
+            "peak": 22.69906,
+            "opposite": 28.32946,
+            "yaw": 77.51791,
+            "transition": 0.425,
+            "linked": true,
+            "neutral": 0.20833,
+            "retained": 0.91874,
+            "tailSlipTime": 2.06667,
+            "spin": false
+          },
+          "manual": {
+            "linked": true,
+            "transition": 0.225,
+            "retained": 0.85202
+          },
+          "lift": {
+            "start": 20.43237,
+            "attach": 0.13333,
+            "a60": 0.64269,
+            "settled": 0.60833,
+            "overshoot": 0.15161,
+            "reverse": 21.7014
+          }
+        }
+      ],
+      "mountain": {
+        "total": 84,
+        "clean": 83,
+        "impacts": 0,
+        "hard": 0,
+        "inside": 1,
+        "outside": 0,
+        "over10": 83,
+        "angle": 25.55123,
+        "retained": 0.97757,
+        "turn": 0.75052,
+        "offset95": 3.86252
+      },
+      "extended": {
+        "total": 84,
+        "clean": 62,
+        "impacts": 20,
+        "hard": 20,
+        "inside": 2,
+        "outside": 20,
+        "over10": 62,
+        "angle": 25.46024,
+        "retained": 1.00849,
+        "turn": 0.75978,
+        "offset95": 4.23122
+      },
+      "variable": {
+        "total": 112,
+        "clean": 86,
+        "impacts": 26,
+        "hard": 24,
+        "inside": 23,
+        "outside": 3,
+        "over10": 86,
+        "angle": 25.17239,
+        "retained": 0.97937,
+        "turn": 0.75061,
+        "offset95": 3.63801
+      },
+      "highSpeed": {
+        "total": 224,
+        "p95Slip": 6.86975,
+        "p95Settle": 0.45833,
+        "over10": 0,
+        "over25": 0,
+        "maxSlip": 7.34411,
+        "turn": 0.79169
+      },
+      "standard": {
+        "keys": {
+          "total": 147,
+          "cleared": 147,
+          "spin": 0,
+          "hard": 0,
+          "impacts": 0,
+          "any": 0,
+          "offset95": 1.58641,
+          "drift": 1.89031,
+          "angle": 28.54821
+        },
+        "pad": {
+          "total": 147,
+          "cleared": 147,
+          "spin": 0,
+          "hard": 0,
+          "impacts": 0,
+          "any": 0,
+          "offset95": 2.94212,
+          "drift": 1.31009,
+          "angle": 22.17917
+        },
+        "school": {
+          "total": 294,
+          "cleared": 294,
+          "spin": 0,
+          "hard": 0,
+          "impacts": 0,
+          "any": 0,
+          "offset95": 2.77981,
+          "drift": 1.6002,
+          "angle": 25.36369
+        },
+        "shifted": {
+          "total": 882,
+          "cleared": 878,
+          "spin": 0,
+          "hard": 0,
+          "impacts": 0,
+          "any": 2,
+          "offset95": 2.74132,
+          "drift": 1.90903,
+          "angle": 26.85207
+        }
+      },
+      "mixed": {
+        "overall": {
+          "total": 392,
+          "cleared": 387,
+          "spin": 0,
+          "hard": 2,
+          "impacts": 4,
+          "any": 5,
+          "offset95": 3.28618,
+          "drift": 2.08382,
+          "angle": 29.34782
+        },
+        "assists": [
+          {
+            "total": 196,
+            "cleared": 194,
+            "spin": 0,
+            "hard": 0,
+            "impacts": 0,
+            "any": 1,
+            "offset95": 2.8582,
+            "drift": 1.97003,
+            "angle": 26.46936
+          },
+          {
+            "total": 98,
+            "cleared": 97,
+            "spin": 0,
+            "hard": 0,
+            "impacts": 0,
+            "any": 0,
+            "offset95": 2.88944,
+            "drift": 1.97134,
+            "angle": 28.17639
+          },
+          {
+            "total": 98,
+            "cleared": 96,
+            "spin": 0,
+            "hard": 2,
+            "impacts": 4,
+            "any": 4,
+            "offset95": 4.19109,
+            "drift": 2.42389,
+            "angle": 36.27616
+          }
+        ],
+        "setups": [
+          {
+            "total": 98,
+            "cleared": 96,
+            "spin": 0,
+            "hard": 2,
+            "impacts": 2,
+            "any": 3,
+            "offset95": 4.02032,
+            "drift": 2.18308,
+            "angle": 29.44592
+          },
+          {
+            "total": 98,
+            "cleared": 97,
+            "spin": 0,
+            "hard": 0,
+            "impacts": 1,
+            "any": 1,
+            "offset95": 3.10752,
+            "drift": 2.36012,
+            "angle": 29.67314
+          },
+          {
+            "total": 98,
+            "cleared": 97,
+            "spin": 0,
+            "hard": 0,
+            "impacts": 1,
+            "any": 1,
+            "offset95": 3.26442,
+            "drift": 1.88503,
+            "angle": 28.72583
+          },
+          {
+            "total": 98,
+            "cleared": 97,
+            "spin": 0,
+            "hard": 0,
+            "impacts": 0,
+            "any": 0,
+            "offset95": 3.3167,
+            "drift": 1.90706,
+            "angle": 29.54637
+          }
+        ],
+        "byCar": [
+          {
+            "total": 56,
+            "cleared": 56,
+            "spin": 0,
+            "hard": 0,
+            "impacts": 2,
+            "any": 3,
+            "offset95": 4.2377,
+            "drift": 2.59449,
+            "angle": 30.29121
+          },
+          {
+            "total": 56,
+            "cleared": 56,
+            "spin": 0,
+            "hard": 0,
+            "impacts": 0,
+            "any": 0,
+            "offset95": 2.90519,
+            "drift": 2.07485,
+            "angle": 29.14948
+          },
+          {
+            "total": 56,
+            "cleared": 56,
+            "spin": 0,
+            "hard": 0,
+            "impacts": 0,
+            "any": 0,
+            "offset95": 2.79955,
+            "drift": 1.75908,
+            "angle": 30.41447
+          },
+          {
+            "total": 56,
+            "cleared": 56,
+            "spin": 0,
+            "hard": 0,
+            "impacts": 0,
+            "any": 0,
+            "offset95": 3.04147,
+            "drift": 1.41711,
+            "angle": 30.07543
+          },
+          {
+            "total": 56,
+            "cleared": 55,
+            "spin": 0,
+            "hard": 1,
+            "impacts": 1,
+            "any": 1,
+            "offset95": 3.21142,
+            "drift": 1.71235,
+            "angle": 28.15579
+          },
+          {
+            "total": 56,
+            "cleared": 56,
+            "spin": 0,
+            "hard": 0,
+            "impacts": 0,
+            "any": 0,
+            "offset95": 3.74993,
+            "drift": 2.92679,
+            "angle": 30.01613
+          },
+          {
+            "total": 56,
+            "cleared": 52,
+            "spin": 0,
+            "hard": 1,
+            "impacts": 1,
+            "any": 1,
+            "offset95": 3.25353,
+            "drift": 2.10208,
+            "angle": 27.33219
+          }
+        ]
+      }
+    },
+    "B12": {
+      "dry": {
+        "lead": 2.33333,
+        "entry": 66.71308,
+        "exit": 61.81531,
+        "retained": 0.92658,
+        "peak": 31.19348,
+        "angle": 25.27071,
+        "rear": 0.65938,
+        "spin": 0.32133,
+        "force": 0.88004,
+        "yaw": 72.02504,
+        "offset": 1.48795,
+        "heading": 94.31089,
+        "contact": false
+      },
+      "rain": {
+        "lead": 2.69167,
+        "entry": 57.71794,
+        "exit": 56.03105,
+        "retained": 0.97077,
+        "peak": 31.94859,
+        "angle": 26.00091,
+        "rear": 0.47488,
+        "spin": 0.33251,
+        "force": 0.65426,
+        "yaw": 63.28095,
+        "offset": 1.01818,
+        "heading": 80.28161,
+        "contact": false
+      },
+      "recorded": {
+        "peak": [
+          39.52193,
+          32.01777
+        ],
+        "points": {
+          "entry": [
+            {
+              "angle": -0.02837,
+              "yaw": 0.04351,
+              "kmh": 61.88071,
+              "offset": -1.31666,
+              "sideSpeed": 0.00851,
+              "rack": 0.00698
+            },
+            {
+              "angle": -0.03095,
+              "yaw": 0.01365,
+              "kmh": 61.8807,
+              "offset": -1.31678,
+              "sideSpeed": 0.00928,
+              "rack": 0.00303
+            }
+          ],
+          "beforeLift": [
+            {
+              "angle": 39.04882,
+              "yaw": 27.92173,
+              "kmh": 59.4466,
+              "offset": 2.1132,
+              "sideSpeed": 10.40286,
+              "rack": -28.33983
+            },
+            {
+              "angle": 25.0958,
+              "yaw": 19.81976,
+              "kmh": 57.9109,
+              "offset": 2.19874,
+              "sideSpeed": 6.82276,
+              "rack": -14.81807
+            }
+          ],
+          "afterLift": [
+            {
+              "angle": 21.27898,
+              "yaw": -48.93085,
+              "kmh": 58.89407,
+              "offset": 2.19368,
+              "sideSpeed": 5.937,
+              "rack": -21.12159
+            },
+            {
+              "angle": 5.05345,
+              "yaw": -16.70454,
+              "kmh": 55.15886,
+              "offset": 2.72964,
+              "sideSpeed": 1.34963,
+              "rack": 0.05658
+            }
+          ]
+        },
+        "rows": 742,
+        "end": 6.16667,
+        "contact": [
+          true,
+          false
+        ]
+      },
+      "circle": {
+        "entry": 15.61384,
+        "speed": 15.11756,
+        "retained": 0.96822,
+        "overall": 0.83986,
+        "loss": 14.79419,
+        "heading": 69.21604,
+        "force": 0.86238,
+        "forceSD": 0.00862,
+        "headingMin": 29.77426,
+        "headingMax": 32.08894,
+        "minAngle": 24.72667,
+        "angle": 25.88696,
+        "peak": 31.442,
+        "yaw": 29.52344,
+        "angleSD": 1.04885,
+        "drift": 1,
+        "spin": 0.3378,
+        "maxSlip": 0.38417,
+        "torque": 0.40407,
+        "rear": 0.65576,
+        "front": 0.96007,
+        "sliding": 2.2,
+        "stalled": false,
+        "measured": 28.048,
+        "radius": 29,
+        "departure": -0.49233,
+        "wide": 0,
+        "inside": 0.49233,
+        "back": 0
+      },
+      "keyCorrection": {
+        "hold": {
+          "entry": 23.90055,
+          "min": 23.89845,
+          "tMin": 0.01667,
+          "drop": 0.0021,
+          "a30": 24.4187,
+          "a60": 25.41395,
+          "a90": 25.89527,
+          "peak": 25.8961,
+          "finish": 24.25379,
+          "retained": 0.95661,
+          "travel": 74.96033
+        },
+        "lift": {
+          "entry": 23.90055,
+          "min": 18.28413,
+          "tMin": 0.74167,
+          "drop": 5.61642,
+          "a30": 22.4914,
+          "a60": 18.77041,
+          "a90": 18.82559,
+          "peak": 27.37769,
+          "finish": 24.18746,
+          "retained": 0.93876,
+          "travel": 76.45928
+        },
+        "liftLong": {
+          "entry": 23.90055,
+          "min": 13.6689,
+          "tMin": 0.96667,
+          "drop": 10.23165,
+          "a30": 22.5183,
+          "a60": 17.33554,
+          "a90": 13.7875,
+          "peak": 28.14655,
+          "finish": 25.98052,
+          "retained": 0.9242,
+          "travel": 77.43831
+        },
+        "straighten": {
+          "entry": 23.90055,
+          "min": 18.27427,
+          "tMin": 0.73333,
+          "drop": 5.62628,
+          "a30": 22.84741,
+          "a60": 18.69053,
+          "a90": 18.81151,
+          "peak": 27.19555,
+          "finish": 24.13143,
+          "retained": 0.98037,
+          "travel": 71.77602
+        },
+        "correct": {
+          "entry": 23.90055,
+          "min": 4.48396,
+          "tMin": 0.95833,
+          "drop": 19.41659,
+          "a30": 22.66007,
+          "a60": 9.70671,
+          "a90": 4.60911,
+          "peak": 17.28502,
+          "finish": 5.6738,
+          "retained": 1.20427,
+          "travel": 54.50619
+        }
+      },
+      "padCorrection": {
+        "hold": {
+          "entry": 24.14943,
+          "min": 24.15025,
+          "tMin": 0.00833,
+          "drop": -0.00083,
+          "a30": 24.69028,
+          "a60": 25.60692,
+          "a90": 26.00275,
+          "peak": 26.00204,
+          "finish": 24.41016,
+          "retained": 0.95584,
+          "travel": 75.15158
+        },
+        "lift": {
+          "entry": 24.14943,
+          "min": 18.32873,
+          "tMin": 0.8,
+          "drop": 5.8207,
+          "a30": 23.42188,
+          "a60": 19.27919,
+          "a90": 18.55926,
+          "peak": 27.50138,
+          "finish": 24.68075,
+          "retained": 0.93806,
+          "travel": 76.52693
+        },
+        "liftLong": {
+          "entry": 24.14943,
+          "min": 13.29141,
+          "tMin": 1.025,
+          "drop": 10.85802,
+          "a30": 23.43953,
+          "a60": 18.13845,
+          "a90": 13.73821,
+          "peak": 28.34593,
+          "finish": 26.86637,
+          "retained": 0.92557,
+          "travel": 77.29877
+        },
+        "straighten": {
+          "entry": 24.14943,
+          "min": 18.79757,
+          "tMin": 0.76667,
+          "drop": 5.35186,
+          "a30": 23.74582,
+          "a60": 19.40235,
+          "a90": 19.13684,
+          "peak": 27.21109,
+          "finish": 24.50326,
+          "retained": 0.97702,
+          "travel": 72.25694
+        },
+        "correct": {
+          "entry": 24.14943,
+          "min": 7.06572,
+          "tMin": 1,
+          "drop": 17.08371,
+          "a30": 24.64007,
+          "a60": 13.1114,
+          "a90": 7.42855,
+          "peak": 25.88445,
+          "finish": 21.5724,
+          "retained": 1.11294,
+          "travel": 59.4909
+        },
+        "ease": {
+          "entry": 24.14943,
+          "min": 21.00916,
+          "tMin": 0.95833,
+          "drop": 3.14027,
+          "a30": 24.14805,
+          "a60": 22.5819,
+          "a90": 21.06242,
+          "peak": 26.40117,
+          "finish": 25.03395,
+          "retained": 0.96163,
+          "travel": 74.91324
+        }
+      },
+      "camera": {
+        "direct": {
+          "left": {
+            "time": 2.33333,
+            "x": -113.89346,
+            "angle": 36.28298,
+            "yaw": -32.62398,
+            "speed": 54.70874
+          },
+          "right": {
+            "time": 2.96667,
+            "x": 113.49347,
+            "angle": -12.169,
+            "yaw": -85.42077,
+            "speed": 48.01824
+          },
+          "low": -182.69424,
+          "high": 178.64975,
+          "seconds": 0.63333,
+          "linked": true,
+          "transition": 0.23333,
+          "zero": 0.56667
+        },
+        "assisted": {
+          "right": {
+            "time": 3.4,
+            "x": 111.2172,
+            "angle": -13.42896,
+            "yaw": -79.98374,
+            "speed": 56.31528
+          },
+          "low": -98.75451,
+          "high": 146.44586,
+          "seconds": null,
+          "linked": true,
+          "transition": 0.38333,
+          "zero": 0.3
+        }
+      },
+      "cars": [
+        {
+          "car": "AE86",
+          "grip": {
+            "ten": 0.05,
+            "ninety": 0.25,
+            "settle": 0.20833,
+            "peak": 16.99113,
+            "beta": 2.27909,
+            "steadyG": 0.66747,
+            "roll": 2.40026
+          },
+          "sixty": 3.78333,
+          "hundred": 7.86667,
+          "stoppingM": {
+            "dry": 41.88547,
+            "rain": 53.78337
+          },
+          "trail": {
+            "front": 0.74879,
+            "g": 0.96824,
+            "beta": 3.7325
+          },
+          "held": {
+            "angle": 25.88696,
+            "yaw": 29.52344,
+            "force": 0.86238,
+            "retained": 0.96822,
+            "spin": 0.3378,
+            "rear": 0.65576
+          },
+          "pedal": [
+            0.28878,
+            0.71849,
+            9.0326,
+            14.80586,
+            20.78506
+          ],
+          "link": {
+            "onset": 0.48333,
+            "peak": 22.80758,
+            "opposite": 29.03012,
+            "yaw": 77.07847,
+            "transition": 0.4,
+            "linked": true,
+            "neutral": 0.2,
+            "retained": 0.92641,
+            "tailSlipTime": 1.975,
+            "spin": false
+          },
+          "manual": {
+            "linked": true,
+            "transition": 0.225,
+            "retained": 0.83985
+          },
+          "lift": {
+            "start": 20.6468,
+            "attach": 0.16667,
+            "a60": 0.40309,
+            "settled": 0.61667,
+            "overshoot": 0.28615,
+            "reverse": 27.47818
+          }
+        },
+        {
+          "car": "FD3S",
+          "grip": {
+            "ten": 0.05,
+            "ninety": 0.225,
+            "settle": 0.18333,
+            "peak": 17.93245,
+            "beta": 1.90379,
+            "steadyG": 0.71972,
+            "roll": 2.58832
+          },
+          "sixty": 2.90833,
+          "hundred": 5.425,
+          "stoppingM": {
+            "dry": 39.56795,
+            "rain": 49.9225
+          },
+          "trail": {
+            "front": 0.70969,
+            "g": 1.0325,
+            "beta": 2.72371
+          },
+          "held": {
+            "angle": 25.12892,
+            "yaw": 31.70959,
+            "force": 0.92887,
+            "retained": 0.99347,
+            "spin": 0.34914,
+            "rear": 0.70958
+          },
+          "pedal": [
+            0.08766,
+            0.28448,
+            8.48559,
+            14.18189,
+            20.71093
+          ],
+          "link": {
+            "onset": 0.45833,
+            "peak": 21.65618,
+            "opposite": 27.828,
+            "yaw": 80.57014,
+            "transition": 0.40833,
+            "linked": true,
+            "neutral": 0.20833,
+            "retained": 0.91552,
+            "tailSlipTime": 2.025,
+            "spin": false
+          },
+          "manual": {
+            "linked": true,
+            "transition": 0.21667,
+            "retained": 0.83131
+          },
+          "lift": {
+            "start": 20.2516,
+            "attach": 0.11667,
+            "a60": -0.12039,
+            "settled": 0.575,
+            "overshoot": 0.29072,
+            "reverse": 27.15205
+          }
+        },
+        {
+          "car": "BNR32",
+          "grip": {
+            "ten": 0.05,
+            "ninety": 0.23333,
+            "settle": 0.18333,
+            "peak": 17.5079,
+            "beta": 1.70609,
+            "steadyG": 0.69541,
+            "roll": 2.50137
+          },
+          "sixty": 2.7,
+          "hundred": 5.21667,
+          "stoppingM": {
+            "dry": 40.42736,
+            "rain": 50.88802
+          },
+          "trail": {
+            "front": 0.77431,
+            "g": 1.02196,
+            "beta": 1.63454
+          },
+          "held": {
+            "angle": 21.04346,
+            "yaw": 32.07564,
+            "force": 0.95855,
+            "retained": 1.02653,
+            "spin": 0.32779,
+            "rear": 0.73537
+          },
+          "pedal": [
+            -0.27221,
+            -0.05165,
+            0.21809,
+            2.54867,
+            16.39903
+          ],
+          "link": {
+            "onset": 0.51667,
+            "peak": 24.62816,
+            "opposite": 28.71402,
+            "yaw": 81.34438,
+            "transition": 0.65833,
+            "linked": false,
+            "neutral": 0.51667,
+            "retained": 0.94803,
+            "tailSlipTime": 1.96667,
+            "spin": false
+          },
+          "manual": {
+            "linked": true,
+            "transition": 0.225,
+            "retained": 0.86009
+          },
+          "lift": {
+            "start": 19.56157,
+            "attach": 0.14167,
+            "a60": 0.68026,
+            "settled": 0.63333,
+            "overshoot": 0.36122,
+            "reverse": 29.78327
+          }
+        },
+        {
+          "car": "CN9A",
+          "grip": {
+            "ten": 0.05,
+            "ninety": 0.23333,
+            "settle": 0.18333,
+            "peak": 17.48535,
+            "beta": 1.69607,
+            "steadyG": 0.68987,
+            "roll": 2.48227
+          },
+          "sixty": 2.43333,
+          "hundred": 4.90833,
+          "stoppingM": {
+            "dry": 39.63658,
+            "rain": 50.74064
+          },
+          "trail": {
+            "front": 0.77614,
+            "g": 1.02566,
+            "beta": 1.57864
+          },
+          "held": {
+            "angle": 19.73396,
+            "yaw": 30.5019,
+            "force": 0.9623,
+            "retained": 1.04474,
+            "spin": 0.34284,
+            "rear": 0.74732
+          },
+          "pedal": [
+            -0.14561,
+            0.0709,
+            0.28098,
+            1.71534,
+            14.03286
+          ],
+          "link": {
+            "onset": 0.525,
+            "peak": 24.12333,
+            "opposite": 28.19094,
+            "yaw": 81.45783,
+            "transition": 0.65833,
+            "linked": false,
+            "neutral": 0.51667,
+            "retained": 0.95458,
+            "tailSlipTime": 1.86667,
+            "spin": false
+          },
+          "manual": {
+            "linked": true,
+            "transition": 0.225,
+            "retained": 0.87309
+          },
+          "lift": {
+            "start": 16.08495,
+            "attach": 0.16667,
+            "a60": 0.23493,
+            "settled": 0.625,
+            "overshoot": 0.43016,
+            "reverse": 28.2423
+          }
+        },
+        {
+          "car": "NA1",
+          "grip": {
+            "ten": 0.05,
+            "ninety": 0.23333,
+            "settle": 0.18333,
+            "peak": 18.63578,
+            "beta": 1.87218,
+            "steadyG": 0.76402,
+            "roll": 2.74787
+          },
+          "sixty": 2.975,
+          "hundred": 5.86667,
+          "stoppingM": {
+            "dry": 38.43239,
+            "rain": 47.72934
+          },
+          "trail": {
+            "front": 0.60682,
+            "g": 1.02005,
+            "beta": 3.0356
+          },
+          "held": {
+            "angle": 23.86112,
+            "yaw": 33.94567,
+            "force": 0.95947,
+            "retained": 0.99029,
+            "spin": 0.29024,
+            "rear": 0.7522
+          },
+          "pedal": [
+            0.05915,
+            0.3499,
+            0.53006,
+            11.0041,
+            19.71267
+          ],
+          "link": {
+            "onset": 0.43333,
+            "peak": 20.43918,
+            "opposite": 25.97175,
+            "yaw": 79.94308,
+            "transition": 0.45,
+            "linked": true,
+            "neutral": 0.23333,
+            "retained": 0.9134,
+            "tailSlipTime": 2,
+            "spin": false
+          },
+          "manual": {
+            "linked": true,
+            "transition": 0.275,
+            "retained": 0.77053
+          },
+          "lift": {
+            "start": 19.09685,
+            "attach": 0.1,
+            "a60": -0.26283,
+            "settled": 0.55,
+            "overshoot": 0.27207,
+            "reverse": 25.09969
+          }
+        },
+        {
+          "car": "S15",
+          "grip": {
+            "ten": 0.05,
+            "ninety": 0.24167,
+            "settle": 0.2,
+            "peak": 16.92992,
+            "beta": 2.0597,
+            "steadyG": 0.66917,
+            "roll": 2.40657
+          },
+          "sixty": 3.4,
+          "hundred": 6.075,
+          "stoppingM": {
+            "dry": 41.48252,
+            "rain": 54.0931
+          },
+          "trail": {
+            "front": 0.74909,
+            "g": 0.97383,
+            "beta": 3.08053
+          },
+          "held": {
+            "angle": 26.69325,
+            "yaw": 28.69926,
+            "force": 0.87114,
+            "retained": 0.98712,
+            "spin": 0.38416,
+            "rear": 0.64076
+          },
+          "pedal": [
+            0.11088,
+            1.15297,
+            10.05471,
+            14.90099,
+            20.8978
+          ],
+          "link": {
+            "onset": 0.5,
+            "peak": 22.06779,
+            "opposite": 28.90731,
+            "yaw": 75.66775,
+            "transition": 0.39167,
+            "linked": true,
+            "neutral": 0.2,
+            "retained": 0.91958,
+            "tailSlipTime": 2,
+            "spin": false
+          },
+          "manual": {
+            "linked": true,
+            "transition": 0.23333,
+            "retained": 0.85236
+          },
+          "lift": {
+            "start": 20.92703,
+            "attach": 0.14167,
+            "a60": 0.76118,
+            "settled": 0.63333,
+            "overshoot": 0.28701,
+            "reverse": 26.95492
+          }
+        },
+        {
+          "car": "JZA80",
+          "grip": {
+            "ten": 0.05,
+            "ninety": 0.24167,
+            "settle": 0.19167,
+            "peak": 17.35272,
+            "beta": 1.96412,
+            "steadyG": 0.69184,
+            "roll": 2.48809
+          },
+          "sixty": 3.11667,
+          "hundred": 5.725,
+          "stoppingM": {
+            "dry": 40.19046,
+            "rain": 52.5354
+          },
+          "trail": {
+            "front": 0.73244,
+            "g": 0.99159,
+            "beta": 2.87874
+          },
+          "held": {
+            "angle": 25.02893,
+            "yaw": 30.16807,
+            "force": 0.90972,
+            "retained": 0.97562,
+            "spin": 0.36865,
+            "rear": 0.68609
+          },
+          "pedal": [
+            0.14466,
+            1.35012,
+            9.92302,
+            14.46819,
+            20.46041
+          ],
+          "link": {
+            "onset": 0.49167,
+            "peak": 21.88479,
+            "opposite": 27.97565,
+            "yaw": 77.13771,
+            "transition": 0.40833,
+            "linked": true,
+            "neutral": 0.2,
+            "retained": 0.91577,
+            "tailSlipTime": 2.05833,
+            "spin": false
+          },
+          "manual": {
+            "linked": true,
+            "transition": 0.23333,
+            "retained": 0.85523
+          },
+          "lift": {
+            "start": 20.56118,
+            "attach": 0.13333,
+            "a60": 0.39044,
+            "settled": 0.60833,
+            "overshoot": 0.27547,
+            "reverse": 26.39935
+          }
+        }
+      ],
+      "mountain": {
+        "total": 84,
+        "clean": 84,
+        "impacts": 0,
+        "hard": 0,
+        "inside": 0,
+        "outside": 0,
+        "over10": 84,
+        "angle": 25.38653,
+        "retained": 0.94551,
+        "turn": 0.76439,
+        "offset95": 3.58662
+      },
+      "extended": {
+        "total": 84,
+        "clean": 73,
+        "impacts": 10,
+        "hard": 9,
+        "inside": 3,
+        "outside": 8,
+        "over10": 73,
+        "angle": 24.93982,
+        "retained": 0.95268,
+        "turn": 0.77245,
+        "offset95": 4.04274
+      },
+      "variable": {
+        "total": 112,
+        "clean": 90,
+        "impacts": 22,
+        "hard": 19,
+        "inside": 20,
+        "outside": 2,
+        "over10": 90,
+        "angle": 25.13825,
+        "retained": 0.95262,
+        "turn": 0.76423,
+        "offset95": 3.99901
+      },
+      "highSpeed": {
+        "total": 224,
+        "p95Slip": 6.50241,
+        "p95Settle": 0.43333,
+        "over10": 0,
+        "over25": 0,
+        "maxSlip": 6.85377,
+        "turn": 0.77503
+      },
+      "standard": {
+        "keys": {
+          "total": 147,
+          "cleared": 147,
+          "spin": 0,
+          "hard": 0,
+          "impacts": 0,
+          "any": 0,
+          "offset95": 1.51803,
+          "drift": 2.18044,
+          "angle": 27.91507
+        },
+        "pad": {
+          "total": 147,
+          "cleared": 147,
+          "spin": 0,
+          "hard": 0,
+          "impacts": 0,
+          "any": 0,
+          "offset95": 2.76757,
+          "drift": 1.43475,
+          "angle": 22.01465
+        },
+        "school": {
+          "total": 294,
+          "cleared": 294,
+          "spin": 0,
+          "hard": 0,
+          "impacts": 0,
+          "any": 0,
+          "offset95": 2.41588,
+          "drift": 1.8076,
+          "angle": 24.96486
+        },
+        "shifted": {
+          "total": 882,
+          "cleared": 880,
+          "spin": 0,
+          "hard": 0,
+          "impacts": 0,
+          "any": 0,
+          "offset95": 2.6854,
+          "drift": 2.09011,
+          "angle": 26.23373
+        }
+      },
+      "mixed": {
+        "overall": {
+          "total": 392,
+          "cleared": 389,
+          "spin": 0,
+          "hard": 1,
+          "impacts": 4,
+          "any": 5,
+          "offset95": 3.39488,
+          "drift": 2.279,
+          "angle": 28.89097
+        },
+        "assists": [
+          {
+            "total": 196,
+            "cleared": 195,
+            "spin": 0,
+            "hard": 0,
+            "impacts": 2,
+            "any": 2,
+            "offset95": 3.11649,
+            "drift": 2.13576,
+            "angle": 25.97652
+          },
+          {
+            "total": 98,
+            "cleared": 97,
+            "spin": 0,
+            "hard": 0,
+            "impacts": 0,
+            "any": 0,
+            "offset95": 2.81932,
+            "drift": 2.27321,
+            "angle": 27.59362
+          },
+          {
+            "total": 98,
+            "cleared": 97,
+            "spin": 0,
+            "hard": 1,
+            "impacts": 2,
+            "any": 3,
+            "offset95": 4.28728,
+            "drift": 2.57126,
+            "angle": 36.01722
+          }
+        ],
+        "setups": [
+          {
+            "total": 98,
+            "cleared": 96,
+            "spin": 0,
+            "hard": 1,
+            "impacts": 3,
+            "any": 4,
+            "offset95": 3.8538,
+            "drift": 2.3392,
+            "angle": 28.8941
+          },
+          {
+            "total": 98,
+            "cleared": 98,
+            "spin": 0,
+            "hard": 0,
+            "impacts": 0,
+            "any": 0,
+            "offset95": 3.27715,
+            "drift": 2.58444,
+            "angle": 29.27404
+          },
+          {
+            "total": 98,
+            "cleared": 97,
+            "spin": 0,
+            "hard": 0,
+            "impacts": 1,
+            "any": 1,
+            "offset95": 3.41153,
+            "drift": 2.09583,
+            "angle": 28.381
+          },
+          {
+            "total": 98,
+            "cleared": 98,
+            "spin": 0,
+            "hard": 0,
+            "impacts": 0,
+            "any": 0,
+            "offset95": 3.38594,
+            "drift": 2.09651,
+            "angle": 29.01473
+          }
+        ],
+        "byCar": [
+          {
+            "total": 56,
+            "cleared": 56,
+            "spin": 0,
+            "hard": 0,
+            "impacts": 2,
+            "any": 2,
+            "offset95": 4.3139,
+            "drift": 2.72202,
+            "angle": 29.52551
+          },
+          {
+            "total": 56,
+            "cleared": 56,
+            "spin": 0,
+            "hard": 0,
+            "impacts": 1,
+            "any": 1,
+            "offset95": 3.12293,
+            "drift": 2.17485,
+            "angle": 28.54571
+          },
+          {
+            "total": 56,
+            "cleared": 56,
+            "spin": 0,
+            "hard": 0,
+            "impacts": 0,
+            "any": 0,
+            "offset95": 3.16091,
+            "drift": 1.8247,
+            "angle": 29.84049
+          },
+          {
+            "total": 56,
+            "cleared": 55,
+            "spin": 0,
+            "hard": 0,
+            "impacts": 0,
+            "any": 0,
+            "offset95": 3.12063,
+            "drift": 1.52917,
+            "angle": 29.74901
+          },
+          {
+            "total": 56,
+            "cleared": 55,
+            "spin": 0,
+            "hard": 1,
+            "impacts": 1,
+            "any": 1,
+            "offset95": 3.32072,
+            "drift": 1.9,
+            "angle": 27.91984
+          },
+          {
+            "total": 56,
+            "cleared": 56,
+            "spin": 0,
+            "hard": 0,
+            "impacts": 0,
+            "any": 1,
+            "offset95": 4.05588,
+            "drift": 3.32693,
+            "angle": 29.70695
+          },
+          {
+            "total": 56,
+            "cleared": 55,
+            "spin": 0,
+            "hard": 0,
+            "impacts": 0,
+            "any": 0,
+            "offset95": 3.39488,
+            "drift": 2.4753,
+            "angle": 26.94925
+          }
+        ]
+      }
+    },
+    "B13": {
+      "dry": {
+        "lead": 2.33333,
+        "entry": 66.71308,
+        "exit": 62.05965,
+        "retained": 0.93025,
+        "peak": 31.42299,
+        "angle": 25.64685,
+        "rear": 0.65467,
+        "spin": 0.32106,
+        "force": 0.87916,
+        "yaw": 72.19317,
+        "offset": 1.49646,
+        "heading": 94.27679,
+        "contact": false
+      },
+      "rain": {
+        "lead": 2.69167,
+        "entry": 57.71794,
+        "exit": 56.16182,
+        "retained": 0.97304,
+        "peak": 32.22562,
+        "angle": 26.55561,
+        "rear": 0.47024,
+        "spin": 0.33987,
+        "force": 0.6553,
+        "yaw": 63.36573,
+        "offset": 1.1183,
+        "heading": 80.44804,
+        "contact": false
+      },
+      "recorded": {
+        "peak": [
+          39.52193,
+          32.25027
+        ],
+        "points": {
+          "entry": [
+            {
+              "angle": -0.02837,
+              "yaw": 0.04351,
+              "kmh": 61.88071,
+              "offset": -1.31666,
+              "sideSpeed": 0.00851,
+              "rack": 0.00698
+            },
+            {
+              "angle": -0.03094,
+              "yaw": 0.0136,
+              "kmh": 61.8807,
+              "offset": -1.31678,
+              "sideSpeed": 0.00928,
+              "rack": 0.00303
+            }
+          ],
+          "beforeLift": [
+            {
+              "angle": 39.04882,
+              "yaw": 27.92173,
+              "kmh": 59.4466,
+              "offset": 2.1132,
+              "sideSpeed": 10.40286,
+              "rack": -28.33983
+            },
+            {
+              "angle": 26.07985,
+              "yaw": 19.33157,
+              "kmh": 57.94637,
+              "offset": 2.25066,
+              "sideSpeed": 7.07627,
+              "rack": -16.26728
+            }
+          ],
+          "afterLift": [
+            {
+              "angle": 21.27898,
+              "yaw": -48.93085,
+              "kmh": 58.89407,
+              "offset": 2.19368,
+              "sideSpeed": 5.937,
+              "rack": -21.12159
+            },
+            {
+              "angle": 5.08678,
+              "yaw": -18.04827,
+              "kmh": 55.11797,
+              "offset": 2.7792,
+              "sideSpeed": 1.3575,
+              "rack": 0.12872
+            }
+          ]
+        },
+        "rows": 742,
+        "end": 6.16667,
+        "contact": [
+          true,
+          false
+        ]
+      },
+      "circle": {
+        "entry": 15.60482,
+        "speed": 15.22602,
+        "retained": 0.97573,
+        "overall": 0.84589,
+        "loss": 15.04332,
+        "heading": 68.78173,
+        "force": 0.86017,
+        "forceSD": 0.00846,
+        "headingMin": 29.59945,
+        "headingMax": 31.77847,
+        "minAngle": 25.22667,
+        "angle": 26.25155,
+        "peak": 31.6388,
+        "yaw": 29.13826,
+        "angleSD": 1.15698,
+        "drift": 1,
+        "spin": 0.33898,
+        "maxSlip": 0.38947,
+        "torque": 0.38811,
+        "rear": 0.64987,
+        "front": 0.95584,
+        "sliding": 2.2,
+        "stalled": false,
+        "measured": 28.33032,
+        "radius": 29,
+        "departure": -0.33713,
+        "wide": 0,
+        "inside": 0.33713,
+        "back": 0
+      },
+      "keyCorrection": {
+        "hold": {
+          "entry": 24.57463,
+          "min": 24.51524,
+          "tMin": 0.09167,
+          "drop": 0.05938,
+          "a30": 24.7478,
+          "a60": 25.46406,
+          "a90": 25.88691,
+          "peak": 25.8947,
+          "finish": 24.44891,
+          "retained": 0.96302,
+          "travel": 74.42728
+        },
+        "lift": {
+          "entry": 24.57463,
+          "min": 17.65257,
+          "tMin": 0.75833,
+          "drop": 6.92206,
+          "a30": 22.62256,
+          "a60": 18.32278,
+          "a90": 18.10307,
+          "peak": 27.8772,
+          "finish": 24.71399,
+          "retained": 0.94498,
+          "travel": 75.78323
+        },
+        "liftLong": {
+          "entry": 24.57463,
+          "min": 12.88862,
+          "tMin": 0.975,
+          "drop": 11.68601,
+          "a30": 22.64588,
+          "a60": 16.9394,
+          "a90": 13.05004,
+          "peak": 28.77404,
+          "finish": 26.67322,
+          "retained": 0.9361,
+          "travel": 76.40621
+        },
+        "straighten": {
+          "entry": 24.57463,
+          "min": 18.24939,
+          "tMin": 0.74167,
+          "drop": 6.32524,
+          "a30": 23.10167,
+          "a60": 18.72224,
+          "a90": 18.76935,
+          "peak": 27.5317,
+          "finish": 24.48775,
+          "retained": 0.98652,
+          "travel": 71.2199
+        },
+        "correct": {
+          "entry": 24.57463,
+          "min": 12.91543,
+          "tMin": 0.89167,
+          "drop": 11.65919,
+          "a30": 22.97988,
+          "a60": 15.28977,
+          "a90": 12.9157,
+          "peak": 28.56735,
+          "finish": 25.65505,
+          "retained": 1.01984,
+          "travel": 67.77239
+        }
+      },
+      "padCorrection": {
+        "hold": {
+          "entry": 24.77552,
+          "min": 24.73706,
+          "tMin": 0.075,
+          "drop": 0.03846,
+          "a30": 24.9814,
+          "a60": 25.64278,
+          "a90": 25.99782,
+          "peak": 26.00034,
+          "finish": 24.59695,
+          "retained": 0.9624,
+          "travel": 74.60164
+        },
+        "lift": {
+          "entry": 24.77552,
+          "min": 17.67439,
+          "tMin": 0.80833,
+          "drop": 7.10113,
+          "a30": 23.55185,
+          "a60": 18.84236,
+          "a90": 17.85673,
+          "peak": 28.0014,
+          "finish": 25.20811,
+          "retained": 0.94475,
+          "travel": 75.82034
+        },
+        "liftLong": {
+          "entry": 24.77552,
+          "min": 12.53439,
+          "tMin": 1.03333,
+          "drop": 12.24113,
+          "a30": 23.56835,
+          "a60": 17.74923,
+          "a90": 13.03923,
+          "peak": 28.98382,
+          "finish": 27.49871,
+          "retained": 0.93868,
+          "travel": 76.21729
+        },
+        "straighten": {
+          "entry": 24.77552,
+          "min": 18.77978,
+          "tMin": 0.775,
+          "drop": 5.99574,
+          "a30": 23.97228,
+          "a60": 19.43048,
+          "a90": 19.11797,
+          "peak": 27.52569,
+          "finish": 24.8265,
+          "retained": 0.9834,
+          "travel": 71.69226
+        },
+        "correct": {
+          "entry": 24.77552,
+          "min": 12.32872,
+          "tMin": 0.96667,
+          "drop": 12.4468,
+          "a30": 24.05508,
+          "a60": 16.21345,
+          "a90": 12.45159,
+          "peak": 28.88461,
+          "finish": 26.55208,
+          "retained": 1.03172,
+          "travel": 67.12118
+        },
+        "ease": {
+          "entry": 24.77552,
+          "min": 20.66522,
+          "tMin": 0.94167,
+          "drop": 4.1103,
+          "a30": 24.36317,
+          "a60": 22.31669,
+          "a90": 20.69775,
+          "peak": 26.79472,
+          "finish": 25.32243,
+          "retained": 0.96823,
+          "travel": 74.29673
+        }
+      },
+      "camera": {
+        "direct": {
+          "left": {
+            "time": 2.33333,
+            "x": -113.8073,
+            "angle": 36.26654,
+            "yaw": -32.66377,
+            "speed": 54.71053
+          },
+          "right": {
+            "time": 2.96667,
+            "x": 113.61313,
+            "angle": -12.19472,
+            "yaw": -85.45057,
+            "speed": 48.01965
+          },
+          "low": -182.67579,
+          "high": 178.80952,
+          "seconds": 0.63333,
+          "linked": true,
+          "transition": 0.23333,
+          "zero": 0.56667
+        },
+        "assisted": {
+          "right": {
+            "time": 3.4,
+            "x": 111.55037,
+            "angle": -13.44196,
+            "yaw": -80.97857,
+            "speed": 56.37515
+          },
+          "low": -98.26071,
+          "high": 147.37496,
+          "seconds": null,
+          "linked": true,
+          "transition": 0.38333,
+          "zero": 0.3
+        }
+      },
+      "cars": [
+        {
+          "car": "AE86",
+          "grip": {
+            "ten": 0.05,
+            "ninety": 0.25,
+            "settle": 0.20833,
+            "peak": 16.92619,
+            "beta": 2.26905,
+            "steadyG": 0.66523,
+            "roll": 2.39218
+          },
+          "sixty": 3.78333,
+          "hundred": 7.86667,
+          "stoppingM": {
+            "dry": 41.7529,
+            "rain": 53.99566
+          },
+          "trail": {
+            "front": 0.75086,
+            "g": 0.96669,
+            "beta": 3.76067
+          },
+          "held": {
+            "angle": 26.25155,
+            "yaw": 29.13826,
+            "force": 0.86017,
+            "retained": 0.97573,
+            "spin": 0.33898,
+            "rear": 0.64987
+          },
+          "pedal": [
+            0.29423,
+            0.65268,
+            7.7815,
+            14.57593,
+            20.92381
+          ],
+          "link": {
+            "onset": 0.48333,
+            "peak": 22.75722,
+            "opposite": 29.19352,
+            "yaw": 77.04142,
+            "transition": 0.4,
+            "linked": true,
+            "neutral": 0.2,
+            "retained": 0.92664,
+            "tailSlipTime": 1.96667,
+            "spin": false
+          },
+          "manual": {
+            "linked": true,
+            "transition": 0.225,
+            "retained": 0.8398
+          },
+          "lift": {
+            "start": 20.81795,
+            "attach": 0.16667,
+            "a60": 0.4034,
+            "settled": 0.61667,
+            "overshoot": 0.29524,
+            "reverse": 27.75883
+          }
+        },
+        {
+          "car": "FD3S",
+          "grip": {
+            "ten": 0.05,
+            "ninety": 0.225,
+            "settle": 0.18333,
+            "peak": 17.86545,
+            "beta": 1.89517,
+            "steadyG": 0.71727,
+            "roll": 2.57953
+          },
+          "sixty": 2.9,
+          "hundred": 5.425,
+          "stoppingM": {
+            "dry": 39.51817,
+            "rain": 49.83241
+          },
+          "trail": {
+            "front": 0.71004,
+            "g": 1.03596,
+            "beta": 2.71178
+          },
+          "held": {
+            "angle": 25.4654,
+            "yaw": 31.28161,
+            "force": 0.92705,
+            "retained": 1.00035,
+            "spin": 0.35025,
+            "rear": 0.70419
+          },
+          "pedal": [
+            0.09151,
+            0.28837,
+            7.0278,
+            13.9313,
+            20.8269
+          ],
+          "link": {
+            "onset": 0.45833,
+            "peak": 21.61713,
+            "opposite": 27.7662,
+            "yaw": 80.52406,
+            "transition": 0.4,
+            "linked": true,
+            "neutral": 0.20833,
+            "retained": 0.91785,
+            "tailSlipTime": 2.025,
+            "spin": false
+          },
+          "manual": {
+            "linked": true,
+            "transition": 0.21667,
+            "retained": 0.83127
+          },
+          "lift": {
+            "start": 20.41533,
+            "attach": 0.10833,
+            "a60": -0.11534,
+            "settled": 0.58333,
+            "overshoot": 0.29283,
+            "reverse": 27.36748
+          }
+        },
+        {
+          "car": "BNR32",
+          "grip": {
+            "ten": 0.05,
+            "ninety": 0.23333,
+            "settle": 0.18333,
+            "peak": 17.44582,
+            "beta": 1.6994,
+            "steadyG": 0.6932,
+            "roll": 2.49328
+          },
+          "sixty": 2.7,
+          "hundred": 5.21667,
+          "stoppingM": {
+            "dry": 40.34229,
+            "rain": 50.82467
+          },
+          "trail": {
+            "front": 0.77433,
+            "g": 1.02543,
+            "beta": 1.62458
+          },
+          "held": {
+            "angle": 21.59506,
+            "yaw": 31.65423,
+            "force": 0.95938,
+            "retained": 1.03302,
+            "spin": 0.32536,
+            "rear": 0.72973
+          },
+          "pedal": [
+            -0.2737,
+            -0.05356,
+            0.22387,
+            2.91747,
+            17.65603
+          ],
+          "link": {
+            "onset": 0.51667,
+            "peak": 24.5779,
+            "opposite": 28.8499,
+            "yaw": 81.31352,
+            "transition": 0.65,
+            "linked": false,
+            "neutral": 0.375,
+            "retained": 0.94795,
+            "tailSlipTime": 1.96667,
+            "spin": false
+          },
+          "manual": {
+            "linked": true,
+            "transition": 0.225,
+            "retained": 0.86008
+          },
+          "lift": {
+            "start": 20.37059,
+            "attach": 0.13333,
+            "a60": 0.46792,
+            "settled": 0.625,
+            "overshoot": 0.37464,
+            "reverse": 30.18665
+          }
+        },
+        {
+          "car": "CN9A",
+          "grip": {
+            "ten": 0.05,
+            "ninety": 0.23333,
+            "settle": 0.18333,
+            "peak": 17.42219,
+            "beta": 1.68936,
+            "steadyG": 0.68764,
+            "roll": 2.47403
+          },
+          "sixty": 2.43333,
+          "hundred": 4.90833,
+          "stoppingM": {
+            "dry": 39.56975,
+            "rain": 50.62769
+          },
+          "trail": {
+            "front": 0.77616,
+            "g": 1.02573,
+            "beta": 1.57837
+          },
+          "held": {
+            "angle": 22.54463,
+            "yaw": 31.5177,
+            "force": 0.9607,
+            "retained": 1.00345,
+            "spin": 0.35555,
+            "rear": 0.72979
+          },
+          "pedal": [
+            -0.14894,
+            0.05687,
+            0.63685,
+            7.57761,
+            19.15298
+          ],
+          "link": {
+            "onset": 0.525,
+            "peak": 24.16313,
+            "opposite": 29.93731,
+            "yaw": 81.42524,
+            "transition": 0.44167,
+            "linked": true,
+            "neutral": 0.20833,
+            "retained": 0.92705,
+            "tailSlipTime": 2.00833,
+            "spin": false
+          },
+          "manual": {
+            "linked": true,
+            "transition": 0.21667,
+            "retained": 0.87435
+          },
+          "lift": {
+            "start": 20.65358,
+            "attach": 0.13333,
+            "a60": 0.32145,
+            "settled": 0.625,
+            "overshoot": 0.38817,
+            "reverse": 29.83208
+          }
+        },
+        {
+          "car": "NA1",
+          "grip": {
+            "ten": 0.05,
+            "ninety": 0.23333,
+            "settle": 0.18333,
+            "peak": 18.5653,
+            "beta": 1.86265,
+            "steadyG": 0.76131,
+            "roll": 2.73813
+          },
+          "sixty": 2.975,
+          "hundred": 5.86667,
+          "stoppingM": {
+            "dry": 38.33983,
+            "rain": 47.56813
+          },
+          "trail": {
+            "front": 0.60708,
+            "g": 1.02004,
+            "beta": 3.03297
+          },
+          "held": {
+            "angle": 24.14379,
+            "yaw": 33.68995,
+            "force": 0.95907,
+            "retained": 0.99337,
+            "spin": 0.29125,
+            "rear": 0.74896
+          },
+          "pedal": [
+            0.0619,
+            0.3564,
+            0.53081,
+            10.09736,
+            19.82831
+          ],
+          "link": {
+            "onset": 0.43333,
+            "peak": 20.41167,
+            "opposite": 26.16798,
+            "yaw": 79.90161,
+            "transition": 0.45,
+            "linked": true,
+            "neutral": 0.225,
+            "retained": 0.91358,
+            "tailSlipTime": 2,
+            "spin": false
+          },
+          "manual": {
+            "linked": true,
+            "transition": 0.275,
+            "retained": 0.77033
+          },
+          "lift": {
+            "start": 19.28633,
+            "attach": 0.1,
+            "a60": -0.2533,
+            "settled": 0.55,
+            "overshoot": 0.26846,
+            "reverse": 25.14924
+          }
+        },
+        {
+          "car": "S15",
+          "grip": {
+            "ten": 0.05,
+            "ninety": 0.24167,
+            "settle": 0.2,
+            "peak": 16.86826,
+            "beta": 2.05133,
+            "steadyG": 0.66702,
+            "roll": 2.39881
+          },
+          "sixty": 3.4,
+          "hundred": 6.075,
+          "stoppingM": {
+            "dry": 41.42087,
+            "rain": 54.05429
+          },
+          "trail": {
+            "front": 0.74938,
+            "g": 0.97674,
+            "beta": 3.0875
+          },
+          "held": {
+            "angle": 27.06636,
+            "yaw": 28.34977,
+            "force": 0.86875,
+            "retained": 0.99394,
+            "spin": 0.38567,
+            "rear": 0.63477
+          },
+          "pedal": [
+            0.1182,
+            0.92869,
+            8.9675,
+            14.60156,
+            21.03628
+          ],
+          "link": {
+            "onset": 0.5,
+            "peak": 22.02194,
+            "opposite": 28.87488,
+            "yaw": 75.63654,
+            "transition": 0.39167,
+            "linked": true,
+            "neutral": 0.2,
+            "retained": 0.91982,
+            "tailSlipTime": 2,
+            "spin": false
+          },
+          "manual": {
+            "linked": true,
+            "transition": 0.23333,
+            "retained": 0.85236
+          },
+          "lift": {
+            "start": 21.08458,
+            "attach": 0.14167,
+            "a60": 0.77429,
+            "settled": 0.63333,
+            "overshoot": 0.29519,
+            "reverse": 27.17201
+          }
+        },
+        {
+          "car": "JZA80",
+          "grip": {
+            "ten": 0.05,
+            "ninety": 0.24167,
+            "settle": 0.19167,
+            "peak": 17.28926,
+            "beta": 1.95578,
+            "steadyG": 0.68957,
+            "roll": 2.47992
+          },
+          "sixty": 3.11667,
+          "hundred": 5.725,
+          "stoppingM": {
+            "dry": 40.17803,
+            "rain": 52.37683
+          },
+          "trail": {
+            "front": 0.73317,
+            "g": 1.00172,
+            "beta": 2.87017
+          },
+          "held": {
+            "angle": 25.44355,
+            "yaw": 29.75125,
+            "force": 0.90801,
+            "retained": 0.98321,
+            "spin": 0.3704,
+            "rear": 0.68002
+          },
+          "pedal": [
+            0.15145,
+            1.03878,
+            8.98248,
+            14.26455,
+            20.60044
+          ],
+          "link": {
+            "onset": 0.49167,
+            "peak": 21.84561,
+            "opposite": 27.92098,
+            "yaw": 77.12225,
+            "transition": 0.4,
+            "linked": true,
+            "neutral": 0.2,
+            "retained": 0.91795,
+            "tailSlipTime": 2.05833,
+            "spin": false
+          },
+          "manual": {
+            "linked": true,
+            "transition": 0.23333,
+            "retained": 0.85524
+          },
+          "lift": {
+            "start": 20.70775,
+            "attach": 0.13333,
+            "a60": 0.40478,
+            "settled": 0.61667,
+            "overshoot": 0.27997,
+            "reverse": 26.57012
+          }
+        }
+      ],
+      "mountain": {
+        "total": 84,
+        "clean": 84,
+        "impacts": 0,
+        "hard": 0,
+        "inside": 0,
+        "outside": 0,
+        "over10": 84,
+        "angle": 25.8661,
+        "retained": 0.9491,
+        "turn": 0.76453,
+        "offset95": 3.62325
+      },
+      "extended": {
+        "total": 84,
+        "clean": 73,
+        "impacts": 8,
+        "hard": 8,
+        "inside": 3,
+        "outside": 8,
+        "over10": 73,
+        "angle": 25.30054,
+        "retained": 0.95676,
+        "turn": 0.77574,
+        "offset95": 4.09571
+      },
+      "variable": {
+        "total": 112,
+        "clean": 90,
+        "impacts": 22,
+        "hard": 20,
+        "inside": 20,
+        "outside": 2,
+        "over10": 90,
+        "angle": 25.73515,
+        "retained": 0.95532,
+        "turn": 0.76439,
+        "offset95": 4.05611
+      },
+      "highSpeed": {
+        "total": 224,
+        "p95Slip": 6.40299,
+        "p95Settle": 0.41667,
+        "over10": 0,
+        "over25": 0,
+        "maxSlip": 6.75597,
+        "turn": 0.77244
+      },
+      "standard": {
+        "keys": {
+          "total": 147,
+          "cleared": 147,
+          "spin": 0,
+          "hard": 0,
+          "impacts": 0,
+          "any": 0,
+          "offset95": 1.51602,
+          "drift": 2.20788,
+          "angle": 28.05865
+        },
+        "pad": {
+          "total": 147,
+          "cleared": 147,
+          "spin": 0,
+          "hard": 0,
+          "impacts": 0,
+          "any": 0,
+          "offset95": 2.69119,
+          "drift": 1.44337,
+          "angle": 21.94311
+        },
+        "school": {
+          "total": 294,
+          "cleared": 294,
+          "spin": 0,
+          "hard": 0,
+          "impacts": 0,
+          "any": 0,
+          "offset95": 2.35313,
+          "drift": 1.82562,
+          "angle": 25.00088
+        },
+        "shifted": {
+          "total": 882,
+          "cleared": 882,
+          "spin": 0,
+          "hard": 0,
+          "impacts": 0,
+          "any": 0,
+          "offset95": 2.58402,
+          "drift": 2.13867,
+          "angle": 26.28279
+        }
+      },
+      "mixed": {
+        "overall": {
+          "total": 392,
+          "cleared": 389,
+          "spin": 0,
+          "hard": 1,
+          "impacts": 4,
+          "any": 5,
+          "offset95": 3.06786,
+          "drift": 2.31845,
+          "angle": 28.38871
+        },
+        "assists": [
+          {
+            "total": 196,
+            "cleared": 195,
+            "spin": 0,
+            "hard": 0,
+            "impacts": 2,
+            "any": 2,
+            "offset95": 3.02094,
+            "drift": 2.18771,
+            "angle": 25.98433
+          },
+          {
+            "total": 98,
+            "cleared": 97,
+            "spin": 0,
+            "hard": 0,
+            "impacts": 0,
+            "any": 0,
+            "offset95": 2.79811,
+            "drift": 2.34184,
+            "angle": 27.30644
+          },
+          {
+            "total": 98,
+            "cleared": 97,
+            "spin": 0,
+            "hard": 1,
+            "impacts": 2,
+            "any": 3,
+            "offset95": 3.34636,
+            "drift": 2.55655,
+            "angle": 34.27972
+          }
+        ],
+        "setups": [
+          {
+            "total": 98,
+            "cleared": 98,
+            "spin": 0,
+            "hard": 0,
+            "impacts": 2,
+            "any": 2,
+            "offset95": 3.13408,
+            "drift": 2.4682,
+            "angle": 28.35855
+          },
+          {
+            "total": 98,
+            "cleared": 97,
+            "spin": 0,
+            "hard": 0,
+            "impacts": 1,
+            "any": 1,
+            "offset95": 2.77865,
+            "drift": 2.53342,
+            "angle": 28.86527
+          },
+          {
+            "total": 98,
+            "cleared": 97,
+            "spin": 0,
+            "hard": 0,
+            "impacts": 0,
+            "any": 1,
+            "offset95": 3.1921,
+            "drift": 2.20621,
+            "angle": 27.93004
+          },
+          {
+            "total": 98,
+            "cleared": 97,
+            "spin": 0,
+            "hard": 1,
+            "impacts": 1,
+            "any": 1,
+            "offset95": 3.1506,
+            "drift": 2.06599,
+            "angle": 28.40097
+          }
+        ],
+        "byCar": [
+          {
+            "total": 56,
+            "cleared": 56,
+            "spin": 0,
+            "hard": 0,
+            "impacts": 1,
+            "any": 2,
+            "offset95": 3.29728,
+            "drift": 2.81652,
+            "angle": 29.16641
+          },
+          {
+            "total": 56,
+            "cleared": 56,
+            "spin": 0,
+            "hard": 0,
+            "impacts": 1,
+            "any": 1,
+            "offset95": 2.84088,
+            "drift": 2.26696,
+            "angle": 27.99946
+          },
+          {
+            "total": 56,
+            "cleared": 55,
+            "spin": 0,
+            "hard": 1,
+            "impacts": 1,
+            "any": 1,
+            "offset95": 3.02094,
+            "drift": 1.84702,
+            "angle": 29.48583
+          },
+          {
+            "total": 56,
+            "cleared": 56,
+            "spin": 0,
+            "hard": 0,
+            "impacts": 0,
+            "any": 0,
+            "offset95": 2.75991,
+            "drift": 1.75298,
+            "angle": 29.5637
+          },
+          {
+            "total": 56,
+            "cleared": 56,
+            "spin": 0,
+            "hard": 0,
+            "impacts": 0,
+            "any": 0,
+            "offset95": 3.04864,
+            "drift": 1.89554,
+            "angle": 27.32748
+          },
+          {
+            "total": 56,
+            "cleared": 56,
+            "spin": 0,
+            "hard": 0,
+            "impacts": 1,
+            "any": 1,
+            "offset95": 3.34636,
+            "drift": 3.2997,
+            "angle": 28.46502
+          },
+          {
+            "total": 56,
+            "cleared": 54,
+            "spin": 0,
+            "hard": 0,
+            "impacts": 0,
+            "any": 0,
+            "offset95": 2.43259,
+            "drift": 2.35045,
+            "angle": 26.71304
+          }
+        ]
+      }
+    }
+  }
+}

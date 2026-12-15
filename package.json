@@ -16,6 +16,9 @@
     "test": "tsx --test tests/*.check.ts",
     "drive": "node tools/drive.mjs",
     "check:game": "node tools/gameplay.mjs",
+    "check:handling": "tsx --test tests/handling.check.ts tests/comparison.check.ts && tsx tools/handling/original.mjs",
+    "handling:measure": "tsx tools/handling/results.ts",
+    "handling:refine": "tsx tools/handling/nearby.ts",
     "check:release": "node tools/check-release.mjs"
   },
   "dependencies": {

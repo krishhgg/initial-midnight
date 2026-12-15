@@ -1,0 +1,9 @@
+{
+  "base": "35c63ad67eebef3056b91ab65d17f643332f5ef4",
+  "comparisons": 231,
+  "ticks": 340883,
+  "checks": 341030,
+  "scalarFields": 51,
+  "arrays": 17,
+  "springs": 7
+}

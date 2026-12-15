@@ -2,6 +2,10 @@
 
 A single-player mountain driving game for desktop and laptop browsers. Take the AE86 from the summit shrine to the lake, drive through the shops at night, or race six cars across the bay. There are 92.8 km of connected roads, 46 map destinations and 54 events. You can drive between the different areas without a loading screen.
 
+## Handling experiment
+
+[Start the AE86 comparison](release/AE86.html) and confirm with Enter or the controller's A button. Press V or Y to restart the same dry hairpin in B05 or B13. [Normal play](release/Play.html) starts with the original A physics. [The test guide](docs/handling.md) links every edition, the [telemetry viewer](release/Compare.html), the footage and the measurements.
+
 ## Play
 
 Open [Play.html](release/Play.html) in a recent desktop Chrome or Edge with hardware acceleration and WebGPU enabled. The standalone game includes the scenery, cars, menus, engine synthesizer and map. It runs offline. The first load decompresses the models, builds the region and compiles the shaders. Press **Enter** to start driving. A key press or click enables sound.

@@ -67,7 +67,7 @@ function results(m:Model){
   }
 }
 const report:Record<string,ReturnType<typeof results>>={}
-const models=process.env.MODELS?.split(',')??['A','B05','B11',candidate.name]
+const models=process.env.MODELS?.split(',')??['A','B05','B11','B12',candidate.name]
 for(const name of new Set(models)){
   const profile=editions.find(p=>p.name===name)
   if(!profile&&name!=='A')throw Error('Unknown handling setting '+name)

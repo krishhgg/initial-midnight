@@ -1,0 +1,366 @@
+{
+  "seed": 118037,
+  "generations": 29,
+  "width": 14,
+  "level": 15,
+  "radius": 0.007,
+  "minStep": 0.00055,
+  "gains": [
+    {
+      "step": 1,
+      "score": 3.142604734357462
+    },
+    {
+      "step": 2,
+      "score": 3.1425570129533993
+    },
+    {
+      "step": 3,
+      "score": 3.142289640927383
+    },
+    {
+      "step": 5,
+      "score": 3.1417117716596543
+    },
+    {
+      "step": 8,
+      "score": 3.1413233463935275
+    },
+    {
+      "step": 9,
+      "score": 3.141100254313656
+    },
+    {
+      "step": 10,
+      "score": 3.141076541792986
+    },
+    {
+      "step": 11,
+      "score": 3.1394275523387356
+    },
+    {
+      "step": 12,
+      "score": 3.1391810485865763
+    },
+    {
+      "step": 13,
+      "score": 3.138767825831886
+    },
+    {
+      "step": 14,
+      "score": 3.138538155889125
+    },
+    {
+      "step": 16,
+      "score": 3.1381041430166667
+    },
+    {
+      "step": 17,
+      "score": 3.138088867713543
+    },
+    {
+      "step": 19,
+      "score": 3.137938728213434
+    },
+    {
+      "step": 20,
+      "score": 3.1379208223685002
+    },
+    {
+      "step": 21,
+      "score": 3.1377298892996315
+    },
+    {
+      "step": 22,
+      "score": 3.13758011610279
+    },
+    {
+      "step": 24,
+      "score": 3.1375030888770037
+    },
+    {
+      "step": 25,
+      "score": 3.1375030355661213
+    },
+    {
+      "step": 27,
+      "score": 3.137479181526806
+    },
+    {
+      "step": 28,
+      "score": 3.1374331926652825
+    },
+    {
+      "step": 29,
+      "score": 3.137377017262847
+    }
+  ],
+  "validationSeed": 1203157,
+  "current": {
+    "loss": 3.142676478454172,
+    "checkLoss": 3.47411736842978,
+    "arc": {
+      "angle": 26.25155342780962,
+      "rear": 0.6498667372780995,
+      "spin": 0.3389802334556407,
+      "force": 0.860168180568993,
+      "retained": 0.9757255346584357
+    },
+    "correction": {
+      "entry": 24.57462582547557,
+      "min": 12.915433731292564,
+      "finish": 25.655054455486695
+    },
+    "original": {
+      "total": 84,
+      "clean": 84,
+      "impacts": 0,
+      "hard": 0,
+      "inside": 0,
+      "outside": 0,
+      "over10": 84,
+      "angle": 25.866101092845156,
+      "retained": 0.9491018825877208,
+      "turn": 0.7645286084931866,
+      "offset95": 3.6232462116472917
+    },
+    "extended": {
+      "total": 84,
+      "clean": 73,
+      "impacts": 8,
+      "hard": 8,
+      "inside": 3,
+      "outside": 8,
+      "over10": 73,
+      "angle": 25.300544764165114,
+      "retained": 0.9567611190782057,
+      "turn": 0.7757384409864023,
+      "offset95": 4.095713086737898
+    },
+    "shaky": {
+      "total": 112,
+      "clean": 98,
+      "impacts": 14,
+      "hard": 9,
+      "inside": 9,
+      "outside": 5,
+      "over10": 98,
+      "angle": 25.840259803660437,
+      "retained": 0.9550770816680568,
+      "turn": 0.7603184320079968,
+      "offset95": 3.867310532473127
+    },
+    "grip": {
+      "total": 224,
+      "p95Slip": 6.333126864439456,
+      "p95Settle": 0.4083333333333333,
+      "over10": 0,
+      "over25": 0,
+      "maxSlip": 7.234378480159906,
+      "turn": 0.7695474594506472
+    },
+    "mixed": {
+      "total": 392,
+      "cleared": 389,
+      "spin": 0,
+      "hard": 0,
+      "impacts": 1,
+      "any": 1,
+      "offset95": 3.177169415220662,
+      "drift": 2.2745323129251696,
+      "angle": 28.604233278962635
+    }
+  },
+  "proposed": {
+    "loss": 3.137377017262847,
+    "model": {
+      "name": "B13-trial",
+      "rack": 10.685625,
+      "release": 22.593193,
+      "control": 0.480189,
+      "catch": 0.917788,
+      "powerSteer": 0.14496,
+      "preview": 0.083029,
+      "ceiling": 0.091809,
+      "yawDrag": 4.594563,
+      "inertia": 1.105139,
+      "relax": 0.224804,
+      "traction": 0.16016,
+      "rearFalloff": 0.025997,
+      "coastLock": 0.058791,
+      "powerLock": 0.278829,
+      "clampRate": 224.253464,
+      "loadTime": 0.031434,
+      "brake": 1.099844,
+      "feedback": 0.059623,
+      "cutoff": 0.390602,
+      "counter": 0.332121,
+      "unwind": 2.351526,
+      "gearHold": 0.232005,
+      "vector": 0.818205,
+      "rearStiffness": 1.01,
+      "handGain": 1.05517,
+      "handReturn": 7.280845,
+      "roadLock": 0.044456,
+      "roadGain": 1.953375,
+      "roadDamping": 0.060806,
+      "roadAlign": 0.149933,
+      "preload": 0.041842,
+      "progression": 0.25394,
+      "follow": 0.291455,
+      "saturation": 0.102577,
+      "fadeAngle": 0.692521,
+      "unsprung": 0.312932,
+      "balance": 13.530662,
+      "lockTime": 0.016,
+      "roadShape": 0,
+      "releaseGain": 0.732248,
+      "reserve": 0.043091,
+      "opposition": 0.442332,
+      "powerRack": 0.308352,
+      "angleBlend": 0.187,
+      "forceFeedback": 1,
+      "highLock": 0.714778,
+      "brakeTurn": 0.024719,
+      "throttleBand": 0.15319,
+      "opening": 7.015332,
+      "closing": 10.615331,
+      "spread": 0.45992,
+      "frontReturn": 0.247868,
+      "transition": 0.548757,
+      "build": 0.305255,
+      "initialCatch": 0.209902,
+      "fade": 1.21332,
+      "loadAngle": 0.723128,
+      "gasLimit": 0.891399,
+      "coupling": 1.282832,
+      "freewheel": 1.172832,
+      "driveOn": 0.057,
+      "lowGas": 0.001999,
+      "lateralDelay": 0.13081,
+      "patch": 0.820061,
+      "adhesion": 0.513734,
+      "engine": 0.254739,
+      "bite": 0.036421,
+      "center": 0.11694,
+      "releaseSpeed": 32.423803,
+      "returnDrag": 0.766195,
+      "driveLean": 0.042032,
+      "spinClamp": 0.376441,
+      "slideFriction": 0.397702,
+      "overspeed": 0.299518,
+      "slipCut": 0.759,
+      "wheelResponse": 31.417501,
+      "curveLimit": 0.98626,
+      "curveDamping": 0.376986,
+      "loadBudget": 0.278427,
+      "angleReserve": 0.070326,
+      "powerRelease": 0.921099,
+      "roadSpeed": 28.680814,
+      "roadStart": 7.640106,
+      "travelLimit": 0.551274,
+      "roadAttack": 0.113504,
+      "roadDrain": 0.30237,
+      "axleCut": 0.867061,
+      "windUp": 0.0755,
+      "slipSpeed": 0.159404,
+      "roadBeta": 0.040855,
+      "alignLimit": 0.500157,
+      "cornerDrive": 0.647118,
+      "driveFade": 0.149074,
+      "steerLoad": 0.562711,
+      "axleRate": 1.18,
+      "reach": 0.481792,
+      "casterLoad": 0.451521,
+      "releaseTime": 0.843211,
+      "carryGrip": 0.075699,
+      "carryStart": 0.361913,
+      "carryRange": 0.238236,
+      "carryVector": 0.341347,
+      "carrySpeed": 0.126168,
+      "driveReturn": 0.234383,
+      "forwardShare": 0.161976,
+      "holdWeight": 0.624286,
+      "slipDecay": 0.091807,
+      "contactTime": 1.599206,
+      "spinLoss": 0.067201,
+      "unwindRate": 3.409106,
+      "slowRoll": 0.0565,
+      "turnRelief": 0.023792,
+      "powerCaster": 0.819537,
+      "supportGain": 1.25
+    },
+    "checkLoss": 3.475017570388372,
+    "arc": {
+      "angle": 26.249807598399762,
+      "rear": 0.6499198845008889,
+      "spin": 0.33883019347274995,
+      "force": 0.8601876561745533,
+      "retained": 0.9756478648543856
+    },
+    "correction": {
+      "entry": 24.573473311164072,
+      "min": 12.985511755122394,
+      "finish": 25.64246396976065
+    },
+    "original": {
+      "total": 84,
+      "clean": 84,
+      "impacts": 0,
+      "hard": 0,
+      "inside": 0,
+      "outside": 0,
+      "over10": 84,
+      "angle": 25.863734762841528,
+      "retained": 0.9490460709796649,
+      "turn": 0.7645487459869057,
+      "offset95": 3.6237043892156398
+    },
+    "extended": {
+      "total": 84,
+      "clean": 73,
+      "impacts": 8,
+      "hard": 8,
+      "inside": 3,
+      "outside": 8,
+      "over10": 73,
+      "angle": 25.29744824547844,
+      "retained": 0.9566060778456946,
+      "turn": 0.7757670849084779,
+      "offset95": 4.096536520623333
+    },
+    "shaky": {
+      "total": 112,
+      "clean": 98,
+      "impacts": 14,
+      "hard": 9,
+      "inside": 9,
+      "outside": 5,
+      "over10": 98,
+      "angle": 25.83808185489164,
+      "retained": 0.9550435813182374,
+      "turn": 0.7603365937833051,
+      "offset95": 3.867265919922971
+    },
+    "grip": {
+      "total": 224,
+      "p95Slip": 6.329838204152318,
+      "p95Settle": 0.4083333333333333,
+      "over10": 0,
+      "over25": 0,
+      "maxSlip": 7.228367476394464,
+      "turn": 0.7694542666673817
+    },
+    "mixed": {
+      "total": 392,
+      "cleared": 388,
+      "spin": 0,
+      "hard": 1,
+      "impacts": 1,
+      "any": 1,
+      "offset95": 3.1768861559190835,
+      "drift": 2.2696641156462576,
+      "angle": 28.604955215766736
+    }
+  }
+}
