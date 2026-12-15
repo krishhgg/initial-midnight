@@ -7,7 +7,7 @@ import type { Race } from './race'
 // One position every 1/20 s. Headings wrap at π, height is in 2 cm steps,
 // and progress is independent of the actual line through each corner.
 const size=22
-const prefix='kasane.ghost.1.'
+const prefix='kasane.handling.ghost.1.'
 const yawScale=32767/Math.PI
 const base64=(data:Uint8Array)=>{
   let s=''

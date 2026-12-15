@@ -68,7 +68,7 @@ async function boot(){
   const lens=ui.lens
   let wasPhoto=false
   const clear=()=>{effects.clear();g.lastEye.setScalar(Infinity)}
-  ui.onClear=clear
+  ui.onClear=()=>{clear();accumulator=0}
   ui.onPhoto=()=>{
     if(session.screen!=='photo'||lens.busy)return
     lens.busy=true
@@ -214,7 +214,7 @@ async function boot(){
     const onboard=!hero&&!garage&&!photo&&!podium&&viewOverride!=='display'&&!(session.playing&&controls.rear)
     const quality=photo?2:session.settings.graphics
     const scale=fixed||photo?1:quality===0?.735:quality===2?1.08:budget
-    const worldTime=replay?.sceneTime??seconds
+    const worldTime=replay?.sceneTime??session.lessonTime??seconds
     const race=replay??session.race
     const clubPaint=race?.spec.club?members[race.spec.opponent].paint:undefined
     g.render({player:vehicle,paint:session.demo?vehicle.spec.paint:replay?.other?clubPaint??vehicle.spec.paint:paintOverride||ui.color,rivalPaint:replay?.other?ui.color:clubPaint,

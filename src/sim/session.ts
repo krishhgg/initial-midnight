@@ -1,3 +1,4 @@
+import {pilot} from './handling'
 import {washPanels} from './deposits'
 import { Traffic } from './traffic'
 import {Attempt,demonstration,lessons,loadSchool,rollingStart,type Demo,type SchoolMark} from './school'
@@ -117,7 +118,7 @@ export interface Settings {
   car:number,colors:number[],audio:number,graphics:number,steering:number,difficulty:number,camera:number,
   forecast:number,dayStart:number,traffic:number,records:number[],victories:boolean[],bestDrift:number,muted:boolean,manual:boolean,launch:boolean,ghost:boolean,telemetry:boolean,
 }
-const storage='kasane.1'
+const storage='kasane.handling.1'
 export function prefs():Settings{
   const p:Settings={school:loadSchool([]),teacher:true,windows:0,input:calibration(),marks:readMarks(null),setups:cars.map(factory),odometer:cars.map(()=>0),tank:cars.map(()=>1),car:0,colors:cars.map(()=>0),audio:6,graphics:1,steering:2,difficulty:0,camera:0,forecast:0,dayStart:startMinute,traffic:1,records:[],victories:[],bestDrift:0,muted:false,manual:false,launch:true,ghost:true,telemetry:false}
   try{
@@ -166,6 +167,10 @@ export class Session {
   ghost?:Ghost
   lesson?:Attempt
   demo?:Demo
+  private seed?:{id:number,weather:Forecast,headlights:number,oilC:number,waterC:number,fuel:number,odometer:number,worldTime:number}
+  get model(){return this.player.handling?.name??'A'}
+  get modelName(){return this.player.handling?'Experimental':'Original'}
+  get lessonTime(){return this.lesson&&this.race&&this.seed?this.seed.worldTime+this.race.elapsed+.55:undefined}
   worldTime=0
   time=0
   newBest=false
@@ -321,15 +326,33 @@ export class Session {
     this.resetCamera=true
     this.screen='replay'
   }
+  switchModel(){
+    const v=this.player
+    v.handling=v.handling?undefined:pilot
+    if(this.lesson)this.startLesson(this.lesson.lesson.id,true)
+    else this.toast(this.model+'   /   '+this.modelName+' handling')
+  }
   startLesson(id:number,quick=false){
-    const lesson=lessons[id]
+    const lesson=lessons[id],v=this.player
+    const repeat=quick&&this.lesson?.lesson===lesson&&this.seed?.id===id
+    if(!repeat){
+      this.seed={id,weather:Object.assign(new Forecast(),this.forecast),headlights:this.headlights,
+        fuel:v.fuel,odometer:v.odometer,oilC:v.oilC,waterC:v.waterC,worldTime:this.worldTime}
+    }
+    const seed=this.seed!
+    Object.assign(this.forecast,seed.weather)
+    this.headlights=seed.headlights
+    this.worldTime=seed.worldTime
+    v.oilC=seed.oilC;v.waterC=seed.waterC;v.fuel=seed.fuel;v.odometer=seed.odometer
+    v.deposits.fill(0);v.windowRate=0;v.windowTravel=windowStops[this.settings.windows].drop
+    this.tune()
     const example=this.demo?.demo.race.spec.lesson===id?this.demo.demo:
-      quick&&this.lesson?.lesson===lesson&&!this.forecast.dynamic&&this.forecast.mix===1?
-        this.lesson.guide.line.take:demonstration(lesson,this.forecast,this.worldTime,this.headlights).demo
+      repeat?
+        this.lesson!.guide.line.take:demonstration(lesson,this.forecast,this.worldTime,this.headlights).demo
     this.book.clear()
     this.demo=this.replay=this.ghost=this.navigation=undefined
     this.practice.reset()
-    this.race=rollingStart(lesson,this.player,this.forecast.current.wet,quick?.761:1.928)
+    this.race=rollingStart(lesson,this.player,this.forecast.current.wet,.55)
     this.lesson=new Attempt(lesson,example)
     this.recording=new Recording(this.race)
     this.resetCamera=true;this.screen='drive';this.newBest=false;this.toastTime=0

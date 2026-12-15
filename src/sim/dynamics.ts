@@ -1,3 +1,4 @@
+import {steering,tireAngle,TireState,type Handling} from './handling'
 import { angle, clamp, damp, hypot, mix, smooth } from './math'
 import {bruise,collision,impactWindow,scarFloats,yawInertia,type Hit} from './impact'
 import {roadLayers,fling} from './deposits'
@@ -56,6 +57,8 @@ export class Vehicle {
   carcass=[39,39,39,39]
   setup:Setup
   tireFx=[0,0,0,0];tireFy=[0,0,0,0]
+  handling?:Handling
+  response=new TireState()
   assist=1
   launch=false
   traction=0
@@ -76,8 +79,8 @@ export class Vehicle {
   private extension=0
   constructor(public spec:Car){this.setup=factory(spec)}
   place(p:Sample,initialSpeed=0){
-    const {assist,manual,oilC,waterC,fuel,odometer,setup,launch,windowTravel,windowRate,deposits}=this
-    Object.assign(this,new Vehicle(this.spec),{assist,manual,oilC,waterC,fuel,odometer,setup,launch,windowTravel,windowRate,deposits})
+    const {handling,assist,manual,oilC,waterC,fuel,odometer,setup,launch,windowTravel,windowRate,deposits}=this
+    Object.assign(this,new Vehicle(this.spec),{handling,assist,manual,oilC,waterC,fuel,odometer,setup,launch,windowTravel,windowRate,deposits})
     this.x=p.x;this.z=p.z;this.y=p.y;this.a=p.a;this.pitch.x=Math.atan(p.slope);this.roll.x=Math.atan(p.bank)
     this.vx=Math.sin(p.a)*initialSpeed;this.vz=-Math.cos(p.a)*initialSpeed
     this.u=initialSpeed;this.speed=initialSpeed
@@ -103,6 +106,7 @@ export class Vehicle {
     return true
   }
   step(input:Input,wet:number,dt=stepTime,flat=false){
+    const t=this.handling
     const c=this.spec,sin=Math.sin(this.a),cos=Math.cos(this.a)
     const u=sin*this.vx-cos*this.vz, v=cos*this.vx+sin*this.vz
     this.u=u;this.v=v;this.speed=hypot(u,v)
@@ -200,14 +204,19 @@ export class Vehicle {
     // straight-line steering limit would make a large slide unrecoverable.
     const manual=input.steer*mix(maxTurn,rack,slide)
     const target=clamp(mix(manual,assisted,this.assist)+align*(.39+.61*slide),-rack,rack)
-    this.steer=damp(this.steer,target,Math.abs(target)>Math.abs(this.steer)?8.9:13,dt)
+    this.steer=t?steering(this,t,input.steer,maxTurn,rack,dt):damp(this.steer,target,Math.abs(target)>Math.abs(this.steer)?8.9:13,dt)
     const ride=tune.ride*.001
     const cg=c.height*.38+ride*.878
     const springs=tune.rate*.01
     const damping=tune.damping*.01
     const frequency=Math.sqrt(springs)
-    const front=clamp(c.front-this.ax*cg/(g*c.wheelbase),.22,.78)
-    const right=clamp(.5-this.ay*cg/(g*c.track),.14,.86)
+    if(t){
+      const rate=frequency/t.loadTime
+      this.response.longitudinal=damp(this.response.longitudinal,this.ax,rate,dt)
+      this.response.lateral=damp(this.response.lateral,this.ay,rate*(.79+.24*damping),dt)
+    }
+    const front=clamp(c.front-(t?this.response.longitudinal:this.ax)*cg/(g*c.wheelbase),.22,.78)
+    const right=clamp(.5-(t?this.response.lateral:this.ay)*cg/(g*c.track),.14,.86)
     const rollShare=(right-.5)*(tune.roll-50)*.012
     const down=c.mass*g+this.speed*this.speed*.32
     const tangent=Math.tan(this.steer)
@@ -215,6 +224,12 @@ export class Vehicle {
     // geometric speed difference in a turn alone should not wind them up.
     const diff=(i:number,share:number)=>{
       const delta=(omega[i]-omega[i+1])*c.radius-c.track*this.yaw
+      if(t&&i===2){
+        const power=Math.abs(drive)*share
+        const coast=(1-this.throttle)*c.mass*4.15
+        const preload=(62+t.powerLock*power+t.coastLock*coast)*tune.differential/44
+        return preload*Math.tanh(delta*t.clampRate/Math.max(1,preload))
+      }
       const preload=share>0?60+Math.abs(drive)*share*(i===0?.097:.219):0
       const torqueBias=i===0?1:tune.differential/44
       return clamp(delta*(i===0?58:124),-preload,preload)*torqueBias
@@ -292,14 +307,14 @@ export class Vehicle {
       const pad=this.brakePressure[i]=clamp(this.brakePressure[i]+dt*(abs?-13:4.8),.12,1)
       const hydraulic=f?1.135*tune.brakes/56:.91*(100-tune.brakes)/44
       const fade=1-.183*smooth(593,924,this.discCelsius[i])
-      const brakeForce=normal*this.braking*hydraulic*pad*fade+hand*c.mass*4.67
+      const brakeForce=normal*this.braking*hydraulic*pad*fade*(t?.brake??1)+hand*c.mass*4.67
       const inertia=8.9+c.mass*.0024+share*reflected*.49*(1-hand)
       const mobility=dt/inertia
       const free=wheel+mobility*(effort-(rolling+overrun)*Math.tanh(long*1.45))
       const braked=free-clamp(free,-brakeForce*mobility,brakeForce*mobility)
       const elastic=(braked-long)/(mobility+peak*rollingSpeed/limit)
       const excess=smooth(peak*.95,peak+.24,Math.abs(slipRate))
-      const wheelLimit=limit*(1-.16*excess)
+      const wheelLimit=limit*(1-(t?.traction??.16)*excess)
       // In a power slide the friction vector turns towards the lateral
       // slip velocity. This also sheds speed by scrubbing across the road.
       const slipMagnitude=Math.max(peak,Math.abs(slipRate))
@@ -321,7 +336,9 @@ export class Vehicle {
       this.wheelSpeed[i]=peripheral/c.radius
       this.longitudinalSlip[i]=(peripheral-long)/rollingSpeed
       const traction=Math.sqrt(Math.max(0,1-(fx/wheelLimit)**2))
-      let fy=-wheelLimit*tireCurve(slip,c.stiffness*(f?1:1.09)*elasticity)*traction
+      const angleAtPatch=t?tireAngle(this,t,i,slip,long,dt):slip
+      let fy=-wheelLimit*tireCurve(angleAtPatch,c.stiffness*(f?1:1.09)*elasticity)*traction
+      if(t&&!f)fy*=1-t.rearFalloff*smooth(.078,.355,Math.abs(angleAtPatch))*(.35+.65*this.throttle)
       const locked=hand*(1-smooth(0,.41,Math.abs(peripheral)/rollingSpeed))
       if(locked>0){
         const inverse=1/Math.max(1,hypot(long,lat))
@@ -350,9 +367,9 @@ export class Vehicle {
     const ay=ly/c.mass-g*cross
     this.ax=damp(this.ax,ax,11,dt);this.ay=damp(this.ay,ay,10,dt)
     this.vx+=(ax*sin+ay*cos)*dt;this.vz+=(-ax*cos+ay*sin)*dt
-    const inertia=yawInertia(this)
+    const inertia=yawInertia(this)*(t?.inertia??1)
     this.yaw+=moment/inertia*dt
-    this.yaw*=Math.exp(-dt*(.28+this.assist*smooth(.19,.73,Math.abs(this.slip))*3.5*(1-.351*hold)))
+    this.yaw*=Math.exp(-dt*(.28+this.assist*smooth(.19,.73,Math.abs(this.slip))*(t?.yawDrag??3.5)*(1-.351*hold)))
     // Blend to no-slip steering at walking pace to avoid static tyre oscillation.
     const crawl=1-smooth(1.4,4.8,Math.abs(u))
     if(crawl>0){

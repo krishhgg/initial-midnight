@@ -350,8 +350,23 @@ export class Menus{
     }
     g.save();this.render()
   }
+  private compareStart(){
+    this.game.startLesson(this.lessonIndex)
+    this.onClear();this.open('drive');this.actionSeconds=15
+  }
   act(action:Action){
     const g=this.game,p=g.settings
+    const compare=action==='view'||(this.pad&&action==='garage'&&
+      (g.screen==='home'||!!g.lesson||this.input.rear))
+    if(compare&&g.screen==='home'){this.compareStart();return}
+    if(compare&&(g.playing||g.lesson&&(g.screen==='pause'||g.screen==='results'))){
+      g.switchModel()
+      if(g.lesson){this.onClear();this.open('drive')}
+      return
+    }
+    if(action==='reset'&&g.screen==='results'&&g.lesson){
+      g.reset();this.onClear();this.open('drive');return
+    }
     if(g.screen==='controls'&&(action==='change'||this.input.calibrating)){
       if(action==='change'||action==='start'||action==='back'||action==='pause'||action==='controls'){
         this.input.calibrating=!this.input.calibrating;this.index=0;this.input.axis=0
@@ -605,10 +620,11 @@ export class Menus{
     }else if(screen==='home'){
       html=`${common}<div class="shelf">${logo}${this.list([
         {title:'Free roam',icon:'road',run:()=>this.open('drive')},
+        {title:'Handling test',icon:'reset',run:()=>this.compareStart()},
         ...driveList,options
       ])}</div>
       <div class="car-tag"><span>${car.year}  &nbsp; ${car.make} &nbsp; / &nbsp; ${car.chassis}</span><strong>${car.model}</strong></div>
-      <div class="strip">${hot(this.pad?'A':'Enter','Select','start')}${hot(this.pad?'D-pad':'↑ ↓','Navigate','next')}${hot('H','Controls','controls')}${hot('N',p.muted?'Sound off':'Sound on','mute')}</div>`
+      <div class="strip">${hot(this.pad?'A':'Enter','Select','start')}${hot(this.pad?'D-pad':'↑ ↓','Navigate','next')}${hot(this.pad?'Y':'V','A/B test','view')}${hot('H','Controls','controls')}${hot('N',p.muted?'Sound off':'Sound on','mute')}</div>`
     }else if(screen==='pause'){
       const raceOptions:Item[]=[{title:g.lesson?'Retry hairpin':'Restart event',icon:'reset',run:restart},{title:g.lesson?'Leave lesson':'Leave event',icon:'road',run:roam}]
       html=`<div class="shelf">${topLabel(this.input.disconnected?'Gamepad disconnected':r?.spec.title??'Free roam','Paused')}${this.list([
@@ -705,7 +721,8 @@ export class Menus{
     }else if(screen==='results'&&r&&g.lesson){
       const id=this.lessonIndex=g.lesson.lesson.id
       const score=g.lesson.blocked?0:r.drift.total,won=r.outcome==='won'
-      const retry:Item={title:'Retry hairpin',icon:'reset',run:restart}
+      const retry:Item={title:'Retry '+g.model+' / '+g.modelName,icon:'reset',run:restart}
+      const swap:Item={title:'Try '+(g.player.handling?'A / Original':'B / Experimental'),icon:'reset',run:()=>this.act('view')}
       const next:Item={title:id===6?'Full descent':'Next hairpin',icon:'arrow',run:()=>{
         if(id===6)g.begin(events.findIndex(e=>e.bends))
         else g.startLesson(id+1)
@@ -713,7 +730,7 @@ export class Menus{
       }}
       html=`<div class="shelf">${topLabel(r.spec.title,won?'Cleared':'Try again')}<div class="result-value">${score.toLocaleString()} pts</div>
         <p>${g.newBest?'Personal best &nbsp; / &nbsp; ':''}Bank 100 pts in the hairpin</p>
-        ${this.list([...(won?[next,retry]:[retry,next]),{title:'Your replay',icon:'play',run:()=>{
+        ${this.list([retry,swap,next,{title:'Your replay',icon:'play',run:()=>{
           if(!g.recording?.frames.length)return
           g.replay=new Replay(g.recording);this.open('replay')
         }},{title:'Drift school',icon:'school',run:()=>{

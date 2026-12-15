@@ -400,6 +400,25 @@ export class HUD {
     }
     c.textAlign='center';c.fillStyle=white
     const mid=w*.5
+    if(game.lesson||player.handling){
+      c.save()
+      const accent=player.handling?aqua:amber
+      const left=cockpit?29:44,top=cockpit?92:157
+      const toggle=pad?(game.lesson?'Y':'LB + Y'):'V'
+      c.fillStyle='rgba(5,17,26,.79)'
+      c.fillRect(left,top,254,game.lesson?59:34)
+      c.fillStyle=accent;c.fillRect(left,top,4,game.lesson?59:34)
+      c.textAlign='left';c.font='italic 900 18px '+digits
+      c.fillText(game.model+'   /   '+game.modelName.toUpperCase(),left+16,top+19,158)
+      c.textAlign='right';c.fillStyle=white;c.font='bold 12px '+sans
+      c.fillText(toggle+'   SWAP',left+241,top+19,69)
+      if(game.lesson){
+        c.fillText((pad?'LS':'R')+'   RETRY',left+241,top+43)
+        c.textAlign='left';c.fillStyle=white
+        c.fillText(Math.round(player.slip*57.296)+'° SLIP     '+Math.round(player.yaw*57.296)+'°/s YAW',left+16,top+43,157)
+      }
+      c.restore()
+    }
     if(game.settings.telemetry)diagnostic(c,player,w-276,Math.max(194,h*.477-106))
     if(!r)this.records(game,w,cockpit)
     if(ghost&&r&&r.elapsed>1.5){
