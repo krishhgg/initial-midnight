@@ -409,7 +409,16 @@ export class HUD {
     }
     c.textAlign='center';c.fillStyle=white
     const mid=w*.5
-    if(!game.lesson&&player.handling){
+    if(game.marker){
+      const a=game.marker,model=game.model
+      c.save();c.translate(mid,h-24)
+      c.fillStyle='rgba(5,17,26,.85)';c.fillRect(-239,-14,478,28)
+      c.textAlign='center';c.font='bold 12px '+sans
+      c.fillStyle=player.handling?aqua:amber
+      const keys=pad?'LS  RETRY      LB + Y  SWAP      LB + VIEW  CLEAR':'R  RETRY      V  SWAP      K  CLEAR'
+      c.fillText(model+'   /   CORNER   '+a.speed+' KM/H      '+keys,0,1,453)
+      c.restore()
+    }else if(!game.lesson&&player.handling){
       c.save();c.translate(mid,h-24)
       c.fillStyle='rgba(5,17,26,.78)';c.fillRect(-126,-13,252,26)
       c.fillStyle=aqua;c.textAlign='center';c.font='italic 900 13px '+digits

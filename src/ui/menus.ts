@@ -377,6 +377,9 @@ export class Menus{
     }
     if(compare&&g.screen==='home'){this.compareStart();return}
     const reference=action==='reference'||(this.pad&&action==='map')
+    if(g.playing&&!g.race&&(action==='reference'||reference&&this.input.rear)){
+      g.toggleMarker(this.input.axis);return
+    }
     if(reference&&g.lesson&&g.comparison){
       if(g.playing){g.cycleReference();return}
       if(g.screen==='replay'&&g.replay&&g.recording){
@@ -387,6 +390,7 @@ export class Menus{
     if(compare&&(g.playing||g.lesson&&(g.screen==='pause'||g.screen==='results'))){
       g.switchModel()
       if(g.lesson){this.onClear();this.open('drive')}
+      else if(g.marker)this.onClear()
       return
     }
     if(action==='reset'&&g.screen==='results'&&g.lesson){
@@ -492,7 +496,11 @@ export class Menus{
         g.toast(['Automatic headlights','Low beams','High beams','Headlights off'][g.headlights])
       }
       if(action==='change'){p.camera=wrap(p.camera+1,cameraLabels.length);g.toast(cameraLabels[p.camera]);g.resetCamera=true;g.save()}
-      if(action==='reset'){g.reset();this.onClear();if(!g.lesson)g.toast('Back on the road')}
+      if(action==='reset'){
+        g.reset();this.onClear()
+        if(g.lesson)this.open('drive')
+        else if(!g.marker)g.toast('Back on the road')
+      }
       if(action==='photo')this.open('photo')
       if(action==='controls')this.open('controls')
       if(action==='settings')this.open('settings')
@@ -731,7 +739,7 @@ export class Menus{
     }else if(screen==='controls'){
       html=`${this.exit}<div class="shelf">${topLabel('Keyboard and gamepad','Controls')}
       <div class="key-sheet">${keysets.map(row=>'<div>'+row[0]+'<span>'+row[1]+'</span><span>'+row[2]+'</span></div>').join('')}</div>
-      <p>V or LB + Y swaps handling in free roam. In a hairpin, use V or Y to swap and K or View to change the ghost.</p></div>
+      <p>Free roam · K / LB + View saves or clears a corner. V / LB + Y swaps models. In a hairpin, V / Y swaps and K / View changes the ghost.</p></div>
       <div class="strip">${hot(this.pad?'RB':'C','Input settings','change')}${hot(this.pad?'B':'Esc','Back','back')}</div>`
     }else if(screen==='garage'&&this.bench){
       html=this.exit+this.bench.html(this.pad)

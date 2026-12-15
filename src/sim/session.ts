@@ -1,4 +1,5 @@
 import candidate from './candidate'
+import {markCorner} from './marker'
 import {Comparison,guides,rollingDelay} from './comparison'
 import {TireState} from './handling'
 import {washPanels} from './deposits'
@@ -171,6 +172,7 @@ export class Session {
   lesson?:Attempt
   demo?:Demo
   comparison?:Comparison
+  marker?:ReturnType<typeof markCorner>
   guideMode=1
   get reference(){
     if(!this.lesson)return this.settings.ghost?this.ghost:undefined
@@ -205,6 +207,7 @@ export class Session {
     this.tune()
   }
   tune(){
+    this.marker=undefined
     this.player.setup=this.settings.setups[this.settings.car]
     this.player.assist=[0,.57,1,driftAssist][this.settings.steering]
     this.player.manual=this.settings.manual
@@ -239,6 +242,7 @@ export class Session {
   }
   toast(message:string,seconds=2){this.alert=message;this.toastTime=seconds}
   warp(id:number,dest:Waypoint=spawnSites[id]){
+    this.marker=undefined
     this.comparison=this.lesson=this.demo=undefined
     this.book.clear()
     this.ghost=this.recording=this.replay=undefined
@@ -255,6 +259,7 @@ export class Session {
     this.resetCamera=true
   }
   navigate(target:Waypoint){
+    this.marker=undefined
     const nav=new Navigation(target,this.player)
     if(nav.remaining<14){
       this.navigation=undefined
@@ -265,6 +270,7 @@ export class Session {
     this.toast('Route to '+target.name)
   }
   changeCar(id:number){
+    this.marker=undefined
     this.updateInstruments()
     const changed=id!==this.settings.car
     this.settings.car=id
@@ -273,7 +279,18 @@ export class Session {
     this.reset()
     this.tune();this.save()
   }
+  toggleMarker(axis=0){
+    if(!this.playing||this.race)return
+    this.marker=this.marker?undefined:markCorner(this,axis)
+    this.toast(this.marker?'Corner saved at '+this.marker.speed+' km/h':'Corner cleared')
+  }
   reset(){
+    if(this.marker){
+      this.marker.restore()
+      this.updateInstruments()
+      this.toast(this.model+'   /   Same corner',.89)
+      return
+    }
     if(this.lesson){
       this.startLesson(this.lesson.lesson.id,true)
       return
@@ -314,6 +331,7 @@ export class Session {
     return eventAtLevel(id,l,f.index===4?.45:f.current.wet)
   }
   begin(id:number){
+    this.marker=undefined
     this.comparison=this.lesson=this.demo=undefined
     this.book.clear()
     this.replay=undefined
@@ -347,7 +365,7 @@ export class Session {
   switchModel(){
     const v=this.player
     v.handling=v.handling?undefined:candidate
-    if(this.lesson)this.startLesson(this.lesson.lesson.id,true)
+    if(this.lesson||this.marker)this.reset()
     else{
       v.response=Object.assign(new TireState(),{ax:v.ax,ay:v.ay,roll:v.ay,brakeDive:v.ax,
         longitudinal:v.ax,lateral:v.ay})
@@ -394,6 +412,7 @@ export class Session {
     this.condition(f.index,true)
   }
   condition(i:number,instant=false){
+    this.marker=undefined
     if(!this.playing)this.toastTime=0
     this.forecast.start=this.settings.dayStart
     this.forecast.select(i,instant)
@@ -438,7 +457,10 @@ export class Session {
     }else{
       this.player.step(input,wet)
       resolveWalls(this.player)
-      if(this.traffic.level!==this.settings.traffic)this.traffic.reset(this.player,this.settings.traffic)
+      if(this.traffic.level!==this.settings.traffic){
+        this.marker=undefined
+        this.traffic.reset(this.player,this.settings.traffic)
+      }
       this.traffic.tick(this.player,wet)
       if(this.navigation?.step(this.player,stepTime)){
         this.toast('Arrived at '+this.navigation.target.name,3)

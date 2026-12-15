@@ -68,7 +68,10 @@ async function boot(){
   const lens=ui.lens
   let wasPhoto=false
   const clear=()=>{effects.clear();g.lastEye.setScalar(Infinity)}
-  ui.onClear=()=>{clear();accumulator=0}
+  ui.onClear=()=>{
+    clear();accumulator=0
+    if(session.marker){seconds=session.worldTime;controls.axis=session.marker.axis}
+  }
   ui.onPhoto=()=>{
     if(session.screen!=='photo'||lens.busy)return
     lens.busy=true

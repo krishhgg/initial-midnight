@@ -135,3 +135,62 @@ test('the isolated experiment never reads or overwrites the original garage',()=
     else Reflect.deleteProperty(globalThis,'localStorage')
   }
 })
+
+test('a free-roam marker restores warm tires, springs, traffic, cones and changing weather repeatedly',()=>{
+  const g=new Session()
+  g.changeCar(5);g.screen='drive';g.condition(4,true)
+  g.forecast.step(26.3)
+  for(let k=0;k<445;k++)g.tick({...idle,throttle:.94,steer:k>399?.284:0})
+  const v=g.player
+  g.practice.cones[3].active=true
+  g.practice.cones[3].tip.v.set(-1,3,1.6)
+  g.worldTime=21.6
+  const traffic=()=>JSON.stringify([g.traffic.time,...g.traffic.cars.map(m=>[m.s,m.vehicle.x,m.vehicle.gear,m.vehicle.vx,m.command,m.delay,m.remote])])
+  const stateNow=()=>[state(v),traffic(),JSON.stringify([g.forecast,g.headlights,g.worldTime,g.practice,g.drift])]
+  const play=()=>{
+    for(let i=0;i<187;i++)g.tick({...idle,throttle:+(i>42),steer:i<80?.78:-.28,handbrake:+(i<33)})
+    g.worldTime+=1
+    return stateNow()
+  }
+  const start=stateNow()
+  g.toggleMarker(.275)
+  assert.equal(g.marker?.axis,.275)
+  const a=play()
+  assert.notDeepEqual(a,start)
+  g.switchModel()
+  assert.equal(g.player,v)
+  assert.deepEqual(stateNow(),start)
+  const b=play()
+  assert.notEqual(a[0],b[0])
+  g.reset()
+  assert.deepEqual(stateNow(),start)
+  assert.deepEqual(play(),b)
+  g.switchModel()
+  assert.deepEqual(stateNow(),start)
+  assert.deepEqual(play(),a)
+  g.toggleMarker()
+  assert.equal(g.marker,undefined)
+  g.toggleMarker();g.changeCar(2);assert.equal(g.marker,undefined)
+  g.toggleMarker();g.condition(2);assert.equal(g.marker,undefined)
+  g.toggleMarker();g.begin(0);assert.equal(g.marker,undefined)
+  g.toggleMarker();assert.equal(g.marker,undefined)
+})
+
+test('a marked hot B car is independent of the moving originals and returns to the same B run',()=>{
+  const g=new Session()
+  g.screen='drive';g.changeCar(1);g.switchModel()
+  const v=g.player
+  for(let i=0;i<481;i++)g.tick({...idle,throttle:1,steer:i<425?0:.7})
+  assert.ok(v.response.angle.some(x=>Math.abs(x)>.001))
+  g.toggleMarker(.7)
+  const start=state(v)
+  const run=()=>{
+    for(let i=0;i<104;i++)g.tick({...idle,throttle:.66,steer:i<50?-.6:0})
+    return state(v)
+  }
+  const b=run()
+  g.switchModel();assert.equal(state(v),start)
+  const a=run()
+  assert.notEqual(a,b)
+  g.switchModel();assert.equal(state(v),start);assert.equal(run(),b)
+})
