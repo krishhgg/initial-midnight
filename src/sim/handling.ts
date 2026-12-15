@@ -81,7 +81,12 @@ export type LongSlide=typeof longSlide
 export function continuous(t:Handling|undefined):t is LongSlide{
   return t?.holdWeight!==undefined
 }
-export type Handling=typeof pilot & Partial<LongSlide>
+export const correction={...longSlide,powerCaster:.69}
+export type Correction=typeof correction
+export type Handling=typeof pilot & Partial<Correction>
+function correcting(t:Handling):t is Correction{
+  return t.powerCaster!==undefined
+}
 export type Evolved=typeof evolution
 export function evolved(t:Handling|undefined):t is Evolved{
   return t?.highLock!==undefined
@@ -170,8 +175,8 @@ export function driveSlip(v:Vehicle,t:ContactProfile,dt:number){
 export function splitTorque(v:Vehicle,t:Evolved,nominal:number,dt:number){
   const s=v.response
   if(s.split<0)s.split=nominal
-  // Separate the axles while the handbrake is applied. The rear-biased
-  // coupling re-engages more slowly than the permanent all-wheel setup.
+  // Separate the axles while the handbrake is applied. The nominal
+  // front share sets how much torque returns and how quickly it builds.
   const release=1-smooth(.07,.66,v.hand)
   const rearBias=1-smooth(.29,.47,v.spec.awd)
   const bend=smooth(.045,.33,Math.abs(v.slip))*smooth(4,10,v.u)
@@ -353,6 +358,17 @@ function selfAlign(v:Vehicle,t:Profile,request:number,maxTurn:number,rack:number
       const loaded=smooth(.032,.23,slide)
       v.response.flex=damp(v.response.flex,loaded,v.speed/Math.max(.1,t.build*5),dt)
       sliding+=Math.tanh(beta*9)*.067*(1-v.response.flex)*(1-v.hand)
+    }
+    if(correcting(t)){
+      // At high power an opposite input and the front tires' aligning
+      // torque both catch the slide. Retain some caster on the loaded
+      // axle so a short tap can trim the angle without ending the turn.
+      const catching=smooth(.021,.198,beta*request)*smooth(.39,.94,gas)
+      const s=v.response
+      const rearSlip=Math.max(s.rearSlide,s.flex*smooth(.12,.35,slide))
+      const loaded=rearSlip*(1-v.hand)*(1-v.clutch)*(1-smooth(.72,.982,s.center))
+      const align=caster-Math.tanh(beta*9)*axle
+      sliding=mix(sliding,align,t.powerCaster*catching*loaded)
     }
     gain+=gain*(1-gain)*t.releaseGain*drift
   }

@@ -50,3 +50,27 @@ The [Horizon 5 R32 wheel run](https://www.youtube.com/watch?v=yq7iKKApm-0&t=90s)
 I checked two GTA VI controller demonstrations after the report that the cars felt like they were sliding on ice. The [90°](https://www.youtube.com/watch?v=PE0BfBzIhHw&t=111s) and [180°](https://www.youtube.com/watch?v=PE0BfBzIhHw&t=251s) exercises use a pillar in an open lot. The side views show the rear stepping around the front. In [the throttle exercise](https://www.youtube.com/watch?v=PE0BfBzIhHw&t=461s) the car works around the same reference point with visibly different right-trigger positions, steering corrections and tire smoke. The [figure eight](https://www.youtube.com/watch?v=kYKzZ3UlHqY&t=493s) and [braking examples](https://www.youtube.com/watch?v=kYKzZ3UlHqY&t=739s) include both broad and tight exits. The car is modified in the introductory guide. I did not assume identical tires, power or assists across the two videos.
 
 These are observations from public YouTube preview frames sampled at 5 and 10 second intervals respectively. They help choose maneuvers. They cannot measure how many milliseconds it takes a tire to regain grip. In Kasane I compare continuing the turn, unwinding on power, briefly countersteering, easing the trigger and lifting completely from the same slide. I check lateral acceleration along the path as well as yaw. A car can rotate back toward its direction of travel while its path still runs wide. I also measure the time both rear tires take to return inside a wheel-slip band and integrate absolute sideways speed in the car's moving frame. The latter is a measure of how long the car keeps scrubbing sideways. It is different from the distance to a guardrail.
+
+## What I used for tuning
+
+[Forza Support describes Normal steering](https://support.forza.net/hc/en-us/articles/51642814113427-Forza-Horizon-6-on-Wheel-Advanced-Wheel-Tuning) as a combination of input processing and vehicle response. It also describes extra stability during a quick change of lock. For Kasane, I tested how a short opposite input changes the steering rack while the rear wheels still have power. Holding the opposite input lets the front tires come around for a transition. At zero steering assist, the correction has no effect. This preserves direct steering with the same physical suspension and differential.
+
+I used the following **design estimates**. The angles, forces and timings in this table are targets for our simulated cars. The reference footage did not provide these numbers. The [base tests](../tools/handling/fitness.ts), [circle tests](../tools/handling/sustained.ts) and [correction tests](../tools/handling/trim.ts) contain the full ranges and weights.
+
+| Action | Measure | Preferred range |
+| --- | --- | --- |
+| Enter a rear-drive slide | Time to 10° of body sideslip, then peak angle | 0.34 to 0.57 s, then 22° to 35° |
+| Hold full power on keys | Mean angle in the measured part of a dry AE86 circle | 21° to 26.5° |
+| Use the trigger on a rear-drive car | Change in mean angle between 36% and full throttle on the same steering input | 14° to 32° |
+| Make a brief correction while staying on power | Angle removed by 0.225 s of opposite steering | About 11° to 16°, with room to resume the slide |
+| Release the throttle and steering | Last sample outside 3° sideslip or 6°/s yaw rate | Within about 0.9 s |
+| Link two turns | Last sample above +10° to first below −10° with steering assist | 0.26 to 0.54 s |
+| Keep momentum during the link | Speed at the second threshold relative to speed before the change | 85% to 107% |
+| Take a steady grip corner | Time to 90% of late-corner yaw rate at a partial stick position | 0.13 to 0.26 s |
+| Brake into a bend | Time with either rear tire more than 29% below rolling speed under braking | Below about 0.03 s |
+
+### Separating camera motion and tire motion
+
+[The camera check](../tools/handling/visible.ts) projects the S15's rear plate through the actual game camera at 16:9. It samples at 30 Hz on an unobstructed flat course. The car starts at 64.8 km/h. One driver steers a manual, second-gear car without assist and the other uses the normal assisted steering. Both use a wider steering lock. The speed, field of view, driver and suspension can differ from the reference. If the plate never reaches both 110-pixel offsets, the result is empty. This check is independent of the optimization. Changing the chase camera could change the measured crossing time without any improvement at the wheels.
+
+[The circle check](../tools/handling/arc.ts) uses a different measurement. It integrates the direction of world velocity and divides distance travelled by the turn in radians. This gives the actual path radius, even if the car rotates faster than its path bends. The 29 m comparison circle is tangent at the start of the measurement. Its radius is a test choice. Nanase 01 itself has a 33 m radius and a downhill grade.

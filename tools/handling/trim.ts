@@ -99,3 +99,21 @@ export function trimFit(m:Model,check:boolean){
   }
   return {trimPedal:tap*.91,trimSteer:steering*.96,trimReturn:resume*1.42}
 }
+
+// A persistent opposite input with the throttle open should still cross
+// zero. An assisted rack that simply ignores the driver would fail here.
+export function swingFit(m:Model,check:boolean){
+  const group=check?[[6,19.24,.47,1],[1,16.86,.82,0],[0,17.92,.57,1]]:
+    [[0,18,0,1],[0,16.6,1,1],[5,18,.42,0],[4,18,.46,0]]
+  let turn=0
+  for(const [car,speed,wet,key] of group){
+    const t={car,speed,wet,keys:!!key,left:car===4}
+    const short=trim(t,m,{...correct,seconds:.185})
+    const half=trim(t,m,{...correct,seconds:.38})
+    const change=trim(t,m,{...correct,seconds:.8})
+    turn+=loss(short.drop,6.18,12.96,3)+.73*loss(short.a60,10.4,short.entry-2.72,3)
+    turn+=.59*loss(half.min,-2.7,8.3,3.4)+.58*loss(half.drop-short.drop,5.82,16,4)
+    turn+=.67*loss(change.a90,-18,-2.82,5.1)+loss(change.min,-25,-8.2,4.3)
+  }
+  return turn/group.length
+}

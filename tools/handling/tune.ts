@@ -1,6 +1,6 @@
 import {Worker} from 'node:worker_threads'
 import {readFileSync,renameSync,writeFileSync} from 'node:fs'
-import {development,pilot,refinement,evolution,modulation,contact,roadFeel,sustained,longSlide,type LongSlide,type Sustained,type RoadProfile,type ContactProfile,type Modulated,type Evolved,type Refined,type Profile} from '../../src/sim/handling'
+import {development,pilot,refinement,evolution,modulation,contact,roadFeel,sustained,longSlide,correction,type Correction,type LongSlide,type Sustained,type RoadProfile,type ContactProfile,type Modulated,type Evolved,type Refined,type Profile} from '../../src/sim/handling'
 import {random,clamp} from '../../src/sim/math'
 import {evaluate} from './fitness'
 
@@ -46,18 +46,29 @@ const holdRanges={...roadRanges,patch:[.523,.887],slideFriction:[.075,.632],over
   carryGrip:[.005,.29],carryStart:[.163,.512],carryRange:[.1,.526],carryVector:[.025,.47],
   carrySpeed:[.004,.29],driveReturn:[.04,.91],forwardShare:[.046,.78],
 } satisfies Record<Exclude<keyof Sustained,'name'>,[number,number]>
-const ranges={...holdRanges,holdWeight:[0,.97],slipDecay:[0,.121],contactTime:[.75,4.5],
+const longRanges={...holdRanges,holdWeight:[0,.97],slipDecay:[0,.121],contactTime:[.75,4.5],
   spinLoss:[0,.192],unwindRate:[2.2,13.5],slowRoll:[0,.17],turnRelief:[-.02,.059],
 } satisfies Record<Exclude<keyof LongSlide,'name'>,[number,number]>
+const ranges={...longRanges,powerCaster:[.15,.86]} satisfies Record<Exclude<keyof Correction,'name'>,[number,number]>
 const radius=Number(env.RADIUS??.134),minStep=Number(env.MIN_STEP??.005)
-const keys=(extended?Object.keys(level>=12?ranges:hold?holdRanges:road?roadRanges:grippy?contactRanges:durable?rollIn:broad?evolvedRanges:expanded).filter(k=>!['loadTime','cutoff'].includes(k)&&(!grippy||k!=='closing')):Object.keys(original)) as (keyof typeof ranges)[]
+const keys=(extended?Object.keys(level>=15?ranges:level>=12?longRanges:hold?holdRanges:road?roadRanges:grippy?contactRanges:durable?rollIn:broad?evolvedRanges:expanded).filter(k=>!['loadTime','cutoff'].includes(k)&&(!grippy||k!=='closing')):Object.keys(original)) as (keyof typeof ranges)[]
+// Bias this pass toward alignment, weight transfer and torque response
+// while keeping a chance to revisit any other physical parameter.
+if(level===15){
+  const focus=keys.filter(k=>['powerCaster','opposition','center','bite','opening','catch','preview','control',
+    'counter','unwind','transition','powerSteer','loadAngle','initialCatch','clampRate','powerLock','driveFade',
+    'follow','handGain','handReturn','frontReturn','spread','freewheel','coupling','angleBlend','progression',
+    'throttleBand','powerRack','driveOn','lowGas','driveLean','lateralDelay','releaseGain','casterLoad',
+    'brakeTurn','unsprung','balance','holdWeight','turnRelief','slowRoll','axleCut'].includes(k))
+  keys.push(...focus,...focus,'powerCaster','powerCaster','powerCaster')
+}
 const seed=Number(env.SEED??91573),nextValue=random(seed)
 let draws=0
 const rand=()=>{draws++;return nextValue()}
 const generations=Number(env.STEPS??72),poolSize=Number(env.WORKERS??4)
 const width=Number(env.BATCH??12),track=env.TRACK!=='0'
 const path=env.OUT??'artifacts/tune-'+seed+'.json'
-const base=level>=12?longSlide:hold?{...sustained,name:'B11'}:road?roadFeel:grippy?{...contact,name:'B08'}:durable?modulation:broad?evolution:extended?refinement:development
+const base=level>=15?correction:level>=12?longSlide:hold?{...sustained,name:'B11'}:road?roadFeel:grippy?{...contact,name:'B08'}:durable?modulation:broad?evolution:extended?refinement:development
 const start:Profile=env.FROM?{...base,...JSON.parse(readFileSync(env.FROM,'utf8')).best.model,name:base.name}:base
 const workers=Array.from({length:poolSize},()=>new Worker(new URL('scorer.mjs',import.meta.url)))
 const integer=(n:number)=>Math.floor(rand()*n)
@@ -82,7 +93,7 @@ async function batch(models:Profile[]){
 }
 
 const mutate=(base:Profile,scale:number,n:number)=>{
-  const child={...base} as LongSlide
+  const child={...base} as Correction
   for(let i=0;i<n;i++){
     const key=choose(keys),[low,high]=hold?ranges[key]:roadRanges[key as keyof typeof roadRanges]
     const jitter=(rand()+rand()+rand()-1.5)*2

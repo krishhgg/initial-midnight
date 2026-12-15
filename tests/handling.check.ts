@@ -10,6 +10,8 @@ import {holdSummary,mountainCases} from '../tools/handling/validation'
 import {powered} from '../tools/handling/roadGrip'
 import {manualLink} from '../tools/handling/manual'
 import {regrip} from '../tools/handling/regrip'
+import {keyboardRun} from '../tools/handling/recorded'
+import {trim,correct} from '../tools/handling/trim'
 
 const ae86={car:0,speed:18,wet:0},silvia={...ae86,car:5}
 const earlier=editions.find(p=>p.name==='B05')!
@@ -155,4 +157,26 @@ test('linked slides cross both angle thresholds in one swing with assist on and 
     between(manual.transition,.115,.65)
     between(manual.retained,.73,1.09)
   }
+})
+
+test('the recorded AE86 turn still responds to a lift after 204 powered ticks',()=>{
+  const reference=keyboardRun(earlier)
+  const run=keyboardRun(candidate)
+  assert.equal(run.rows,reference.rows)
+  assert.equal(run.contact[1],false)
+  const {beforeLift,afterLift}=run.points
+  assert.ok(beforeLift&&afterLift)
+  between(beforeLift[1].angle,20,29)
+  between(afterLift[1].angle,-1.2,7.9)
+  between(afterLift[1].kmh/beforeLift[1].kmh,.88,1.015)
+  assert.ok(afterLift[1].sideSpeed<reference.points.afterLift[1].sideSpeed*.45)
+  assert.deepEqual(afterLift[0],reference.points.afterLift[0])
+})
+
+test('the caster setting has no influence on steering or yaw with assist off',()=>{
+  const direct={...ae86,assist:0,manual:true,keys:true}
+  const altered={...candidate,powerCaster:.82}
+  assert.deepEqual(trim(direct,{...candidate,powerCaster:0},correct),trim(direct,altered,correct))
+  assert.deepEqual(manualLink({...direct,setup:1},{...candidate,powerCaster:0}),
+    manualLink({...direct,setup:1},altered))
 })
