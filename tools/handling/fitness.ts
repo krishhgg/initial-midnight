@@ -1,6 +1,7 @@
 import {cars} from '../../src/sim/cars'
 import {manualLink} from './manual'
 import {pressure} from './pressure'
+import {longTurn} from './longTurn'
 import {sustainedFit} from './sustained'
 import {roadPanel} from './roadGrip'
 import {releaseFit} from './regrip'
@@ -275,6 +276,7 @@ export function evaluate(m:Model,{level,validate=false,track=true,detail=false}:
     }
   }
   if(level>=11)Object.assign(results,sustainedFit(m,validate,track))
+  if(level>=12)Object.assign(results,longTurn(m,validate,track))
   const score=Object.values(results).reduce((s,x)=>s+x,0)
   return {score:Number.isFinite(score)?score:1e6,results,log}
 }

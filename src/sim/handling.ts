@@ -6,6 +6,7 @@ import fifth from './B05.json'
 import sixth from './B06.json'
 import eighth from './B08.json'
 import ninth from './B09.json'
+import eleventh from './B11.json'
 
 // A missing profile always selects the original force calculation.
 export const pilot={
@@ -72,7 +73,15 @@ export type Sustained=typeof sustained
 export function supported(t:Handling|undefined):t is Sustained{
   return t?.carryGrip!==undefined
 }
-export type Handling=typeof pilot & Partial<Sustained>
+export const longSlide={
+  ...eleventh,name:'B12',holdWeight:.62,slipDecay:.058,contactTime:1.87,spinLoss:.041,
+  unwindRate:5.1,slowRoll:.032,turnRelief:.018,
+}
+export type LongSlide=typeof longSlide
+export function continuous(t:Handling|undefined):t is LongSlide{
+  return t?.holdWeight!==undefined
+}
+export type Handling=typeof pilot & Partial<LongSlide>
 export type Evolved=typeof evolution
 export function evolved(t:Handling|undefined):t is Evolved{
   return t?.highLock!==undefined
@@ -97,6 +106,7 @@ export class TireState {
   coast=0
   center=0
   initiate=0
+  scrub=0
   regulate=0
   reserve=0
   flex=0
@@ -143,8 +153,14 @@ export function driveSlip(v:Vehicle,t:ContactProfile,dt:number){
   const rotation=mix(smooth(.034,.225,Math.abs(v.slip)),loaded,roll)*smooth(4,12,v.u)
   const weighted=Math.min(left,right)*.63+Math.max(left,right)*.37
   const drifting=supported(t)?smooth(t.carryStart,t.carryStart+t.carryRange,Math.abs(v.slip)):0
+  // Both rears can keep spinning well after the handbrake is released.
+  // Ease the allowed slip as the tire has to sustain lateral force. Let
+  // the driver use more axle torque at low speed to counter tire scrub.
+  const steady=continuous(t)?t:undefined
+  const reduction=steady?(steady.slipDecay+steady.spinLoss*drifting)*s.scrub*s.scrub:0
+  const relief=steady?steady.slowRoll*(1-smooth(9,18,v.speed))*s.scrub:0
   const allowance=t.overspeed+smooth(42,53,v.setup.lock)*.144+(supported(t)?t.carrySpeed*drifting:0)
-  const allowed=roadProfile(t)?mix(allowance,t.windUp,roll*t.axleCut):allowance
+  const allowed=roadProfile(t)?mix(Math.max(.085,allowance-reduction+relief),t.windUp,roll*t.axleCut):allowance
   const excess=smooth(allowed*.67,allowed*1.37,weighted)
   const demand=t.slipCut*rotation*excess*(1-v.hand)*(1-v.clutch)
   s.regulate=damp(s.regulate,demand,t.wheelResponse,dt)
@@ -210,7 +226,18 @@ function selfAlign(v:Vehicle,t:Profile,request:number,maxTurn:number,rack:number
     const s=v.response
     const kick=Math.max(v.hand,smooth(.4,2.4,v.clutchImpulse))
     const rotating=Math.max(smooth(.034,.158,slide),smooth(.46,1,Math.abs(v.yaw)))
-    const rate=kick>s.initiate?29:mix(5.8,.11,rotating)/roadTune.releaseTime
+    let retention=0
+    if(continuous(roadTune)){
+      const rear=Math.min(v.longitudinalSlip[2],v.longitudinalSlip[3])
+      const steering=smooth(.015,.16,-beta*request)
+      const loaded=smooth(.036,.183,rear)*smooth(.116,.31,slide)
+      const pushing=steering*loaded*smooth(.48,.92,v.throttle)*(1-v.hand)
+      s.scrub=damp(s.scrub,pushing,pushing>s.scrub?1/roadTune.contactTime:roadTune.unwindRate,dt)
+      // Maintain driver access to the rack while the driver and both
+      // rear tires are still asking for a drift. No target slip angle.
+      retention=roadTune.holdWeight*pushing
+    }
+    const rate=kick>s.initiate?29:mix(5.8,.11*(1-retention),rotating)/roadTune.releaseTime
     s.initiate=damp(s.initiate,kick,rate,dt)
   }
   const locked=roadTune?rolling(v,roadTune):0
@@ -313,6 +340,7 @@ function selfAlign(v:Vehicle,t:Profile,request:number,maxTurn:number,rack:number
       // As the front tires align with their direction of travel there
       // is less force available for additional turn-in under power.
       torque-=roadTune.casterLoad*locked*smooth(.062,.355,slide)*gas
+      if(continuous(roadTune))torque-=roadTune.turnRelief*v.response.scrub*smooth(.193,.49,slide)
     }
     const protection=t.ceiling*smooth(.56*limit,.98*limit,slide)
     const counter=balance*(1-t.releaseGain*.25*unwind)
