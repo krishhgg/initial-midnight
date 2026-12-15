@@ -1,0 +1,95 @@
+import {Worker} from 'node:worker_threads'
+import {readFileSync,writeFileSync} from 'node:fs'
+import {development,pilot,type Profile} from '../../src/sim/handling'
+import {random,clamp} from '../../src/sim/math'
+import {evaluate} from './fitness'
+
+const ranges={
+  rack:[8,17],release:[11,24],catch:[.85,1.135],preview:[.02,.162],
+  control:[.33,.84],powerSteer:[.092,.183],ceiling:[.09,.32],
+  yawDrag:[1.12,4.65],inertia:[.96,1.18],relax:[.16,.64],traction:[.095,.232],
+  clampRate:[106,342],loadTime:[.013,.085],powerLock:[.132,.43],coastLock:[.01,.106],
+  feedback:[.012,.102],cutoff:[.22,.61],counter:[.04,.56],unwind:[.87,6.3],
+  gearHold:[.18,.63],vector:[.68,1.07],rearStiffness:[1.01,1.17],handGain:[.86,1.12],
+  handReturn:[7,14],rearFalloff:[0,.085],brake:[.972,1.16],
+  roadGain:[1.04,1.96],roadLock:[.019,.061],roadDamping:[.018,.081],roadAlign:[.14,.56],
+} satisfies Record<Exclude<keyof Profile,'name'>,[number,number]>
+
+const {env}=process,keys=Object.keys(ranges) as (keyof typeof ranges)[]
+const seed=Number(env.SEED??91573),rand=random(seed)
+const generations=Number(env.STEPS??72),poolSize=Number(env.WORKERS??4)
+const width=Number(env.BATCH??12),track=env.TRACK!=='0'
+const path=env.OUT??'artifacts/tune-'+seed+'.json'
+const start:Profile=env.FROM?JSON.parse(readFileSync(env.FROM,'utf8')).best.model:development
+const workers=Array.from({length:poolSize},()=>new Worker(new URL('scorer.mjs',import.meta.url)))
+const integer=(n:number)=>Math.floor(rand()*n)
+const choose=<T>(list:T[])=>list[integer(list.length)]
+type Result={model:Profile,score:number,results:Record<string,number>}
+
+async function batch(models:Profile[]){
+  let next=0
+  const output:Result[]=[]
+  await Promise.all(workers.map(async worker=>{
+    while(next<models.length){
+      const index=next++
+      output[index]=await new Promise((resolve,reject)=>{
+        const fail=(err:unknown)=>reject(err)
+        worker.once('error',fail)
+        worker.once('message',(r:Result)=>{worker.off('error',fail);resolve(r)})
+        worker.postMessage({model:models[index],track,validate:false})
+      })
+    }
+  }))
+  return output
+}
+
+const mutate=(base:Profile,scale:number,n:number)=>{
+  const child={...base}
+  for(let i=0;i<n;i++){
+    const key=choose(keys),[low,high]=ranges[key]
+    const jitter=(rand()+rand()+rand()-1.5)*2
+    child[key]=Number(clamp(child[key]+jitter*scale*(high-low),low,high).toFixed(6))
+  }
+  return child
+}
+
+// A seeded population hill climb. Generate jobs and sort ties on the main
+// thread so results are independent of worker scheduling and CPU count.
+async function climb(){
+  const first=(await batch([start]))[0]
+  let elite=[first]
+  const gains:{step:number,score:number}[]=[]
+  const bests:Result[]=[first]
+  const snapshot=()=>{
+    const best=elite[0]
+    const pack={seed,generations,width,track,first,best,gains,
+      finalists:bests.filter((_,i)=>i%10===0).slice(-8)}
+    writeFileSync(path,JSON.stringify(pack,null,2)+'\n')
+  }
+  const started=Date.now()
+  for(let step=1;step<=generations;step++){
+    const scale=.134*Math.exp(-3.15*step/generations)+.005
+    const models=Array.from({length:width},(_,i)=>{
+      const parent=i<width/2?elite[0]:choose(elite)
+      const spread=i%4===0?.38:i%4===1?2.1:1
+      return mutate(parent.model,scale*spread,1+(i%3===0?0:integer(5)))
+    })
+    const last=elite[0].score
+    const sorted=[...elite,...await batch(models)].sort((a,b)=>a.score-b.score)
+    elite=sorted.filter((candidate,i)=>i===0||candidate.score!==sorted[i-1].score).slice(0,5)
+    if(elite[0].score<last){
+      gains.push({step,score:elite[0].score})
+      bests.push(elite[0])
+    }
+    if(step===1||step%8===0||step===generations){
+      console.log(step,'loss',elite[0].score.toFixed(5),'gains',gains.length,'elapsed',((Date.now()-started)/1000).toFixed(1)+' s')
+      snapshot()
+    }
+  }
+  for(const model of [undefined,pilot,start,elite[0].model]){
+    console.log(model?.name??'A',...([false,true].map(v=>evaluate(model,v,track).score.toFixed(4))))
+  }
+  console.log(path)
+}
+
+try{await climb()}finally{await Promise.all(workers.map(w=>w.terminate()))}

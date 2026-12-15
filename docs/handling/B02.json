@@ -1,0 +1,474 @@
+[
+  {
+    "seed": 91573,
+    "width": 16,
+    "generations": 120,
+    "track": true,
+    "startLoss": 2.6677862856841883,
+    "finalLoss": 0.033618929025411984,
+    "checkLoss": 0.7343,
+    "history": [
+      {
+        "step": 1,
+        "score": 1.6267430906922544
+      },
+      {
+        "step": 23,
+        "score": 0.19466299496150205
+      },
+      {
+        "step": 43,
+        "score": 0.15147337102336947
+      },
+      {
+        "step": 67,
+        "score": 0.06843138972000773
+      },
+      {
+        "step": 88,
+        "score": 0.036765634685782554
+      },
+      {
+        "step": 112,
+        "score": 0.03365159072632714
+      }
+    ],
+    "model": {
+      "name": "B02",
+      "rack": 12.822272,
+      "release": 18.695703,
+      "control": 0.58265,
+      "catch": 0.989792,
+      "powerSteer": 0.158379,
+      "preview": 0.110423,
+      "ceiling": 0.126135,
+      "yawDrag": 4.220156,
+      "inertia": 1.11434,
+      "relax": 0.411907,
+      "traction": 0.157269,
+      "rearFalloff": 0.032329,
+      "coastLock": 0.083898,
+      "powerLock": 0.171293,
+      "clampRate": 192.964807,
+      "loadTime": 0.013,
+      "brake": 1.040117,
+      "feedback": 0.023254,
+      "cutoff": 0.309018,
+      "counter": 0.209179,
+      "unwind": 3.419348,
+      "gearHold": 0.307883,
+      "vector": 0.90003,
+      "rearStiffness": 1.010622,
+      "handGain": 0.86,
+      "handReturn": 11.253358,
+      "roadLock": 0.032541,
+      "roadGain": 1.229026,
+      "roadDamping": 0.054372,
+      "roadAlign": 0.14
+    }
+  },
+  {
+    "seed": 143,
+    "width": 16,
+    "generations": 130,
+    "track": true,
+    "startLoss": 2.6677862856841883,
+    "finalLoss": 0.0455030278286828,
+    "checkLoss": 2.4294,
+    "history": [
+      {
+        "step": 1,
+        "score": 1.632162955178428
+      },
+      {
+        "step": 22,
+        "score": 0.19684761096361308
+      },
+      {
+        "step": 45,
+        "score": 0.144721409932861
+      },
+      {
+        "step": 69,
+        "score": 0.07751948274999816
+      },
+      {
+        "step": 94,
+        "score": 0.05038795246958332
+      },
+      {
+        "step": 127,
+        "score": 0.04571728474650347
+      }
+    ],
+    "model": {
+      "name": "B02",
+      "rack": 10.453133,
+      "release": 17.061108,
+      "control": 0.547748,
+      "catch": 1.001776,
+      "powerSteer": 0.138376,
+      "preview": 0.121293,
+      "ceiling": 0.100749,
+      "yawDrag": 3.285872,
+      "inertia": 1.178513,
+      "relax": 0.245583,
+      "traction": 0.151701,
+      "rearFalloff": 0.054778,
+      "coastLock": 0.01,
+      "powerLock": 0.190616,
+      "clampRate": 153.078668,
+      "loadTime": 0.031434,
+      "brake": 1.029021,
+      "feedback": 0.033498,
+      "cutoff": 0.390602,
+      "counter": 0.56,
+      "unwind": 4.16123,
+      "gearHold": 0.183433,
+      "vector": 0.826327,
+      "rearStiffness": 1.055892,
+      "handGain": 0.92104,
+      "handReturn": 12.247957,
+      "roadLock": 0.02981,
+      "roadGain": 1.231012,
+      "roadDamping": 0.048786,
+      "roadAlign": 0.14
+    }
+  },
+  {
+    "seed": 8907,
+    "width": 16,
+    "generations": 130,
+    "track": true,
+    "startLoss": 2.6677862856841883,
+    "finalLoss": 0.16279698859412794,
+    "checkLoss": 0.473,
+    "history": [
+      {
+        "step": 1,
+        "score": 0.7888032234317296
+      },
+      {
+        "step": 22,
+        "score": 0.19096552533373928
+      },
+      {
+        "step": 49,
+        "score": 0.18537876961691363
+      },
+      {
+        "step": 92,
+        "score": 0.17819644513719898
+      },
+      {
+        "step": 116,
+        "score": 0.16823613912707278
+      }
+    ],
+    "model": {
+      "name": "B02",
+      "rack": 12.826388,
+      "release": 18.5584,
+      "control": 0.501485,
+      "catch": 0.921416,
+      "powerSteer": 0.143912,
+      "preview": 0.089189,
+      "ceiling": 0.185085,
+      "yawDrag": 2.232457,
+      "inertia": 1.094233,
+      "relax": 0.375072,
+      "traction": 0.097398,
+      "rearFalloff": 0.041698,
+      "coastLock": 0.040958,
+      "powerLock": 0.274141,
+      "clampRate": 326.812414,
+      "loadTime": 0.037527,
+      "brake": 1.072094,
+      "feedback": 0.034,
+      "cutoff": 0.323557,
+      "counter": 0.355147,
+      "unwind": 3.879361,
+      "gearHold": 0.37293,
+      "vector": 0.938144,
+      "rearStiffness": 1.024607,
+      "handGain": 0.905047,
+      "handReturn": 10.300766,
+      "roadLock": 0.020735,
+      "roadGain": 1.355078,
+      "roadDamping": 0.042643,
+      "roadAlign": 0.167104
+    }
+  },
+  {
+    "seed": 92863,
+    "width": 16,
+    "generations": 130,
+    "track": true,
+    "startLoss": 2.6677862856841883,
+    "finalLoss": 0.01225100422947644,
+    "checkLoss": 2.1296,
+    "history": [
+      {
+        "step": 1,
+        "score": 0.6094223950399824
+      },
+      {
+        "step": 25,
+        "score": 0.1527109932545552
+      },
+      {
+        "step": 48,
+        "score": 0.036472718134236824
+      },
+      {
+        "step": 70,
+        "score": 0.0320704398595772
+      },
+      {
+        "step": 92,
+        "score": 0.023728046769362788
+      },
+      {
+        "step": 114,
+        "score": 0.015818877693273913
+      }
+    ],
+    "model": {
+      "name": "B02",
+      "rack": 8.108756,
+      "release": 20.589425,
+      "control": 0.509962,
+      "catch": 0.997138,
+      "powerSteer": 0.146279,
+      "preview": 0.113237,
+      "ceiling": 0.121592,
+      "yawDrag": 2.595971,
+      "inertia": 1.171912,
+      "relax": 0.247867,
+      "traction": 0.154986,
+      "rearFalloff": 0.053624,
+      "coastLock": 0.017934,
+      "powerLock": 0.275797,
+      "clampRate": 208.490835,
+      "loadTime": 0.022607,
+      "brake": 1.041342,
+      "feedback": 0.033663,
+      "cutoff": 0.412053,
+      "counter": 0.126542,
+      "unwind": 4.346541,
+      "gearHold": 0.385279,
+      "vector": 1.069861,
+      "rearStiffness": 1.05593,
+      "handGain": 0.935705,
+      "handReturn": 10.713899,
+      "roadLock": 0.037428,
+      "roadGain": 1.418203,
+      "roadDamping": 0.074177,
+      "roadAlign": 0.180848
+    }
+  },
+  {
+    "seed": 337,
+    "width": 16,
+    "generations": 130,
+    "track": true,
+    "startLoss": 2.6677862856841883,
+    "finalLoss": 0.032799020504787516,
+    "checkLoss": 1.4283,
+    "history": [
+      {
+        "step": 1,
+        "score": 1.6587135228606433
+      },
+      {
+        "step": 21,
+        "score": 0.18666446269537001
+      },
+      {
+        "step": 42,
+        "score": 0.03742250048176919
+      },
+      {
+        "step": 64,
+        "score": 0.03392537449647182
+      },
+      {
+        "step": 87,
+        "score": 0.033175806552799614
+      },
+      {
+        "step": 110,
+        "score": 0.0329088452794171
+      }
+    ],
+    "model": {
+      "name": "B02",
+      "rack": 11.66307,
+      "release": 19.721151,
+      "control": 0.454217,
+      "catch": 0.952226,
+      "powerSteer": 0.162434,
+      "preview": 0.123929,
+      "ceiling": 0.140032,
+      "yawDrag": 2.928804,
+      "inertia": 1.076278,
+      "relax": 0.297994,
+      "traction": 0.095,
+      "rearFalloff": 0.026186,
+      "coastLock": 0.039761,
+      "powerLock": 0.171772,
+      "clampRate": 204.308816,
+      "loadTime": 0.013792,
+      "brake": 1.054892,
+      "feedback": 0.034,
+      "cutoff": 0.327758,
+      "counter": 0.274801,
+      "unwind": 3.88684,
+      "gearHold": 0.298991,
+      "vector": 0.936197,
+      "rearStiffness": 1.021514,
+      "handGain": 0.942961,
+      "handReturn": 14,
+      "roadLock": 0.027748,
+      "roadGain": 1.21085,
+      "roadDamping": 0.033835,
+      "roadAlign": 0.140012
+    }
+  },
+  {
+    "seed": 19856,
+    "width": 16,
+    "generations": 130,
+    "track": true,
+    "startLoss": 2.6677862856841883,
+    "finalLoss": 0.03608437104526508,
+    "checkLoss": 1.0323,
+    "history": [
+      {
+        "step": 1,
+        "score": 1.6137522358664835
+      },
+      {
+        "step": 23,
+        "score": 0.1879054921558529
+      },
+      {
+        "step": 46,
+        "score": 0.04777828758752761
+      },
+      {
+        "step": 68,
+        "score": 0.03798684734841239
+      },
+      {
+        "step": 90,
+        "score": 0.03657191034661875
+      },
+      {
+        "step": 112,
+        "score": 0.03620875114442649
+      }
+    ],
+    "model": {
+      "name": "B02",
+      "rack": 12.722899,
+      "release": 21.521761,
+      "control": 0.507291,
+      "catch": 0.908772,
+      "powerSteer": 0.146079,
+      "preview": 0.062132,
+      "ceiling": 0.14278,
+      "yawDrag": 3.272745,
+      "inertia": 1.18,
+      "relax": 0.16,
+      "traction": 0.095,
+      "rearFalloff": 0.025475,
+      "coastLock": 0.036614,
+      "powerLock": 0.224852,
+      "clampRate": 304.452506,
+      "loadTime": 0.023288,
+      "brake": 1.084623,
+      "feedback": 0.038258,
+      "cutoff": 0.375209,
+      "counter": 0.301374,
+      "unwind": 2.470143,
+      "gearHold": 0.439274,
+      "vector": 0.881992,
+      "rearStiffness": 1.012319,
+      "handGain": 0.938404,
+      "handReturn": 9.377007,
+      "roadLock": 0.030096,
+      "roadGain": 1.171258,
+      "roadDamping": 0.052918,
+      "roadAlign": 0.140505
+    }
+  },
+  {
+    "seed": 2026,
+    "width": 16,
+    "generations": 130,
+    "track": true,
+    "startLoss": 2.6677862856841883,
+    "finalLoss": 0.004644061767963299,
+    "checkLoss": 1.2682,
+    "history": [
+      {
+        "step": 1,
+        "score": 0.6219394717120724
+      },
+      {
+        "step": 23,
+        "score": 0.036958139335100136
+      },
+      {
+        "step": 43,
+        "score": 0.01589194933252514
+      },
+      {
+        "step": 72,
+        "score": 0.008659042828046573
+      },
+      {
+        "step": 103,
+        "score": 0.007448618264569399
+      },
+      {
+        "step": 126,
+        "score": 0.004795826927583869
+      }
+    ],
+    "model": {
+      "name": "B02",
+      "rack": 9.525429,
+      "release": 23.963385,
+      "control": 0.452635,
+      "catch": 0.950416,
+      "powerSteer": 0.182808,
+      "preview": 0.148781,
+      "ceiling": 0.174943,
+      "yawDrag": 4.65,
+      "inertia": 1.128074,
+      "relax": 0.310373,
+      "traction": 0.155166,
+      "rearFalloff": 0.042788,
+      "coastLock": 0.053302,
+      "powerLock": 0.255762,
+      "clampRate": 278.635913,
+      "loadTime": 0.032782,
+      "brake": 1.067631,
+      "feedback": 0.019013,
+      "cutoff": 0.320266,
+      "counter": 0.133228,
+      "unwind": 2.681252,
+      "gearHold": 0.469022,
+      "vector": 1.07,
+      "rearStiffness": 1.095741,
+      "handGain": 0.943564,
+      "handReturn": 14,
+      "roadLock": 0.039056,
+      "roadGain": 1.065291,
+      "roadDamping": 0.040087,
+      "roadAlign": 0.189212
+    }
+  }
+]

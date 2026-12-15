@@ -113,7 +113,7 @@ export function command(t:Trial,k:number,phase:Phase,gas:number,raw:number,input
   const tick=k-change
   const link=phase==='link'||phase==='flick'
   const reapply=Math.round((t.linkDelay??.4)*hz)
-  let steer=k<to+22?1:tick>=0
+  let steer=k<to+22?(phase==='power'?raw:1):tick>=0
     ?link&&tick<reapply+57?-1:link&&tick<163?-raw:0
     :phase==='counter'&&k>=to+83?-1:raw
   input.handbrake=+(phase!=='power'&&k<to||phase==='link'&&tick>=reapply&&tick<reapply+Math.round(to*.76))

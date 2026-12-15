@@ -1,4 +1,4 @@
-import {pilot} from './handling'
+import candidate from './B02.json'
 import {washPanels} from './deposits'
 import { Traffic } from './traffic'
 import {Attempt,demonstration,lessons,loadSchool,rollingStart,type Demo,type SchoolMark} from './school'
@@ -328,7 +328,7 @@ export class Session {
   }
   switchModel(){
     const v=this.player
-    v.handling=v.handling?undefined:pilot
+    v.handling=v.handling?undefined:candidate
     if(this.lesson)this.startLesson(this.lesson.lesson.id,true)
     else this.toast(this.model+'   /   '+this.modelName+' handling')
   }

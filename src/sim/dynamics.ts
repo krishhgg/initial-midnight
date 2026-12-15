@@ -1,4 +1,4 @@
-import {steering,tireAngle,TireState,type Handling} from './handling'
+import {steering,shiftProtection,tireAngle,TireState,type Handling,type Profile} from './handling'
 import { angle, clamp, damp, hypot, mix, smooth } from './math'
 import {bruise,collision,impactWindow,scarFloats,yawInertia,type Hit} from './impact'
 import {roadLayers,fling} from './deposits'
@@ -135,7 +135,7 @@ export class Vehicle {
     const throttle=reverse?input.brake:input.throttle, brake=reverse?input.throttle:input.brake
     this.throttle=damp(this.throttle,throttle,throttle>this.throttle?9:14,dt)
     this.braking=damp(this.braking,brake,21,dt)
-    this.hand=damp(this.hand,input.handbrake,input.handbrake>this.hand?19:8,dt)
+    this.hand=damp(this.hand,input.handbrake,input.handbrake>this.hand?19:t?.handReturn??8,dt)
     const tune=this.setup
     const ratio=tune.drive*(reverse?3.4:c.gears[this.gear-1])
     const wheelRPM=Math.abs(u)*ratio*9.5493/c.radius
@@ -174,8 +174,10 @@ export class Vehicle {
     }
     if(!this.manual && !reverse && this.shift===0 && this.hand<.25&&this.clutch<.08){
       const gear=this.gear
-      if(wheelRPM>c.limit*.905 && gear<c.gears.length)this.gear++
-      else if(gear>1 && wheelRPM<c.limit*(.31+.145*this.throttle) && wheelRPM*c.gears[gear-2]/c.gears[gear-1]<c.limit*.86)this.gear--
+      const coasting=t?.gearHold!==undefined&&shiftProtection(this,t as Profile,dt)
+      const protectedRPM=coasting?this.speed*ratio*9.5493/c.radius:wheelRPM
+      if(protectedRPM>c.limit*(coasting?.971:.905) && gear<c.gears.length)this.gear++
+      else if((!coasting||protectedRPM<c.limit*.247)&&gear>1 && wheelRPM<c.limit*(.31+.145*this.throttle) && wheelRPM*c.gears[gear-2]/c.gears[gear-1]<c.limit*.86)this.gear--
       if(gear!==this.gear)this.shift=.185
     }
     this.boost=damp(this.boost,this.throttle*smooth(1650,4100,this.rpm),c.turbo?1/c.turbo:30,dt)
@@ -204,7 +206,7 @@ export class Vehicle {
     // straight-line steering limit would make a large slide unrecoverable.
     const manual=input.steer*mix(maxTurn,rack,slide)
     const target=clamp(mix(manual,assisted,this.assist)+align*(.39+.61*slide),-rack,rack)
-    this.steer=t?steering(this,t,input.steer,maxTurn,rack,dt):damp(this.steer,target,Math.abs(target)>Math.abs(this.steer)?8.9:13,dt)
+    this.steer=t?steering(this,t,input.steer,maxTurn,rack,dt,wet):damp(this.steer,target,Math.abs(target)>Math.abs(this.steer)?8.9:13,dt)
     const ride=tune.ride*.001
     const cg=c.height*.38+ride*.878
     const springs=tune.rate*.01
@@ -307,7 +309,7 @@ export class Vehicle {
       const pad=this.brakePressure[i]=clamp(this.brakePressure[i]+dt*(abs?-13:4.8),.12,1)
       const hydraulic=f?1.135*tune.brakes/56:.91*(100-tune.brakes)/44
       const fade=1-.183*smooth(593,924,this.discCelsius[i])
-      const brakeForce=normal*this.braking*hydraulic*pad*fade*(t?.brake??1)+hand*c.mass*4.67
+      const brakeForce=normal*this.braking*hydraulic*pad*fade*(t?.brake??1)+hand*c.mass*4.67*(t?.handGain??1)
       const inertia=8.9+c.mass*.0024+share*reflected*.49*(1-hand)
       const mobility=dt/inertia
       const free=wheel+mobility*(effort-(rolling+overrun)*Math.tanh(long*1.45))
@@ -318,7 +320,7 @@ export class Vehicle {
       // In a power slide the friction vector turns towards the lateral
       // slip velocity. This also sheds speed by scrubbing across the road.
       const slipMagnitude=Math.max(peak,Math.abs(slipRate))
-      const direction=slipMagnitude/hypot(slipMagnitude,lat/rollingSpeed*.81)
+      const direction=slipMagnitude/hypot(slipMagnitude,lat/rollingSpeed*(t?.vector??.81))
       const saturation=wheelLimit*mix(.981,direction*.981,smooth(.06,.31,Math.abs(slip))*(1-hand))
       let fx=clamp(elastic,-saturation,saturation)
       const newSpeed=free-fx*mobility
@@ -337,7 +339,7 @@ export class Vehicle {
       this.longitudinalSlip[i]=(peripheral-long)/rollingSpeed
       const traction=Math.sqrt(Math.max(0,1-(fx/wheelLimit)**2))
       const angleAtPatch=t?tireAngle(this,t,i,slip,long,dt):slip
-      let fy=-wheelLimit*tireCurve(angleAtPatch,c.stiffness*(f?1:1.09)*elasticity)*traction
+      let fy=-wheelLimit*tireCurve(angleAtPatch,c.stiffness*(f?1:t?.rearStiffness??1.09)*elasticity)*traction
       if(t&&!f)fy*=1-t.rearFalloff*smooth(.078,.355,Math.abs(angleAtPatch))*(.35+.65*this.throttle)
       const locked=hand*(1-smooth(0,.41,Math.abs(peripheral)/rollingSpeed))
       if(locked>0){
@@ -369,7 +371,8 @@ export class Vehicle {
     this.vx+=(ax*sin+ay*cos)*dt;this.vz+=(-ax*cos+ay*sin)*dt
     const inertia=yawInertia(this)*(t?.inertia??1)
     this.yaw+=moment/inertia*dt
-    this.yaw*=Math.exp(-dt*(.28+this.assist*smooth(.19,.73,Math.abs(this.slip))*(t?.yawDrag??3.5)*(1-.351*hold)))
+    const returning=t?.unwind?smooth(.008,.154,this.yaw*this.slip)*t.unwind*(1-smooth(.042,.23,input.steer*this.slip)):0
+    this.yaw*=Math.exp(-dt*(.28+this.assist*(smooth(.19,.73,Math.abs(this.slip))*(t?.yawDrag??3.5)*(1-.351*hold)+returning)))
     // Blend to no-slip steering at walking pace to avoid static tyre oscillation.
     const crawl=1-smooth(1.4,4.8,Math.abs(u))
     if(crawl>0){
