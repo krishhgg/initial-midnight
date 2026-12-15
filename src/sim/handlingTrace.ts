@@ -20,7 +20,7 @@ export class HandlingTrace {
   liftSample?:[number,number]
   readonly car:string
   readonly setup:string
-  constructor(readonly bend:number,readonly player:string,readonly alternate:string,v:Vehicle){
+  constructor(readonly bend:number,readonly player:string,readonly alternate:string,v:Vehicle,readonly baseline='A'){
     this.car=v.spec.id
     this.setup=nameOfSetup(v.spec,v.setup)
   }
@@ -52,7 +52,7 @@ export class HandlingTrace {
     p[i++]=v.impact
   }
   capture(seconds:number,wet:number,input:Input,driver:Vehicle,other:Vehicle,clean:boolean){
-    const a=this.player==='A'?driver:other,b=a===driver?other:driver
+    const a=this.player===this.baseline?driver:other,b=a===driver?other:driver
     const page=Math.floor(this.length/block)
     const p=this.blocks[page]??=new Float64Array(width*block)
     let i=this.length%block*width
@@ -85,12 +85,12 @@ export class HandlingTrace {
     this.length++
   }
   get filename(){
-    return ['Kasane',this.car,'hairpin'+(this.bend+1),'A',this.alternate].join('-')+'.csv'
+    return ['Kasane',this.car,'hairpin'+(this.bend+1),this.baseline,this.alternate].join('-')+'.csv'
   }
   csv(){
-    const headers=['car','hairpin','setup','driven','candidate','tick',...common,
+    const headers=['car','hairpin','setup','baseline','driven','candidate','tick',...common,
       ...fields.map(k=>'a_'+k),...fields.map(k=>'b_'+k)]
-    const prefix=[this.car,this.bend+1,this.setup,this.player,this.alternate].join(',')
+    const prefix=[this.car,this.bend+1,this.setup,this.baseline,this.player,this.alternate].join(',')
     const rows=[headers.join(',')]
     for(let k=0;k<this.length;k++){
       const p=this.blocks[Math.floor(k/block)],i=k%block*width

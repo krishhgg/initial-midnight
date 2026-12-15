@@ -64,7 +64,7 @@ export function updateComparison(root:HTMLElement,t:Replay,pair:Comparison){
   const input=pair.command(t)
   if(!input)return
   const model=t.take===pair.take?pair.other.name:pair.driving.name
-  root.querySelector('.coach-call')!.textContent=model+(model==='A'?'   /   Original':'   /   Experimental')
+  root.querySelector('.coach-call')!.textContent=model+(model==='A'?'   /   Original':model===pair.baseline?.name?'   /   Reference':'   /   Experimental')
   root.querySelector('.angle-readout')!.textContent='Slip  '+(Math.round(t.car.slip*1800/Math.PI)/10).toFixed(1)+'°     Yaw  '+Math.round(t.car.yaw*180/Math.PI)+'°/s'
   pedals(root,input)
 }

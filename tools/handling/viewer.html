@@ -18,7 +18,11 @@ header{padding-bottom:22px;border-bottom:1px solid var(--border);margin-bottom:1
 .brand{font-weight:900;font-style:italic;letter-spacing:-.045em;text-transform:uppercase;font-size:29px}
 .brand:before{display:inline-block;content:"";height:.81em;width:.27em;transform:skew(-15deg);background:var(--old);margin-right:.34em}
 .brand small{font:600 13px var(--font-sans);letter-spacing:0;text-transform:none;color:var(--dim);margin-left:10px}
-nav{gap:14px;margin-bottom:24px}
+nav{gap:14px;margin-bottom:24px;align-items:flex-end}
+#drive{font-weight:800;text-decoration:none;background:var(--fresh);color:var(--background);padding:9px 15px;border-radius:var(--radius);white-space:nowrap;text-align:center}
+#drive:hover{filter:brightness(1.08)}
+#drive:focus-visible{outline:2px solid var(--foreground);outline-offset:3px}
+@media(max-width:660px){#drive{width:100%}}
 nav label{display:grid;gap:6px;font-size:12px;color:var(--dim);flex:1 1 124px}
 select,button,.file{font:inherit;font-weight:600;color:inherit;cursor:pointer;border:1px solid var(--line);background:var(--card);border-radius:var(--radius);padding:8px 12px}
 button:hover,.file:hover,select:hover{background:var(--secondary)}
@@ -66,6 +70,7 @@ output{color:var(--foreground);font:600 13px var(--font-mono);min-width:54px}
 <label>Surface<select id="wet"><option>Dry</option><option>Rain</option></select></label>
 <label>Compare<select id="first"></select></label>
 <label>With<select id="second"></select></label>
+<a id="drive" target="_blank" rel="noopener">Drive this pair ↗</a>
 </nav>
 <div role="status" id="status" class="local"></div>
 <div class="toolbar"><h2 id="title"></h2><select id="metric" aria-label="Chart measurement"></select></div>

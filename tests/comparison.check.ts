@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
+import candidate,{editions} from '../src/sim/candidate'
 import {HandlingTrace} from '../src/sim/handlingTrace'
 import {Session} from '../src/sim/session'
 import {cars} from '../src/sim/cars'
@@ -296,4 +297,71 @@ test('the recovery measurement needs 0.6 seconds of clean uninterrupted lift',()
     if(cut==='none')assert.deepEqual(trace.liftSample,[.07*(180/Math.PI),.013*(180/Math.PI)])
     else assert.equal(trace.liftSample,undefined)
   }
+})
+
+test('two saved editions swap sides without changing the restart, column order or trajectory',()=>{
+  const g=new Session(),reference=editions.find(x=>x.name==='B05')!
+  g.changeCar(0);g.condition(1,true)
+  g.player.handling=candidate
+  g.worldTime=125.8
+  g.startLesson(0,false,true,0,0,reference)
+  const pose=()=>[state(g.player),state(g.comparison!.car),g.worldTime,JSON.stringify(g.forecast)]
+  const entry=pose()
+  const run=()=>{
+    const comp=g.comparison!
+    assert.deepEqual(comp.rows.map(row=>row.name),['B05',candidate.name])
+    while(g.race!.elapsed< -stepTime)g.tick(idle)
+    for(let i=0;i<643;i++)g.tick({...idle,steer:+(i>=280),handbrake:+(i>=280&&i<307),throttle:+(i>=307&&i<530)})
+    assert.ok(comp.rows[0].peak>comp.rows[1].peak+4)
+    assert.equal(comp.trace.baseline,'B05')
+    assert.equal(comp.trace.alternate,candidate.name)
+    assert.ok(comp.trace.filename.endsWith('-B05-'+candidate.name+'.csv'))
+    const [header,...data]=comp.trace.csv().trim().split(/\r?\n/)
+    const columns=header.split(',')
+    const read=(row:string[],name:string)=>row[columns.indexOf(name)]
+    return data.map(row=>{
+      const cells=row.split(',')
+      assert.equal(read(cells,'baseline'),'B05')
+      assert.equal(read(cells,'driven'),g.model)
+      assert.equal(read(cells,'candidate'),candidate.name)
+      cells.splice(columns.indexOf('driven'),1)
+      return cells.join(',')
+    })
+  }
+  const first=run()
+  assert.equal(g.swapTarget,reference)
+  g.switchModel()
+  assert.equal(g.player.handling,reference);assert.equal(g.swapTarget,candidate)
+  assert.deepEqual(pose(),entry)
+  g.reset()
+  assert.equal(g.player.handling,reference)
+  assert.deepEqual(run(),first)
+  g.startLesson(1,false,true)
+  assert.deepEqual(g.comparison!.rows.map(v=>v.name),['B05',candidate.name])
+  g.quitRace()
+  assert.equal(g.model,'B05')
+  g.switchModel();assert.equal(g.model,'A')
+  g.switchModel();assert.equal(g.model,'B05')
+  assert.equal(new Session().model,'A')
+})
+
+test('returning to A after a two-edition comparison keeps the exact same corner snapshot',()=>{
+  const g=new Session()
+  g.condition(4,true)
+  g.startLesson(3,false,true,5,2)
+  const entry=state(g.player),weather=JSON.stringify(g.forecast)
+  for(let i=0;i<496;i++)g.tick({...idle,throttle:.65,steer:.75})
+  g.player.handling=candidate
+  g.startLesson(3,true,true,0,-1,editions[4])
+  assert.equal(g.swapTarget,editions[4])
+  assert.equal(state(g.player),entry)
+  g.startLesson(3,true,true,0,-1,null)
+  assert.equal(g.swapTarget,undefined)
+  assert.equal(g.comparison!.rows[0].name,'A')
+  assert.equal(g.entryDelta,5)
+  assert.equal(g.testSetup,2)
+  g.switchModel()
+  assert.equal(g.model,'A')
+  assert.equal(state(g.player),entry)
+  assert.equal(JSON.stringify(g.forecast),weather)
 })

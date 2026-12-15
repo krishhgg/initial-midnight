@@ -39,7 +39,7 @@ async function check(mode){
   page.on('request',r=>{if(/^https?:/.test(r.url()))requests.push(r.url())})
   if(mode==='site'){
     // Serve each document from the actual production tree under a nested path.
-    await page.route('**/*',async route=>{
+    await ctx.route('**/*',async route=>{
       const request=route.request().url()
       if(!request.startsWith(url))return route.abort()
       const name=request.slice(url.length)||'index.html'
@@ -84,6 +84,31 @@ async function check(mode){
   await page.waitForTimeout(455)
   await page.screenshot({path:'artifacts/release-'+mode+'-duel.png'})
   assert.deepEqual(errors,[])
+  if(mode==='site'){
+    // Test the packaged viewer under a nested URL with a saved garage
+    // already present. The unconfirmed draft must keep A as the default.
+    await page.goto(url+'Compare.html')
+    const drive=page.locator('#drive')
+    assert.match(await drive.getAttribute('href'),/^index.html#test=AE86,1,B05,B\d{2}$/)
+    const opened=page.waitForEvent('popup')
+    await drive.click()
+    const lab=await opened
+    lab.on('pageerror',e=>errors.push(e.message))
+    await lab.waitForSelector('#menus.lab .cta',{timeout:35000})
+    const models=await lab.locator('.lab .entry').allInnerTexts()
+    assert.match(models[0],/AE86/)
+    assert.match(models[8],/B05/)
+    assert.match(await lab.innerText('.lab .cta'),/Experimental/i)
+    await lab.keyboard.press('v')
+    assert.match(await lab.innerText('.lab .cta'),/B05/i)
+    await lab.keyboard.press('Escape')
+    await lab.getByText('Handling test',{exact:true}).click()
+    assert.match(await lab.locator('.lab .entry').first().innerText(),/FD3S/)
+    assert.match(await lab.innerText('.lab .cta'),/Original/i)
+    await lab.close()
+    assert.deepEqual(errors,[])
+    console.log('Opened the AE86 pair under a nested web path and restored the saved RX-7.')
+  }
   console.log('Pass',mode)
   await ctx.close()
 }

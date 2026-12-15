@@ -22,7 +22,10 @@ export function recorded(path:string,shot:Shot,wet:number){
   const profile=rows[0]?.split(',')[index.candidate]
   const model=editions.find(m=>m.name===profile)
   assert.ok(model,'The recorded B version must be available')
-  const pair=[undefined,model].map(handling=>{
+  const reference=rows[0]?.split(',')[index.baseline]??'A'
+  const baseline=editions.find(m=>m.name===reference)
+  assert.ok(reference==='A'||baseline&&baseline!==model,'Invalid baseline')
+  const pair=[baseline,model].map(handling=>{
     const v=new Vehicle(cars[shot.car])
     v.handling=handling
     v.assist=1;v.launch=true
@@ -40,6 +43,7 @@ export function recorded(path:string,shot:Shot,wet:number){
       return n
     }
     if(!value('clean'))break
+    assert.equal(field('baseline')??'A',reference)
     assert.equal(field('candidate'),profile)
     assert.equal(field('car'),cars[shot.car].id)
     assert.equal(field('setup'),presets[setup])

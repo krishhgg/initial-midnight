@@ -218,7 +218,7 @@ export class HUD {
       const action=a.blocked?a.blocked.toUpperCase():end?'STRAIGHTEN TO BANK':
         !a.released&&a.pullAt===undefined&&left>2?(game.guideMode===1?'FOLLOW THE SILVIA':'KEEP TO THE '+(b.side>0?'LEFT':'RIGHT')):
         !a.released&&a.firstPull>0?'TURN '+side:a.released&&a.afterPull<1.18?'HOLD THE LINE':note?.index===id?note.tip:'HOLD THE LINE'
-      const v=r.car,accent=v.handling?aqua:amber
+      const v=r.car,accent=v.handling===game.comparison?.baseline?amber:aqua
       const other=game.comparison?.other.name
       const ghost=game.guideMode===0?other+' GHOST':game.guideMode===1?'INSTRUCTOR':'HIDDEN'
       c.save();c.translate(44,157)

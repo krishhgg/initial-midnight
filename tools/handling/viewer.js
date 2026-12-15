@@ -51,6 +51,12 @@ function example(event){
     other.selectedIndex=(other.selectedIndex+1)%data.names.length
   }
   const pick=[first.selectedIndex,second.selectedIndex]
+  if(!data.inline){
+    const route=location.protocol==='file:'?'Play.html':'index.html'
+    const pair=pick.map(i=>data.names[i])
+    $('drive').href=route+'#test='+[test.car,test.wet?2:1,...pair].join(',')
+    $('drive').textContent='Drive '+pair[1]+' vs '+pair[0]+' ↗'
+  }
   const traces=pick.map(i=>test.traces[i])
   const clipped=traces.some(t=>t.touch)
   header(pick.map(i=>data.names[i]),test.car+' · Nanase 01 · '+(test.wet?'Rain':'Dry'),
@@ -172,8 +178,10 @@ function readRun(contents){
     }
     const stamp=num('seconds'),index=num('tick')
     const meta=['car','hairpin','setup','driven','candidate'].map(field)
+    meta.push(columns.baseline===undefined?'A':field('baseline'))
     if(!info)info=meta
-    if(!/^B\d{2}$/.test(meta[4])||!['A',meta[4]].includes(meta[3])||
+    if(!/^B\d{2}$/.test(meta[4])||!/^(A|B\d{2})$/.test(meta[5])||meta[4]===meta[5]||
+      ![meta[5],meta[4]].includes(meta[3])||
       info.some((v,i)=>v!==meta[i]||v.length>64)||index!==result[0].length||
       stamp<0||stamp<=previous||previous>=0&&Math.abs(stamp-previous-1/120)>1e-4)fail()
     previous=stamp
@@ -193,11 +201,11 @@ function readRun(contents){
     }
   }
   if(result[0].length<2)throw Error('The run ended too early to compare. Try another hairpin.')
-  const [car,bend,setup,driven,b]=info
+  const [car,bend,setup,driven,b,a]=info
   const release=result[0].find((row,i,a)=>i&&a[i-1][4]>.5&&row[4]<=.5)
   const start=release?release[0]+1.2:result[0].find(row=>row[5]>=10)?.[0]??2.4
   const when=release?' Handbrake released at '+release[0].toFixed(2)+' s.':''
-  return {rows:result,start,names:['A',b],label:car.toUpperCase()+' · Nanase '+bend.padStart(2,'0')+' · '+setup,
+  return {rows:result,start,names:[a,b],label:car.toUpperCase()+' · Nanase '+bend.padStart(2,'0')+' · '+setup,
     caption:'You drove '+driven+'. Both cars received the same inputs.'+when+(end?' Ends at rail contact.':'')}
 }
 $('file').addEventListener('change',async event=>{

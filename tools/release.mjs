@@ -1,6 +1,6 @@
 import { build } from 'vite'
 import { tsImport } from 'tsx/esm/api'
-import { readFile, writeFile, readdir, mkdir } from 'node:fs/promises'
+import { readFile, writeFile, readdir, mkdir, copyFile } from 'node:fs/promises'
 import { crc32, deflateRawSync } from 'node:zlib'
 import {createHash} from 'node:crypto'
 import { fileURLToPath } from 'node:url'
@@ -44,6 +44,14 @@ const inline=String(template)
   .replace('</head>',()=>'<!-- '+notice+' -->\n</head>')
 if(!inline.includes('window.KASANE_MESH="')||!inline.includes('<style>'))throw Error('Offline template changed')
 await writeFile('release/Play.html',inline)
+
+// Ship the same handling tests in the offline and web builds. Only the
+// explicit AE86 shortcut preselects the two development editions.
+const {default:latest}=await tsImport('../src/sim/candidate.ts',import.meta.url)
+const shortcut='#test=AE86,1,B05,'+latest.name
+await writeFile('release/AE86.html',inline.replace('<html ','<html data-match="'+shortcut+'" '))
+await tsImport('./handling/viewer.ts',import.meta.url)
+await copyFile('release/Compare.html','dist/Compare.html')
 
 // Plain ZIP32 keeps the deployment portable without a platform-specific CLI.
 const entries=[]

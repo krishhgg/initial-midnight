@@ -1,7 +1,7 @@
 import candidate from './candidate'
 import {markCorner} from './marker'
 import {Comparison,guides,rollingDelay} from './comparison'
-import {TireState} from './handling'
+import {TireState,type Handling} from './handling'
 import {washPanels} from './deposits'
 import { Traffic } from './traffic'
 import {Attempt,demonstration,lessons,loadSchool,rollingStart,type Demo,type SchoolMark} from './school'
@@ -190,7 +190,13 @@ export class Session {
   get testSetup(){return this.lesson?this.seed?.preset??-1:-1}
   private seed?:{id:number,delta:number,preset:number,weather:Forecast,headlights:number,oilC:number,waterC:number,fuel:number,odometer:number,worldTime:number}
   get model(){return this.player.handling?.name??'A'}
-  get modelName(){return this.player.handling?'Experimental':'Original'}
+  get modelName(){
+    if(!this.player.handling)return 'Original'
+    return this.player.handling===this.comparison?.baseline?'Reference':'Experimental'
+  }
+  get swapTarget(){
+    return this.comparison?this.comparison.car.handling:this.player.handling?undefined:this.experiment
+  }
   get lessonTime(){return this.lesson&&this.race&&this.seed?this.seed.worldTime+this.race.elapsed+rollingDelay:undefined}
   worldTime=0
   time=0
@@ -365,7 +371,7 @@ export class Session {
   }
   switchModel(){
     const v=this.player
-    v.handling=v.handling?undefined:this.experiment
+    v.handling=this.swapTarget
     if(this.lesson||this.marker)this.reset()
     else{
       v.response=Object.assign(new TireState(),{ax:v.ax,ay:v.ay,roll:v.ay,brakeDive:v.ax,
@@ -374,11 +380,14 @@ export class Session {
     }
   }
   private leaveLesson(){
+    // A two-edition comparison is local to this test. In free roam,
+    // return to comparing the car that left the hairpin with A.
+    if(this.comparison?.baseline&&this.player.handling)this.experiment=this.player.handling
     if(this.testSetup>=0)this.player.setup=this.settings.setups[this.settings.car]
     this.comparison=this.lesson=this.demo=undefined
     this.seed=undefined
   }
-  startLesson(id:number,quick=false,test=false,delta=0,setup=-1){
+  startLesson(id:number,quick=false,test=false,delta=0,setup=-1,base:Handling|null=this.comparison?.baseline??null){
     const lesson=lessons[id],v=this.player
     const repeat=quick&&this.lesson?.lesson===lesson&&this.seed?.id===id
     if(!repeat){
@@ -400,7 +409,9 @@ export class Session {
     this.demo=this.replay=this.ghost=this.navigation=undefined
     this.practice.reset()
     this.race=rollingStart(lesson,this.player,this.forecast.current.wet,rollingDelay,seed.delta)
-    this.comparison=new Comparison(lesson,v,this.forecast.current.wet,v.handling?undefined:this.experiment,seed.delta)
+    const baseline=base??undefined
+    const other=v.handling===baseline?this.experiment:baseline
+    this.comparison=new Comparison(lesson,v,this.forecast.current.wet,other,seed.delta,baseline)
     this.lesson=new Attempt(lesson,example)
     this.recording=new Recording(this.race)
     this.resetCamera=true;this.screen='drive';this.newBest=false;this.toastTime=0

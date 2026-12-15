@@ -217,6 +217,14 @@ export class Menus{
       const button=(ev.target as HTMLElement).closest<HTMLElement>('[data-idx]')
       if(button)this.active(Number(button.dataset.idx))
     })
+    const match=location.hash||document.documentElement.dataset.match
+    if(match?.startsWith('#test=')){
+      const draft=new HandlingLab(game,this.lessonIndex)
+      if(draft.fromLink(match)){
+        game.parent='home';game.screen='lab'
+        this.lab=draft
+      }
+    }
     this.render()
   }
   active(i:number){
@@ -759,7 +767,7 @@ export class Menus{
       const id=this.lessonIndex=g.lesson.lesson.id
       const score=g.lesson.blocked?0:r.drift.total,won=r.outcome==='won'
       const retry:Item={title:'Retry '+g.model,icon:'reset',run:restart}
-      const swap:Item={title:'Switch to '+(g.player.handling?'A':g.experiment.name),icon:'reset',run:()=>this.act('view')}
+      const swap:Item={title:'Switch to '+(g.swapTarget?.name??'A'),icon:'reset',run:()=>this.act('view')}
       const next:Item={title:id===6?'Full descent':'Next hairpin',icon:'arrow',run:()=>{
         if(id===6)g.begin(events.findIndex(e=>e.bends))
         else g.startLesson(id+1,false,g.guideMode===0,g.entryDelta,g.testSetup)
@@ -799,7 +807,7 @@ export class Menus{
         ${hot(this.pad?'A':'Space','<span class="take-play"></span>','start')}
         ${hot('← →','Seek 5 s','right')}
         ${hot('↑ ↓','Speed','previous')}${hot(this.pad?'RB':'C','Camera','change')}
-        ${g.comparison?hot(this.pad?'View':'K','Swap A/B','reference'):''}
+        ${g.comparison?hot(this.pad?'View':'K','Swap car','reference'):''}
         ${t.rival?hot(this.pad?'Y':'G','<span class="take-owner"></span>','garage'):''}
         ${hot(this.pad?'RS':'P','Photo','photo')}${hot(this.pad?'X':'V','Hide','view')}
         </div></div>`

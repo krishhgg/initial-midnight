@@ -1,0 +1,113 @@
+import assert from 'node:assert/strict'
+import {resolve} from 'node:path'
+import {pathToFileURL} from 'node:url'
+import {playwrightContainer} from './test-page.mjs'
+
+process.env.BUILD??='release/AE86.html'
+process.env.TAG??='direct'
+const {page,shot,browser,errors}=await playwrightContainer()
+const rows=page.locator('#menus.lab .entry')
+const press=key=>page.keyboard.press(key)
+const read=()=>page.locator('.lab .cta').innerText()
+const check=async()=>{
+  assert.ok(await page.evaluate(()=>{
+    const p=document.querySelector('.lab .shelf p').getBoundingClientRect()
+    const strip=document.querySelector('.lab .strip').getBoundingClientRect()
+    const top=document.querySelector('.lab .shelf').getBoundingClientRect().top
+    return top>=0&&p.bottom<strip.top
+  }),'Test setup exceeds available screen height')
+}
+try{
+  const text=await rows.allInnerTexts()
+  assert.equal(text.length,9)
+  assert.match(text[0],/AE86/i)
+  assert.match(text[1],/01/)
+  assert.match(text[3],/Clear/i)
+  assert.match(text[4],/Full/i)
+  assert.match(text[5],/Automatic/i)
+  assert.match(text[6],/Factory/i)
+  const match=text[7].match(/B\d+/)[0]
+  assert.match(text[8],/B05/)
+  assert.ok((await read()).includes(match))
+  await shot('open')
+  await check()
+  for(const [width,height] of [[1280,720],[1366,768],[1440,900],[1024,768],[1920,810]]){
+    await page.setViewportSize({width,height})
+    await page.waitForTimeout(170)
+    await shot('layout'+width+'x'+height)
+    await check()
+  }
+  await page.setViewportSize({width:1440,height:810})
+  await press('v')
+  assert.match(await read(),/B05/)
+  await press('Enter')
+  await page.waitForSelector('#menus.drive')
+  await page.waitForTimeout(910)
+  await shot('reference')
+  await press('v')
+  await page.waitForTimeout(790)
+  await shot('candidate')
+  await press('Escape')
+  await page.getByText('Test setup',{exact:true}).click()
+  assert.deepEqual(await rows.allInnerTexts(),text)
+  assert.ok((await read()).includes(match))
+  await press('Enter')
+  await page.waitForSelector('#menus.drive')
+  await page.waitForTimeout(2880)
+  await page.keyboard.down('d')
+  await page.keyboard.down('Space')
+  await page.waitForTimeout(225)
+  await page.keyboard.up('Space')
+  await page.keyboard.down('w')
+  // Keep the gas down, then unwind as the last arrows come into view.
+  // The wall-clock test deliberately allows a frame of input jitter.
+  const hold=performance.now()
+  await page.waitForTimeout(2140)
+  await shot('drift')
+  await page.waitForTimeout(Math.max(0,4170-(performance.now()-hold)))
+  await page.keyboard.up('d')
+  await page.waitForSelector('.results .paired',{timeout:30000})
+  await page.keyboard.up('w')
+  console.log('Result',await page.innerText('.result-value'))
+  await shot('results')
+  const result=await page.locator('.paired').innerText()
+  assert.ok(result.includes('B05')&&result.includes(match))
+  assert.match(result,new RegExp(match+'\\s*· You','i'))
+  const save=page.waitForEvent('download',{timeout:4000})
+  await page.getByText('Save telemetry',{exact:true}).click()
+  const download=await save
+  assert.ok(download.suggestedFilename().endsWith('-hairpin1-B05-'+match+'.csv'))
+  await download.saveAs('artifacts/'+process.env.TAG+'-telemetry.csv')
+  await page.getByText('Compare replays',{exact:true}).click()
+  await page.waitForSelector('.coach-call')
+  await page.waitForTimeout(335)
+  assert.ok((await page.innerText('.coach-call')).includes(match))
+  await press('k')
+  await page.waitForTimeout(330)
+  assert.match(await page.innerText('.coach-call'),/B05/i)
+  await shot('swapped')
+  await page.goto(pathToFileURL(resolve('release/Compare.html')).href)
+  assert.match(await page.locator('#drive').getAttribute('href'),/Play.html#test=AE86,1,B05,B\d{2}/)
+  await page.selectOption('#car',{label:'S15'})
+  await page.selectOption('#wet',{index:1})
+  await page.selectOption('#second',{index:0})
+  assert.equal(await page.locator('#drive').getAttribute('href'),'Play.html#test=S15,2,B05,A')
+  const launch=page.waitForEvent('popup')
+  await page.locator('#drive').click()
+  const test=await launch
+  test.on('pageerror',e=>errors.push(e.message))
+  await test.waitForSelector('#menus.lab .entry',{timeout:45000})
+  const draft=await test.locator('.lab .entry').allInnerTexts()
+  assert.match(draft[0],/S15/)
+  assert.match(draft[3],/Rainstorm/i)
+  assert.match(draft[7],/B05/)
+  assert.match(draft[8],/Original/i)
+  assert.match(await test.innerText('.lab .cta'),/Original/i)
+  await test.keyboard.press('Escape')
+  await test.waitForSelector('#menus.home')
+  await test.getByText('Handling test',{exact:true}).click()
+  assert.match(await test.innerText('.lab .cta'),/Original/i)
+  assert.ok((await test.locator('.lab .entry').nth(7).innerText()).includes(match))
+  assert.deepEqual(errors,[])
+  console.log('Direct pair, swap, retry, live keyboard, CSV, replay, web links and cancellation passed.',result.slice(0,102))
+}finally{await browser.close()}

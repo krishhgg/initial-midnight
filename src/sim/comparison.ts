@@ -44,7 +44,7 @@ export class Comparison {
   elapsed=0
   opacity=0
   stopped=false
-  constructor(lesson:Lesson,source:Vehicle,wet:number,other:Handling|undefined,delta=0){
+  constructor(lesson:Lesson,source:Vehicle,wet:number,other:Handling|undefined,delta=0,readonly baseline?:Handling){
     const v=this.car=new Vehicle(source.spec)
     v.handling=other
     const {setup,manual,launch,assist,oilC,waterC,odometer,fuel,windowTravel}=source
@@ -53,9 +53,9 @@ export class Comparison {
     this.take=new Recording(this.race)
     this.driving=new Stats(source.handling?.name??'A')
     this.other=new Stats(other?.name??'A')
-    this.trace=new HandlingTrace(lesson.id,this.driving.name,this.rows[1].name,source)
+    this.trace=new HandlingTrace(lesson.id,this.driving.name,this.rows[1].name,source,baseline?.name)
   }
-  get rows(){return this.driving.name==='A'?[this.driving,this.other]:[this.other,this.driving]}
+  get rows(){return this.driving.name===(this.baseline?.name??'A')?[this.driving,this.other]:[this.other,this.driving]}
   tick(r:Race,input:Input,weather:Forecast,clock:number,lights:number,practice:Practice){
     const v=this.car
     v.assist=r.car.assist;v.launch=r.car.launch;v.manual=r.car.manual

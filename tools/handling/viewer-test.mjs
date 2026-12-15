@@ -74,7 +74,7 @@ try{
   assert.equal(await page.innerText('#status'),'')
   await page.locator('#time').press('End')
   await check()
-  assert.equal(await page.innerText('#a'),'A')
+  assert.equal(await page.innerText('#a'),field(last,'baseline')??'A')
   assert.equal(await page.innerText('#b'),field(last,'candidate'))
   for(const k of ['a','b']){
     const n=Math.abs(Number(field(last,k+'_slip_deg')))
