@@ -1,6 +1,7 @@
 import {cars} from '../../src/sim/cars'
 import {manualLink} from './manual'
 import {pressure} from './pressure'
+import {sustainedFit} from './sustained'
 import {roadPanel} from './roadGrip'
 import {releaseFit} from './regrip'
 import {roadRun} from './drivers'
@@ -29,7 +30,9 @@ export const check:Trial[]=[
   {car:6,wet:0,speed:16.3,left:true},
 ]
 export type Section='entry'|'throttle'|'recovery'|'links'|'grip'|'road'|'brakes'|'pedal'|'counter'|'balance'|'speed'|'manual'|'line'
-export function evaluate(m:Model,validate=false,track=true,detail=false,extended=false,broad=false,robust=false,durable=false,grippy=false,road=false){
+export interface Suite {level:number,validate?:boolean,track?:boolean,detail?:boolean}
+export function evaluate(m:Model,{level,validate=false,track=true,detail=false}:Suite){
+  const extended=level>=3,broad=level>=4,robust=level>=5,durable=level>=6,grippy=level>=8,road=level>=9
   const results={entry:0,throttle:0,recovery:0,links:0,grip:0,road:0,brakes:0,pedal:0,counter:0,balance:0,speed:0,manual:0,line:0}
   const trials=validate?check:learn
   const log:{id:string,key:Section,error:number}[]=[]
@@ -271,6 +274,7 @@ export function evaluate(m:Model,validate=false,track=true,detail=false,extended
       cost('line',a.anglePeak,18,34,6,w)
     }
   }
+  if(level>=11)Object.assign(results,sustainedFit(m,validate,track))
   const score=Object.values(results).reduce((s,x)=>s+x,0)
   return {score:Number.isFinite(score)?score:1e6,results,log}
 }

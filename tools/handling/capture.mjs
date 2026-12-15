@@ -1,13 +1,22 @@
 // Render the same 120 Hz controls twice. Composite instruments after the
 // WebGPU pass and encode offline. This is deliberately separate from timing.
-import {open,writeFile,rm} from 'node:fs/promises'
+import {open,writeFile,rm,readFile} from 'node:fs/promises'
 import {spawnSync} from 'node:child_process'
 import {strict as assert} from 'node:assert'
 import {harness} from './harness.mjs'
 import {renderAudio} from '../soundtrack.mjs'
+import {heldRun} from './holdLine.ts'
 import {roadRun} from './drivers.ts'
 import candidate from '../../src/sim/candidate.ts'
 
+async function version(name){
+  if(!name||name==='A')return undefined
+  assert.match(name,/^B[0-9]{2}$/)
+  const v=JSON.parse(await readFile('src/sim/'+name+'.json','utf8'))
+  assert.equal(v.name,name)
+  return v
+}
+const left=await version(process.env.LEFT),right=await version(process.env.RIGHT)??candidate
 const shots=JSON.parse(process.env.SHOTS??'null')??[
   {car:5,bend:3,weather:1,keys:true,driver:'B',start:1.2,seconds:7.6},
   {car:5,bend:0,weather:2,keys:false,driver:'A',start:1.15,seconds:7.6},
@@ -29,7 +38,7 @@ try{
   const tapes=shots.map(s=>{
     const wet=[.57,0,1,.726][s.weather]
     assert.ok(wet!==undefined)
-    const run=roadRun({...s,wet},s.driver==='A'?undefined:candidate,true)
+    const run=(s.tap?heldRun:roadRun)({...s,wet},s.driver==='A'?left:right,true)
     assert.ok(run.inputs.length>(s.start+s.seconds)*120,'Input recording ended before the cut')
     return run.inputs
   })
@@ -38,7 +47,7 @@ try{
     const soundtrack=[]
     const sides=[]
     for(const [index,shot] of shots.entries()){
-      const data=await page.evaluate(async({shot,tape,width,height,fps,view,side,index,quick})=>{
+      const data=await page.evaluate(async({shot,tape,width,height,fps,view,side,index,quick,profile})=>{
         const {session:g,effects,renderer,ui,camera,audio,setClock,clear}=dev
         const {car,bend,weather,keys,start,seconds}=shot
         const n=Math.round(fps*seconds),lead=Math.round((start+.55)*fps)
@@ -64,10 +73,10 @@ try{
         g.settings.manual=false;g.settings.launch=true
         g.settings.steering=2;g.settings.camera=0;g.settings.graphics=2
         g.condition(weather,true);g.changeCar(car)
-        g.player.handling=side?tools.candidate:undefined
+        g.player.handling=profile
         g.player.oilC=71;g.player.waterC=76;g.player.odometer=0;g.player.fuel=1
         g.worldTime=14
-        g.startLesson(bend,false,true)
+        g.startLesson(bend,false,true,shot.delta??0,shot.setup??-1)
         g.guideMode=2
         const v=g.player,r=g.race
         const mix=new tools.Mix(),sounds=[]
@@ -75,8 +84,9 @@ try{
         ui.open('drive');ui.actionSeconds=18;clear();setClock(14)
         renderer.valid=false;g.resetCamera=true;camera.mode=0
         const none={throttle:0,steer:0,brake:0,handbrake:0}
-        let k=0,cmd=none
+        let k=0,ticks=0,cmd=none
         g.tick=()=>{
+          ticks++
           cmd=r.elapsed< -1/120?none:tape[k++]
           if(!cmd)throw Error('Unrecorded input at '+k)
           window.rawTick(cmd)
@@ -96,8 +106,13 @@ try{
           if(signed){c.fillStyle='#fefefe';c.fillRect(x+95,1046,2,13)}
         }
         const series=[]
+        // Keep frame boundaries away from floating-point equality in
+        // the accumulator. This leaves a 0.125 ms remainder throughout.
+        window.captureClock+=.125
         for(let i=-lead;i<n;i++){
+          ticks=0
           stepFrame(window.captureClock+=1000/fps)
+          if(ticks!==2)throw Error('Expected two physics steps. Got '+ticks+' at frame '+i)
           if(i<0)continue
           if(g.screen!=='drive')throw Error('Run ended early in cut '+index+' at '+r.elapsed)
           const slip=v.slip*180/Math.PI,yaw=v.yaw*180/Math.PI
@@ -105,7 +120,7 @@ try{
           c.drawImage(world,0,114,width,view)
           c.fillStyle=color;c.fillRect(0,108,width,6)
           c.fillStyle='#08141e';c.fillRect(side?0:width-2,0,2,height)
-          words((side?g.model+'    EXPERIMENTAL':'A    ORIGINAL'),34,56,42,color)
+          words(g.model+(side?'    EXPERIMENTAL':profile?'    EARLIER BUILD':'    ORIGINAL'),34,56,42,color)
           const weatherName=['DAMP','DRY','RAIN','NIGHT'][weather]
           words(v.spec.chassis+'    /    NANASE 0'+(bend+1)+'    /    '+weatherName,34,87,18,'#ecf2f6',false,true)
           words((keys?'KEYBOARD':'GAMEPAD')+'    /    SAME INPUTS',width-34,43,17,'#bfced9',true,true)
@@ -115,7 +130,7 @@ try{
             words(value,x,996,35)
           }
           display(34,'SPEED',Math.round(v.kmh)+' km/h')
-          display(268,'SLIP',slip.toFixed(1)+'°')
+          display(268,'SLIP',(Math.round(slip*10)/10).toFixed(1)+'°')
           display(502,'YAW RATE',Math.round(yaw)+'°/s')
           display(736,'GEAR',String(v.gear))
           inputs('STEER',cmd.steer,34,color,true)
@@ -134,7 +149,7 @@ try{
         }
         await encoder.flush();await pending;encoder.close()
         return {sounds,series,n,lead,model:g.model}
-      },{shot,tape:tapes[index],width,height,fps,view,side,index,quick:!!process.env.QUICK})
+      },{shot,tape:tapes[index],width,height,fps,view,side,index,profile:side?right:left,quick:!!process.env.QUICK})
       assert.deepEqual(problems,[])
       assert.equal(data.sounds.length,data.n+data.lead)
       const {wav}=renderAudio(data.sounds,fps)
@@ -157,7 +172,7 @@ try{
     const b=logs[1][i][j]
     assert.equal(r[0],b[0]);assert.equal(r[1],b[1]);assert.deepEqual(r.slice(7,11),b.slice(7,11))
   }
-  await writeFile(dir+'.json',JSON.stringify({shots,logs}))
+  await writeFile(dir+'.json',JSON.stringify({left:left?.name??'A',right:right.name,shots,logs}))
   const video=side=>['-r',String(fps),'-f','h264','-i',dir+side+'.h264']
   const sound=side=>['-f','s16le','-ar','48000','-ac','2','-i',dir+side+'.pcm']
   const ff=spawnSync('ffmpeg',['-loglevel','error','-y',...video(0),...video(1),...sound(0),...sound(1),
