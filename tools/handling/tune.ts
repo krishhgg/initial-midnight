@@ -16,7 +16,7 @@ const original={
 } satisfies Record<Exclude<keyof Profile,'name'>,[number,number]>
 
 const {env}=process
-const broad=env.BROAD==='1',extended=broad||env.EXTENDED==='1'
+const robust=env.ROBUST==='1',broad=robust||env.BROAD==='1',extended=broad||env.EXTENDED==='1'
 const expanded={
   ...original,preload:[.004,.09],progression:[.13,.48],follow:[.22,1.04],
   saturation:[.1,.47],fadeAngle:[.16,.74],unsprung:[.08,.37],balance:[9.6,17.2],
@@ -47,7 +47,7 @@ async function batch(models:Profile[]){
         const fail=(err:unknown)=>reject(err)
         worker.once('error',fail)
         worker.once('message',(r:Result)=>{worker.off('error',fail);resolve(r)})
-        worker.postMessage({model:models[index],track,validate:false,extended,broad})
+        worker.postMessage({model:models[index],track,validate:false,extended,broad,robust})
       })
     }
   }))
@@ -73,13 +73,13 @@ async function climb(){
   const bests:Result[]=[first]
   const snapshot=()=>{
     const best=elite[0]
-    const pack={seed,generations,width,track,extended,broad,first,best,gains,
+    const pack={seed,generations,width,track,extended,broad,robust,first,best,gains,
       finalists:bests.filter((_,i)=>i%10===0).slice(-8)}
     writeFileSync(path,JSON.stringify(pack,null,2)+'\n')
   }
   const started=Date.now()
   for(let step=1;step<=generations;step++){
-    const scale=.134*Math.exp(-3.15*step/generations)+.005
+    const scale=Number(env.RADIUS??.134)*Math.exp(-3.15*step/generations)+Number(env.MIN_STEP??.005)
     const models=Array.from({length:width},(_,i)=>{
       const parent=i<width/2?elite[0]:choose(elite)
       const spread=i%4===0?.38:i%4===1?2.1:1
@@ -98,7 +98,7 @@ async function climb(){
     }
   }
   for(const model of [undefined,pilot,start,elite[0].model]){
-    console.log(model?.name??'A',...([false,true].map(v=>evaluate(model,v,track,false,extended,broad).score.toFixed(4))))
+    console.log(model?.name??'A',...([false,true].map(v=>evaluate(model,v,track,false,extended,broad,robust).score.toFixed(4))))
   }
   console.log(path)
 }

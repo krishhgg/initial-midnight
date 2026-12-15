@@ -113,3 +113,25 @@ test('the second gearbox sees manual commands and cannot mutate the first gearbo
   g.cycleReference();assert.equal(g.reference,twin)
   g.quitRace();g.begin(0);assert.equal(g.comparison,undefined)
 })
+
+test('the isolated experiment never reads or overwrites the original garage',()=>{
+  const original=JSON.stringify({car:6,odometer:[121],manual:true})
+  const store=new Map([['kasane.1',original],['kasane.ghost.1.0','original']])
+  const before=Object.getOwnPropertyDescriptor(globalThis,'localStorage')
+  Object.defineProperty(globalThis,'localStorage',{configurable:true,value:{
+    getItem:(k:string)=>store.get(k)??null,setItem:(k:string,v:string)=>store.set(k,v),
+  }})
+  try{
+    const g=new Session()
+    assert.equal(g.settings.car,0)
+    g.changeCar(4);g.switchModel();g.save()
+    assert.equal(store.get('kasane.1'),original)
+    assert.equal(store.get('kasane.ghost.1.0'),'original')
+    const next=new Session()
+    assert.equal(next.settings.car,4)
+    assert.equal(next.model,'A')
+  }finally{
+    if(before)Object.defineProperty(globalThis,'localStorage',before)
+    else Reflect.deleteProperty(globalThis,'localStorage')
+  }
+})

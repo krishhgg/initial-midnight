@@ -2,7 +2,7 @@ import {cars} from '../../src/sim/cars'
 import {manualLink} from './manual'
 import {roadRun} from './drivers'
 import {keyboardLine} from '../keyline'
-import {corner,slide,straight,throttlePair,type Model,type Trial} from './probes'
+import {corner,slide,straight,trailBrake,throttlePair,type Model,type Trial} from './probes'
 
 // These are targets chosen for the game. Units and reference notes live in
 // docs/driving-references.md. Neither film pixels nor drift points enter the loss.
@@ -26,7 +26,7 @@ export const check:Trial[]=[
   {car:6,wet:0,speed:16.3,left:true},
 ]
 export type Section='entry'|'throttle'|'recovery'|'links'|'grip'|'road'|'brakes'|'pedal'|'counter'|'balance'|'speed'|'manual'|'line'
-export function evaluate(m:Model,validate=false,track=true,detail=false,extended=false,broad=false){
+export function evaluate(m:Model,validate=false,track=true,detail=false,extended=false,broad=false,robust=false){
   const results={entry:0,throttle:0,recovery:0,links:0,grip:0,road:0,brakes:0,pedal:0,counter:0,balance:0,speed:0,manual:0,line:0}
   const trials=validate?check:learn
   const log:{id:string,key:Section,error:number}[]=[]
@@ -210,6 +210,37 @@ export function evaluate(m:Model,validate=false,track=true,detail=false,extended
         cost('line',a.anglePeak,16,36,9,w*.57)
         cost('line',a.slide,cars[car].awd?.51:.85,4,.52,w*.51)
       }
+    }
+  }
+  if(robust){
+    for(const car of (validate?[1,3,4]:[0,2,5,6])){
+      const wet=car%2===0?1:0
+      const t={car,speed:validate?27.4:30,wet,left:car%2===1}
+      const brake=trailBrake(t,m)
+      const grip=cars[car].grip*(1-.255*wet)
+      id='trail'+car
+      cost('brakes',brake.reverse,0,3.1,2,.16)
+      cost('brakes',brake.peakBeta,0,5.26,2,.21)
+      cost('brakes',brake.g,.8*grip,1.1*grip,.048,.15)
+      cost('brakes',brake.brakeG,.78*grip,1.12*grip,.092,.2)
+      cost('brakes',brake.rearLock,0,.025,.12,.26)
+    }
+    const variable=validate?[
+      [4,1,.41,0,14,.7],[0,3,0,1,17,1.44],[4,2,.31,0,16,-.67],
+      [3,6,.36,1,19,1.67],[5,4,.67,0,13,.21],[2,6,.73,0,11,-1.31],
+    ]:[
+      [5,5,0,0,12,0],[5,0,.66,0,12,0],[2,0,.1,0,16,-1.7],[5,0,.95,0,16,-1.7],
+      [5,5,.55,0,16,-1.7],[2,5,.57,1,14,1.75],[3,5,1,1,14,1.75],[0,5,0,1,14,1.75],
+      [2,3,1,1,16,-1.7],[6,3,0,0,16,-1.7],[1,3,.57,1,16,-1.7],[1,1,.26,0,13,1.23],
+    ]
+    if(track)for(const [bend,car,wet,key,reaction,late] of variable){
+      const a=roadRun({car,bend,wet,keys:!!key,late,reaction},m)
+      const w=1/variable.length
+      id='vary'+bend+'/'+car
+      cost('line',+a.rail,0,0,.089,w)
+      cost('line',+a.cleared,1,1,.335,w)
+      cost('line',a.offset,0,3.01,1,w*.98)
+      cost('line',a.anglePeak,15,38,9,w*.55)
     }
   }
   const score=Object.values(results).reduce((s,x)=>s+x,0)

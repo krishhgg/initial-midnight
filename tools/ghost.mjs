@@ -36,7 +36,7 @@ try{
     g.worldTime+=1/120
   }
   ui.open('results')
-  return {outcome:r.outcome,seconds:g.settings.records[10],bytes:localStorage.getItem('kasane.ghost.1.10')?.length}
+  return {outcome:r.outcome,seconds:g.settings.records[10],bytes:localStorage.getItem('kasane.handling.ghost.1.10')?.length}
  })
  console.log(best)
  assert.ok(best.bytes>14000)

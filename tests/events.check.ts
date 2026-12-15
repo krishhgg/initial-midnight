@@ -103,7 +103,7 @@ test('finish, personal best, successful event and vehicle preferences survive a 
     game.race!.outcome='lost'
     game.tick(idle)
     assert.equal(prefs().records[1],old)
-    store.set('kasane.1','garbage')
+    store.set('kasane.handling.1','garbage')
     assert.equal(prefs().car,0)
   }finally{Reflect.deleteProperty(globalThis,'localStorage')}
 })

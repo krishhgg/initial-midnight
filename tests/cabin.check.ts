@@ -45,7 +45,7 @@ test('Each car keeps a separate odometer across travel, recovery, events and rel
     assert.ok(loaded.settings.odometer[2]>23)
     assert.equal(loaded.settings.odometer[3],0)
     loaded.save()
-    data.set('kasane.1','{"odometer":[-2,null,"NaN"],"tank":[1.12,0,""]}')
+    data.set('kasane.handling.1','{"odometer":[-2,null,"NaN"],"tank":[1.12,0,""]}')
     const settings=new Session().settings
     assert.ok(settings.tank.every(v=>v>=.048&&v<=1))
     assert.ok(settings.odometer.every(v=>v===0))

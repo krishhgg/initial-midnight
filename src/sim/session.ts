@@ -1,4 +1,4 @@
-import candidate from './B04.json'
+import candidate from './candidate'
 import {Comparison,guides,rollingDelay} from './comparison'
 import {TireState} from './handling'
 import {washPanels} from './deposits'
