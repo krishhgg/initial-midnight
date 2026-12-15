@@ -4,6 +4,7 @@ import second from './B02.json'
 import third from './B03.json'
 import fifth from './B05.json'
 import sixth from './B06.json'
+import eighth from './B08.json'
 
 // A missing profile always selects the original force calculation.
 export const pilot={
@@ -46,7 +47,19 @@ export type ContactProfile=typeof contact
 export function loaded(t:Handling|undefined):t is ContactProfile{
   return t?.patch!==undefined
 }
-export type Handling=typeof pilot & Partial<ContactProfile>
+export const roadFeel={
+  ...eighth,name:'B09',curveLimit:.85,curveDamping:.154,loadBudget:.25,angleReserve:.078,
+  powerRelease:.933,roadSpeed:26.4,roadStart:7.1,travelLimit:.46,
+  roadAttack:.089,roadDrain:.32,axleCut:.94,windUp:.127,
+  slipSpeed:.146,roadBeta:.059,alignLimit:.51,
+  cornerDrive:.405,driveFade:.086,steerLoad:.36,axleRate:.867,
+  reach:.47,casterLoad:.343,releaseTime:.88,
+}
+export type RoadProfile=typeof roadFeel
+export function roadProfile(t:Handling|undefined):t is RoadProfile{
+  return t?.curveLimit!==undefined
+}
+export type Handling=typeof pilot & Partial<RoadProfile>
 export type Evolved=typeof evolution
 export function evolved(t:Handling|undefined):t is Evolved{
   return t?.highLock!==undefined
@@ -70,7 +83,9 @@ export class TireState {
   gas=0
   coast=0
   center=0
+  initiate=0
   regulate=0
+  reserve=0
   flex=0
   lock=0
   brakeDive=0
@@ -81,14 +96,41 @@ export class TireState {
   ay=0
 }
 
+function rolling(v:Vehicle,t:RoadProfile){
+  // Use true speed to keep the steering budget stable if the nose
+  // rotates under power. Reverse and parking maneuvers use full lock.
+  return mix(t.reach,1,smooth(t.roadStart,t.roadSpeed,v.speed))*smooth(2,9,v.u)*
+    (1-Math.max(v.hand,v.clutch,v.response.initiate))**2
+}
+
+export function cornerPower(v:Vehicle,t:RoadProfile,force:number,bias:number,wet:number,dt:number){
+  const s=v.response
+  const mu=v.spec.grip*(1-.255*wet)
+  const lateral=Math.max(Math.abs(v.yaw)*v.speed,Math.abs(v.ay))/Math.max(1,mu*9.80665)
+  const ask=Math.abs(v.steer)*(v.speed*v.speed+24)/(v.spec.wheelbase*mu*9.80665)
+  const turning=smooth(.08,t.axleRate,Math.max(lateral,ask*t.steerLoad))
+  const load=v.loads[2]+v.loads[3]
+  const allowed=load*mu*t.cornerDrive
+  const engine=force*v.throttle*(1-bias)
+  const cut=clamp(1-allowed/Math.max(500,engine),0,.8)
+  const demand=load>0?rolling(v,t)*turning*cut:0
+  // Reserve lateral tire force by easing engine torque as the axle
+  // loads up. Gradually hand it back when the driver straightens.
+  s.reserve=damp(s.reserve,demand,demand>s.reserve?24:1/t.driveFade,dt)
+  return v.assist*s.reserve
+}
+
 export function driveSlip(v:Vehicle,t:ContactProfile,dt:number){
   const s=v.response
   // Smooth power at the driven axle. Use both wheel speeds so an
   // unloaded inside tire alone cannot cut the driver's torque.
   const [,,left,right]=v.longitudinalSlip
-  const rotation=smooth(.034,.225,Math.abs(v.slip))*smooth(4,12,v.u)
+  const roll=roadProfile(t)?rolling(v,t):0
+  const loaded=smooth(.024,.118,Math.abs(v.slip))
+  const rotation=mix(smooth(.034,.225,Math.abs(v.slip)),loaded,roll)*smooth(4,12,v.u)
   const weighted=Math.min(left,right)*.63+Math.max(left,right)*.37
-  const allowed=t.overspeed+smooth(42,53,v.setup.lock)*.144
+  const allowance=t.overspeed+smooth(42,53,v.setup.lock)*.144
+  const allowed=roadProfile(t)?mix(allowance,t.windUp,roll*t.axleCut):allowance
   const excess=smooth(allowed*.67,allowed*1.37,weighted)
   const demand=t.slipCut*rotation*excess*(1-v.hand)*(1-v.clutch)
   s.regulate=damp(s.regulate,demand,t.wheelResponse,dt)
@@ -147,7 +189,19 @@ export function shiftProtection(v:Vehicle,t:Profile,dt:number){
 
 function selfAlign(v:Vehicle,t:Profile,request:number,maxTurn:number,rack:number,dt:number,wet:number){
   const beta=v.slip,slide=Math.abs(beta),speed=smooth(3.5,9,v.u)
-  const drift=smooth(.054,refined(t)?t.angleBlend:.245,slide)*speed
+  const roadTune=roadProfile(t)?t:undefined
+  if(roadTune){
+    // Deliberate rotation can continue through a linked turn. A small
+    // disturbance at speed should keep the available tire reserve.
+    const s=v.response
+    const kick=Math.max(v.hand,smooth(.4,2.4,v.clutchImpulse))
+    const rotating=Math.max(smooth(.034,.158,slide),smooth(.46,1,Math.abs(v.yaw)))
+    const rate=kick>s.initiate?29:mix(5.8,.11,rotating)/roadTune.releaseTime
+    s.initiate=damp(s.initiate,kick,rate,dt)
+  }
+  const locked=roadTune?rolling(v,roadTune):0
+  const reserveAngle=roadTune?roadTune.angleReserve*locked:0
+  const drift=smooth(.054+reserveAngle,(refined(t)?t.angleBlend:.245)+reserveAngle,slide)*speed
   const unwind=smooth(.014,.228,beta*request)
   const power=smooth(.05,1,v.throttle)*(1-v.hand)
   const base=request*maxTurn
@@ -169,12 +223,34 @@ function selfAlign(v:Vehicle,t:Profile,request:number,maxTurn:number,rack:number
   const fast=evolved(t)?t.highLock*smooth(26,48,v.speed):0
   const braking=evolved(t)?t.brakeTurn*v.braking:0
   const needed=radius*t.roadGain+t.roadLock*(1-.64*wet)*(1-fast*(1-.59*wet))+extra+braking
-  const active=Math.max(v.hand,v.clutch,(refined(t)?t.powerRack:.38)*smooth(.68,1,v.throttle))
+  const powerRoom=roadTune?1-roadTune.powerRelease*locked:1
+  const active=Math.max(v.hand,v.clutch,(refined(t)?t.powerRack:.38)*smooth(.68,1,v.throttle)*powerRoom)
   const factor=clamp((1-needed/maxTurn)*smooth(8,19,v.u))*(1-smooth(.015,.43,active))
   const room=1-factor
   const shape=refined(t)?1-t.roadShape*room:1
   const speedRack=maxTurn*room*Math.tanh(request*shape/room)/Math.tanh(shape/room)
-  const road=speedRack+(t.roadAlign*beta-t.roadDamping*v.yaw)*speed
+  let road=speedRack+(t.roadAlign*beta-t.roadDamping*v.yaw)*speed
+  if(roadTune&&locked>0){
+    // Estimate the cornering force left after asking the driven tires to
+    // accelerate. Trim excess rack travel as yaw approaches that budget.
+    // Handbrake, clutch and established slides retain the extra lock.
+    const fx=Math.abs(v.tireFx[2]+v.tireFx[3])
+    const demand=clamp(fx/Math.max(500,grip*(v.loads[2]+v.loads[3])))
+    const available=grip*9.80665*(1-roadTune.loadBudget*demand*demand)
+    const limit=roadTune.curveLimit*available/Math.max(3,v.u)
+    const extra=Math.max(0,Math.abs(v.yaw)-limit)
+    const trim=roadTune.curveDamping*extra
+    const power=.41+.59*smooth(.21,.86,v.throttle)
+    road-=Math.sign(v.yaw)*locked*power*Math.min(maxTurn*roadTune.travelLimit,trim)
+    const local=Math.atan2(v.v+v.frontAxle*v.yaw,Math.max(2,v.u))
+    const attack=roadTune.roadAttack*(1-roadTune.roadDrain*demand)/v.spec.stiffness
+    const turning=smooth(0,.18,Math.abs(request))
+    const approach=clamp(road,local-attack,local+attack)
+    road=mix(road,approach,locked*power*turning)
+    const rate=(v.response.ay*v.u-v.response.ax*v.v)/Math.max(25,v.speed*v.speed)-v.yaw
+    const alignment=rate*roadTune.slipSpeed+Math.sign(beta)*Math.max(0,slide-roadTune.roadBeta)*roadTune.alignLimit
+    road+=locked*power*clamp(alignment,-.086,.086)*smooth(.011,roadTune.roadBeta,slide)
+  }
   let sliding=follow+reserve+balance
   let gain=v.assist
   if(refined(t)){
@@ -218,6 +294,11 @@ function selfAlign(v:Vehicle,t:Profile,request:number,maxTurn:number,rack:number
         torque-=t.bite*s.coast*(1-smooth(.035,.263,into))
         torque-=t.driveLean*smooth(.45,.95,gas)*smooth(.16,.46,slide)
       }
+    }
+    if(roadTune){
+      // As the front tires align with their direction of travel there
+      // is less force available for additional turn-in under power.
+      torque-=roadTune.casterLoad*locked*smooth(.062,.355,slide)*gas
     }
     const protection=t.ceiling*smooth(.56*limit,.98*limit,slide)
     const counter=balance*(1-t.releaseGain*.25*unwind)

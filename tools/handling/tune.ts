@@ -1,6 +1,6 @@
 import {Worker} from 'node:worker_threads'
 import {readFileSync,writeFileSync} from 'node:fs'
-import {development,pilot,refinement,evolution,modulation,contact,type ContactProfile,type Modulated,type Evolved,type Refined,type Profile} from '../../src/sim/handling'
+import {development,pilot,refinement,evolution,modulation,contact,roadFeel,type RoadProfile,type ContactProfile,type Modulated,type Evolved,type Refined,type Profile} from '../../src/sim/handling'
 import {random,clamp} from '../../src/sim/math'
 import {evaluate} from './fitness'
 
@@ -16,7 +16,8 @@ const original={
 } satisfies Record<Exclude<keyof Profile,'name'>,[number,number]>
 
 const {env}=process
-const grippy=env.GRIPPY==='1',durable=grippy||env.DURABLE==='1',robust=durable||env.ROBUST==='1',broad=robust||env.BROAD==='1',extended=broad||env.EXTENDED==='1'
+const road=env.ROAD==='1'
+const grippy=road||env.GRIPPY==='1',durable=grippy||env.DURABLE==='1',robust=durable||env.ROBUST==='1',broad=robust||env.BROAD==='1',extended=broad||env.EXTENDED==='1'
 const expanded={
   ...original,preload:[.004,.09],progression:[.13,.48],follow:[.22,1.04],
   saturation:[.1,.47],fadeAngle:[.16,.74],unsprung:[.08,.37],balance:[9.6,17.2],
@@ -29,17 +30,24 @@ const evolvedRanges={...expanded,highLock:[.06,.73],brakeTurn:[-.012,.043],throt
 const rollIn={...evolvedRanges,initialCatch:[.032,.21],fade:[.73,5.1],loadAngle:[.21,.725],gasLimit:[.51,.941],
   coupling:[.18,.91],freewheel:[.4,1.37],driveOn:[-.051,.057],lowGas:[-.046,.049],lateralDelay:[.03,.173],
 } satisfies Record<Exclude<keyof Modulated,'name'>,[number,number]>
-const ranges={...rollIn,patch:[.235,.753],adhesion:[.05,.93],engine:[.084,.293],bite:[-.017,.088],center:[.03,.2],
+const contactRanges={...rollIn,patch:[.235,.753],adhesion:[.05,.93],engine:[.084,.293],bite:[-.017,.088],center:[.03,.2],
   releaseSpeed:[13,38],returnDrag:[.24,.91],driveLean:[-.008,.098],spinClamp:[.011,.486],slideFriction:[.013,.29],
   overspeed:[.228,.625],slipCut:[.22,.759],wheelResponse:[13,44],
 } satisfies Record<Exclude<keyof ContactProfile,'name'>,[number,number]>
+const ranges={...contactRanges,curveLimit:[.65,.995],curveDamping:[.065,.38],loadBudget:[.03,.54],
+  angleReserve:[.024,.194],powerRelease:[.52,1],roadSpeed:[19,36],roadStart:[4,13],
+  travelLimit:[.18,.88],roadAttack:[.056,.143],roadDrain:[.065,.55],axleCut:[.4,1],
+  windUp:[.071,.24],slipSpeed:[.047,.296],roadBeta:[.031,.115],alignLimit:[.14,.87],
+  cornerDrive:[.22,.659],driveFade:[.034,.237],steerLoad:[.18,.678],axleRate:[.54,1.18],
+  reach:[.16,.72],casterLoad:[.12,.523],releaseTime:[.43,2.1],
+} satisfies Record<Exclude<keyof RoadProfile,'name'>,[number,number]>
 const radius=Number(env.RADIUS??.134),minStep=Number(env.MIN_STEP??.005)
-const keys=(extended?Object.keys(grippy?ranges:durable?rollIn:broad?evolvedRanges:expanded).filter(k=>!['loadTime','cutoff'].includes(k)&&(!grippy||k!=='closing')):Object.keys(original)) as (keyof typeof ranges)[]
+const keys=(extended?Object.keys(road?ranges:grippy?contactRanges:durable?rollIn:broad?evolvedRanges:expanded).filter(k=>!['loadTime','cutoff'].includes(k)&&(!grippy||k!=='closing')):Object.keys(original)) as (keyof typeof ranges)[]
 const seed=Number(env.SEED??91573),rand=random(seed)
 const generations=Number(env.STEPS??72),poolSize=Number(env.WORKERS??4)
 const width=Number(env.BATCH??12),track=env.TRACK!=='0'
 const path=env.OUT??'artifacts/tune-'+seed+'.json'
-const base=grippy?{...contact,name:'B08'}:durable?modulation:broad?evolution:extended?refinement:development
+const base=road?roadFeel:grippy?{...contact,name:'B08'}:durable?modulation:broad?evolution:extended?refinement:development
 const start:Profile=env.FROM?{...base,...JSON.parse(readFileSync(env.FROM,'utf8')).best.model,name:base.name}:base
 const workers=Array.from({length:poolSize},()=>new Worker(new URL('scorer.mjs',import.meta.url)))
 const integer=(n:number)=>Math.floor(rand()*n)
@@ -56,7 +64,7 @@ async function batch(models:Profile[]){
         const fail=(err:unknown)=>reject(err)
         worker.once('error',fail)
         worker.once('message',(r:Result)=>{worker.off('error',fail);resolve(r)})
-        worker.postMessage({model:models[index],track,validate:false,extended,broad,robust,durable,grippy})
+        worker.postMessage({model:models[index],track,validate:false,extended,broad,robust,durable,grippy,road})
       })
     }
   }))
@@ -64,7 +72,7 @@ async function batch(models:Profile[]){
 }
 
 const mutate=(base:Profile,scale:number,n:number)=>{
-  const child={...base} as ContactProfile
+  const child={...base} as RoadProfile
   for(let i=0;i<n;i++){
     const key=choose(keys),[low,high]=ranges[key]
     const jitter=(rand()+rand()+rand()-1.5)*2
@@ -82,7 +90,7 @@ async function climb(){
   const bests:Result[]=[first]
   const snapshot=()=>{
     const best=elite[0]
-    const pack={seed,generations,width,track,extended,broad,robust,durable,grippy,radius,minStep,first,best,gains,
+    const pack={seed,generations,width,track,extended,broad,robust,durable,grippy,road,radius,minStep,first,best,gains,
       finalists:bests.filter((_,i)=>i%10===0).slice(-8)}
     writeFileSync(path,JSON.stringify(pack,null,2)+'\n')
   }
@@ -107,7 +115,7 @@ async function climb(){
     }
   }
   for(const model of [undefined,pilot,start,elite[0].model]){
-    console.log(model?.name??'A',...([false,true].map(v=>evaluate(model,v,track,false,extended,broad,robust,durable,grippy).score.toFixed(4))))
+    console.log(model?.name??'A',...([false,true].map(v=>evaluate(model,v,track,false,extended,broad,robust,durable,grippy,road).score.toFixed(4))))
   }
   console.log(path)
 }

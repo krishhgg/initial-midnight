@@ -1,6 +1,7 @@
 import {cars} from '../../src/sim/cars'
 import {manualLink} from './manual'
 import {pressure} from './pressure'
+import {roadPanel} from './roadGrip'
 import {releaseFit} from './regrip'
 import {roadRun} from './drivers'
 import {keyboardLine} from '../keyline'
@@ -28,7 +29,7 @@ export const check:Trial[]=[
   {car:6,wet:0,speed:16.3,left:true},
 ]
 export type Section='entry'|'throttle'|'recovery'|'links'|'grip'|'road'|'brakes'|'pedal'|'counter'|'balance'|'speed'|'manual'|'line'
-export function evaluate(m:Model,validate=false,track=true,detail=false,extended=false,broad=false,robust=false,durable=false,grippy=false){
+export function evaluate(m:Model,validate=false,track=true,detail=false,extended=false,broad=false,robust=false,durable=false,grippy=false,road=false){
   const results={entry:0,throttle:0,recovery:0,links:0,grip:0,road:0,brakes:0,pedal:0,counter:0,balance:0,speed:0,manual:0,line:0}
   const trials=validate?check:learn
   const log:{id:string,key:Section,error:number}[]=[]
@@ -250,6 +251,25 @@ export function evaluate(m:Model,validate=false,track=true,detail=false,extended
     const release=releaseFit(m,validate)
     Object.assign(results,{support:release.support*2.9,unwind:release.unwind*2.32,coast:release.coast*3.2,
       correction:release.control*2.6,unload:release.power*1.7})
+  }
+  if(road){
+    const turn=roadPanel(m,validate)
+    Object.assign(results,{turn:turn.turnIn*3,straighten:turn.center*2,swerve:turn.lane*2,slow:turn.slow*2.5})
+    const cases=validate?
+      [[5,3,.88,1,16,-.61],[0,3,1,0,11,.89],[3,2,.56,0,15,-.32],[5,6,.96,1,18,.17],
+        [1,6,.37,1,15,1.13],[6,2,.1,0,14,-1],[0,0,.82,0,13,-1.2]]:
+      [[5,3,1,0,12,0],[5,6,0,1,18,0],[5,0,1,0,12,0],[5,4,.57,0,12,0],
+        [2,3,1,0,16,-1.7],[6,2,0,0,16,-1.7],[5,3,.45,0,16,-1.7],[5,1,1,0,16,-1.7],[5,2,.57,0,16,-1.7]]
+    if(track)for(const [bend,car,wet,key,reaction,late] of cases){
+      const a=roadRun({car,bend,wet,keys:!!key,reaction,late},m)
+      id='road'+bend+'/'+car
+      const w=1/cases.length
+      cost('line',a.impact,0,.85,.46,w*1.5)
+      cost('line',+a.cleared,1,1,.37,w)
+      cost('line',a.slide,.58,4,.131,w)
+      cost('line',a.offset,0,2.79,.95,w)
+      cost('line',a.anglePeak,18,34,6,w)
+    }
   }
   const score=Object.values(results).reduce((s,x)=>s+x,0)
   return {score:Number.isFinite(score)?score:1e6,results,log}

@@ -1,4 +1,4 @@
-import {axleTransfer,driveSlip,evolved,loaded,splitTorque,progressive,refined,steering,shiftProtection,tireAngle,TireState,type Handling,type Profile} from './handling'
+import {axleTransfer,cornerPower,roadProfile,driveSlip,evolved,loaded,splitTorque,progressive,refined,steering,shiftProtection,tireAngle,TireState,type Handling,type Profile} from './handling'
 import { angle, clamp, damp, hypot, mix, smooth } from './math'
 import {bruise,collision,impactWindow,scarFloats,yawInertia,type Hit} from './impact'
 import {roadLayers,fling} from './deposits'
@@ -196,6 +196,7 @@ export class Vehicle {
     this.boost=damp(this.boost,this.throttle*smooth(1650,4100,this.rpm),c.turbo?1/c.turbo:30,dt)
     const torque=Math.min(c.torque*(.66+.34*smooth(750,c.peak,this.rpm)),c.power*7023/this.rpm)
     const force=torque*ratio*.895/c.radius*(c.turbo?.69+.31*this.boost:1)
+    if(roadProfile(t)&&!this.starting)this.traction=Math.max(this.traction,cornerPower(this,t,force,bias,wet,dt))
     const limitRPM=reverse?4300:c.limit
     this.limiter=Math.max(0,this.limiter-dt)
     if(this.limiter<=0&&(drivenRPM>limitRPM&&this.clutch<.82||this.clutch>=.82&&this.rpm>c.limit))this.limiter=.058
