@@ -83,8 +83,9 @@ export function continuous(t:Handling|undefined):t is LongSlide{
 }
 export const correction={...longSlide,powerCaster:.69}
 export type Correction=typeof correction
-export type Handling=typeof pilot & Partial<Correction>
-function correcting(t:Handling):t is Correction{
+type Assisted=Correction & {supportGain?:number}
+export type Handling=typeof pilot & Partial<Assisted>
+function correcting(t:Handling):t is Assisted{
   return t.powerCaster!==undefined
 }
 export type Evolved=typeof evolution
@@ -370,7 +371,11 @@ function selfAlign(v:Vehicle,t:Profile,request:number,maxTurn:number,rack:number
       const align=caster-Math.tanh(beta*9)*axle
       sliding=mix(sliding,align,t.powerCaster*catching*loaded)
     }
-    gain+=gain*(1-gain)*t.releaseGain*drift
+    // Partial assistance leaves more direct steering in the driver's
+    // hands. Feed in extra alignment as the front tires load up, with
+    // zero contribution at both ends of the assistance range.
+    const extra=correcting(t)&&t.supportGain?(1-gain)*t.supportGain*v.response.flex:0
+    gain+=gain*(1-gain)*(t.releaseGain+extra)*drift
   }
   const assisted=mix(road,sliding,drift)
   const direct=request*mix(maxTurn,rack,drift)

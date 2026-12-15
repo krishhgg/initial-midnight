@@ -11,7 +11,8 @@ import {powered} from '../tools/handling/roadGrip'
 import {manualLink} from '../tools/handling/manual'
 import {regrip} from '../tools/handling/regrip'
 import {keyboardRun} from '../tools/handling/recorded'
-import {trim,correct} from '../tools/handling/trim'
+import {trim,correct,lift,liftLong,straighten} from '../tools/handling/trim'
+import {roadRun} from '../tools/handling/drivers'
 
 const ae86={car:0,speed:18,wet:0},silvia={...ae86,car:5}
 const earlier=editions.find(p=>p.name==='B05')!
@@ -55,7 +56,8 @@ test('the AE86 accepts short and long handbrake taps on the mountain with steady
   const a=holdSummary(candidate,mountainCases())
   assert.equal(a.total,84)
   assert.equal(a.hard,0)
-  assert.ok(a.clean>=82&&a.over10>=82)
+  assert.equal(a.clean,84)
+  assert.equal(a.over10,84)
   between(a.angle,18,28)
   between(a.retained,.89,1.065)
 })
@@ -179,4 +181,44 @@ test('the caster setting has no influence on steering or yaw with assist off',()
   assert.deepEqual(trim(direct,{...candidate,powerCaster:0},correct),trim(direct,altered,correct))
   assert.deepEqual(manualLink({...direct,setup:1},{...candidate,powerCaster:0}),
     manualLink({...direct,setup:1},altered))
+})
+
+test('a tap trims a powered slide and a sustained opposite input changes direction',()=>{
+  for(const keys of [false,true])for(const wet of [0,1]){
+    const t={...ae86,keys,wet}
+    const centered=trim(t,candidate,straighten)
+    const short=trim(t,candidate,correct)
+    const across=trim(t,candidate,{...correct,seconds:.8})
+    between(short.min,8,17)
+    between(short.finish,20,29)
+    assert.ok(short.min<centered.min-2)
+    assert.ok(across.min< -6)
+    const one=trim(t,candidate,lift),two=trim(t,candidate,liftLong)
+    assert.ok(one.drop>4&&two.drop>one.drop+2.5)
+    assert.ok(one.min>12&&two.min>7)
+    assert.ok(Math.abs(one.finish-one.entry)<3)
+  }
+})
+
+test('early wet Evo entries keep lateral rotation through the scoring gate',()=>{
+  for(const bend of [2,5]){
+    const r=roadRun({car:3,bend,wet:1,keys:false,late:-1.7,reaction:16},candidate)
+    assert.ok(!r.brush&&!r.spun&&r.cleared)
+    between(r.slide,.55,2.8)
+    between(r.anglePeak,18,31.5)
+    between(r.retained,.86,1.1)
+  }
+})
+
+test('Sport keeps a distinct angle while changing the blend leaves Full and Off intact',()=>{
+  const normal={...candidate,supportGain:0}
+  for(const assist of [0,1])for(const wet of [0,1]){
+    const t={...ae86,wet,assist,keys:true}
+    assert.deepEqual(trim(t,candidate,correct),trim(t,normal,correct))
+  }
+  const t={car:0,bend:0,wet:0,keys:true}
+  const sport=roadRun({...t,assist:.57},candidate)
+  const full=roadRun(t,candidate)
+  assert.ok(sport.anglePeak>full.anglePeak+2)
+  assert.ok(!sport.brush&&sport.cleared&&full.cleared)
 })
