@@ -23,7 +23,6 @@ class Stats {
     if(car.isDrifting)this.sideways+=stepTime
     this.yaw=Math.max(this.yaw,Math.abs(car.yaw)*degrees)
     this.speed=car.kmh
-    this.contact=car.impact>2.1
   }
 }
 
@@ -40,12 +39,12 @@ export class Comparison {
   elapsed=0
   opacity=0
   stopped=false
-  constructor(lesson:Lesson,source:Vehicle,wet:number,other:Handling|undefined){
+  constructor(lesson:Lesson,source:Vehicle,wet:number,other:Handling|undefined,delta=0){
     const v=this.car=new Vehicle(source.spec)
     v.handling=other
     const {setup,manual,launch,assist,oilC,waterC,odometer,fuel,windowTravel}=source
     Object.assign(v,{setup:{...setup},manual,launch,assist,oilC,waterC,odometer,fuel,windowTravel})
-    this.race=rollingStart(lesson,v,wet,rollingDelay)
+    this.race=rollingStart(lesson,v,wet,rollingDelay,delta)
     this.take=new Recording(this.race)
     this.driving=new Stats(source.handling?.name??'A')
     this.other=new Stats(other?.name??'A')
@@ -63,9 +62,16 @@ export class Comparison {
     if(r.elapsed<0)return
     this.inputs.push({...input})
     if(!this.stopped){
-      this.elapsed=r.elapsed
-      this.driving.observe(r.car);this.other.observe(v)
-      this.stopped=!!(r.outcome||this.race.outcome||this.driving.contact||this.other.contact)
+      this.driving.contact=r.car.impact>2.1
+      this.other.contact=v.impact>2.1
+      // Exclude the wall impulse from the steering and yaw figures on
+      // both sides. End the common interval on the last clean step.
+      this.stopped=this.driving.contact||this.other.contact
+      if(!this.stopped){
+        this.elapsed=r.elapsed
+        this.driving.observe(r.car);this.other.observe(v)
+        this.stopped=!!(r.outcome||this.race.outcome)
+      }
     }
     const gap=distance(v,r.car)
     this.opacity=this.race.outcome?0:.5*smooth(.52,2.67,gap)*(1-smooth(41,75,gap))

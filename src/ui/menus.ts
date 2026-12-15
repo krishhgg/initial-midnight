@@ -1,3 +1,4 @@
+import {HandlingLab} from './handlingLab'
 import {inputPanel,updateInputPanel} from './pedals'
 import {baseline,inputFields} from '../sim/calibration'
 import { parkingRoad } from '../sim/parking-road'
@@ -9,7 +10,7 @@ import { clamp, wrap } from '../sim/math'
 import { clubRace,events,opponentFor,type Race } from '../sim/race'
 import { members,rollCall } from '../sim/meet'
 import { rates,Replay,views } from '../sim/replay'
-import { assists,detail,difficulty,formatTime,palette,spawnSites,type Screen,type Session } from '../sim/session'
+import { experiment,assists,detail,difficulty,formatTime,palette,spawnSites,type Screen,type Session } from '../sim/session'
 import { forecasts } from '../sim/weather'
 import { solarCycle } from '../sim/day'
 import { windowStops } from '../sim/windows'
@@ -93,6 +94,7 @@ export class Menus{
   lens=new Lens()
   index=0
   recordIndex=0
+  lab?:HandlingLab
   private lessonIndex=0
   private schoolReturn:Screen='home'
   category=0
@@ -115,9 +117,10 @@ export class Menus{
   actionSeconds=0
   onPhoto:()=>void=()=>{}
   onClear:()=>void=()=>{}
-  get car(){return this.game.screen==='garage'?this.garageCar:this.game.settings.car}
+  get car(){return this.lab?.car??(this.game.screen==='garage'?this.garageCar:this.game.settings.car)}
   get color(){
     const i=this.car
+    if(this.lab)return this.game.paint(i)
     return this.game.screen==='garage'?palette(i,this.game.settings)[this.garagePaint[i]]:this.game.color
   }
   get pad(){return this.input.recentPad}
@@ -188,7 +191,8 @@ export class Menus{
         }
         this.index=Number(slot.dataset.idx)
         this.custom=undefined
-        if(this.input.calibrating)this.adjustInput(node.closest('[data-decrease]')?-1:1)
+        if(this.lab){this.lab.adjust(this.index,node.closest('[data-decrease]')?-1:1);this.render()}
+        else if(this.input.calibrating)this.adjustInput(node.closest('[data-decrease]')?-1:1)
         else if(this.game.screen==='settings')this.adjust(node.closest('[data-decrease]')?-1:1)
         else if(this.game.screen==='map'||this.game.screen==='events'||this.game.screen==='records'||this.game.screen==='school'){
           if(this.game.screen==='map')this.atlas.select(this.waypoint)
@@ -225,6 +229,7 @@ export class Menus{
     if(from)g.parent=from
     else if(screen!=='drive' && screen!=='pause' && screen!=='home')g.parent=g.screen
     g.screen=screen;this.index=0;this.bench=undefined
+    this.lab=screen==='lab'?new HandlingLab(g,this.lessonIndex):undefined
     this.input.calibrating=false
     if(screen==='school'){
       if(g.parent==='home'||g.parent==='pause')this.schoolReturn=g.parent
@@ -294,6 +299,7 @@ export class Menus{
     this.audioCue()
     const g=this.game
     switch(g.screen){
+      case 'lab':this.lessonIndex=this.lab!.bend;this.lab!.start();this.onClear();this.open('drive');this.actionSeconds=15;break
       case 'school':
         g.startLesson(this.index);this.onClear();this.open('drive');this.actionSeconds=15;break
       case 'garage':
@@ -319,7 +325,7 @@ export class Menus{
   }
   hold(dt:number){
     const c=this.input,s=this.game.screen
-    const offers=['events','map','records','settings','school'].includes(s)
+    const offers=['lab','events','map','records','settings','school'].includes(s)
     c.repeat(dt,(offers&&s!=='records')||c.calibrating,offers||s==='garage'||c.calibrating)
     if(c.calibrating)updateInputPanel(c,this.root,dt)
   }
@@ -358,6 +364,17 @@ export class Menus{
     const g=this.game,p=g.settings
     const compare=action==='view'||(this.pad&&action==='garage'&&
       (g.screen==='home'||!!g.lesson||this.input.rear))
+    if(this.lab&&action!=='mute'){
+      if(action==='view'||this.pad&&action==='garage')this.lab.alternate=!this.lab.alternate
+      else if(action==='start'){this.confirm();return}
+      else if(action==='back'||action==='pause'){this.back();return}
+      else if(action==='next'||action==='previous'||action==='drive'){
+        this.index=wrap(this.index+(action==='next'?1:-1),HandlingLab.count)
+      }else if(action==='left'||action==='right'){
+        this.lab.adjust(this.index,action==='left'?-1:1)
+      }else return
+      this.audioCue();this.render();return
+    }
     if(compare&&g.screen==='home'){this.compareStart();return}
     const reference=action==='reference'||(this.pad&&action==='map')
     if(reference&&g.lesson&&g.comparison){
@@ -629,13 +646,16 @@ export class Menus{
     }else if(screen==='home'){
       html=`${common}<div class="shelf">${logo}${this.list([
         {title:'Free roam',icon:'road',run:()=>this.open('drive')},
-        {title:'Handling test',icon:'reset',run:()=>this.compareStart()},
+        {title:'Handling test',icon:'reset',run:()=>this.open('lab')},
         ...driveList,options
       ])}</div>
       <div class="car-tag"><span>${car.year}  &nbsp; ${car.make} &nbsp; / &nbsp; ${car.chassis}</span><strong>${car.model}</strong></div>
       <div class="strip">${hot(this.pad?'A':'Enter','Select','start')}${hot(this.pad?'D-pad':'↑ ↓','Navigate','next')}${hot(this.pad?'Y':'V','A/B test','view')}${hot('H','Controls','controls')}${hot('N',p.muted?'Sound off':'Sound on','mute')}</div>`
+    }else if(screen==='lab'){
+      html=this.exit+this.lab!.html(this.index,this.pad)+`<div class="strip">${hot(this.pad?'D-pad':'← →','Adjust','right')}${hot(this.pad?'Y':'V','Swap model','view')}${hot(this.pad?'A':'Enter','Drive','start')}${hot(this.pad?'B':'Esc','Back','back')}</div>`
     }else if(screen==='pause'){
       const raceOptions:Item[]=[{title:g.lesson?'Retry hairpin':'Restart event',icon:'reset',run:restart},{title:g.lesson?'Leave lesson':'Leave event',icon:'road',run:roam}]
+      if(g.lesson)raceOptions.splice(1,0,{title:'Test setup',icon:'settings',run:()=>this.open('lab')})
       html=`<div class="shelf">${topLabel(this.input.disconnected?'Gamepad disconnected':r?.spec.title??'Free roam','Paused')}${this.list([
         {title:'Resume',icon:'play',run:()=>this.open('drive')},...(r?raceOptions:driveList),
         {title:'Photo mode',icon:'photo',run:()=>this.open('photo')},controls,options,{title:'Main menu',icon:'home',run:home}
@@ -711,7 +731,7 @@ export class Menus{
     }else if(screen==='controls'){
       html=`${this.exit}<div class="shelf">${topLabel('Keyboard and gamepad','Controls')}
       <div class="key-sheet">${keysets.map(row=>'<div>'+row[0]+'<span>'+row[1]+'</span><span>'+row[2]+'</span></div>').join('')}</div>
-      <p>Brake before a bend, turn in and tap the handbrake. Ease onto the throttle as you countersteer.</p></div>
+      <p>V or LB + Y swaps handling in free roam. In a hairpin, use V or Y to swap and K or View to change the ghost.</p></div>
       <div class="strip">${hot(this.pad?'RB':'C','Input settings','change')}${hot(this.pad?'B':'Esc','Back','back')}</div>`
     }else if(screen==='garage'&&this.bench){
       html=this.exit+this.bench.html(this.pad)
@@ -730,8 +750,8 @@ export class Menus{
     }else if(screen==='results'&&r&&g.lesson){
       const id=this.lessonIndex=g.lesson.lesson.id
       const score=g.lesson.blocked?0:r.drift.total,won=r.outcome==='won'
-      const retry:Item={title:'Retry '+g.model+' / '+g.modelName,icon:'reset',run:restart}
-      const swap:Item={title:'Try '+(g.player.handling?'A / Original':'B / Experimental'),icon:'reset',run:()=>this.act('view')}
+      const retry:Item={title:'Retry '+g.model,icon:'reset',run:restart}
+      const swap:Item={title:'Switch to '+(g.player.handling?'A':experiment),icon:'reset',run:()=>this.act('view')}
       const next:Item={title:id===6?'Full descent':'Next hairpin',icon:'arrow',run:()=>{
         if(id===6)g.begin(events.findIndex(e=>e.bends))
         else g.startLesson(id+1,false,g.guideMode===0)
@@ -739,7 +759,7 @@ export class Menus{
       }}
       html=`<div class="shelf">${topLabel(r.spec.title,won?'Cleared':'Try again')}<div class="result-value">${score.toLocaleString()} pts</div>
         <p>${g.newBest?'Personal best &nbsp; / &nbsp; ':''}Bank 100 pts in the hairpin</p>
-        ${this.list([retry,swap,next,{title:'Compare replays',icon:'play',run:()=>{
+        ${this.list([retry,swap,{title:'Test setup',icon:'settings',run:()=>this.open('lab')},next,{title:'Compare replays',icon:'play',run:()=>{
           if(!g.recording?.frames.length)return
           g.replay=new Replay(g.recording);this.open('replay')
         }},{title:'Drift school',icon:'school',run:()=>{

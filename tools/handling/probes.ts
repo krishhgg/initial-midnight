@@ -203,3 +203,39 @@ export function throttlePair(t:Trial,model:Model,raw=.36){
   return {low,mid,high,authority:high.hold-low.hold,
     inversion:Math.max(0,low.hold-mid.hold,mid.hold-high.hold)}
 }
+
+// Trail off the brake while steering in, then accelerate with the steering
+// unwound. Inputs are fixed in time, so a loss of grip cannot move a cue.
+export function trailBrake(t:Trial,m:Model,trace?:Trace){
+  const v=ready(t,m),input={...idle},side=t.left?-1:1
+  let peak=0,rate=0,peakBeta=0,front=0,load=0,reverse=0,drop=0,minimum=v.speed,g=0
+  let rearLock=0,brakeG=0,exit=0,peakSlip=0,regrip=0
+  for(let k=0;k<510;k++){
+    const time=k*stepTime
+    const b=Math.max(0,Math.min(1,1.6-time)*1.247)
+    input.brake=Math.min(t.wet>.8?.71:.872,b)
+    const amount=Math.min(1,(time-.69)/.58,(2.56-time)/.5)
+    input.steer=filter(t,input.steer,.759*Math.max(0,amount))
+    input.throttle=Math.min(.86,Math.max(0,(time-1.63)*.622))
+    v.step(input,t.wet,stepTime,true)
+    trace?.(k,v,input)
+    const yaw=side*v.yaw*deg
+    rate=Math.max(rate,Math.abs(yaw-peak)*hz);peak=yaw
+    peakBeta=Math.max(peakBeta,Math.abs(v.slip)*deg)
+    reverse=Math.max(reverse,-yaw)
+    g=Math.max(g,side*v.ay/9.80665)
+    front=Math.max(front,(v.loads[0]+v.loads[1])/v.loads.reduce((s,x)=>s+x))
+    load=Math.max(load,Math.abs(v.compression[0]-v.compression[1]))
+    drop=Math.max(drop,Math.abs(v.pitch.x)*deg)
+    minimum=Math.min(minimum,v.speed)
+    if(input.brake>.2){
+      const lock=-Math.min(v.longitudinalSlip[2],v.longitudinalSlip[3])
+      peakSlip=Math.max(peakSlip,lock)
+      if(lock>.29)rearLock+=stepTime
+      brakeG=Math.max(brakeG,-v.ax/9.80665)
+    }
+    if(k===307)exit=v.speed
+    if(k>=307&&(Math.abs(yaw)>4||Math.abs(v.slip)*deg>3))regrip=(k-306)*stepTime
+  }
+  return {reverse,peakBeta,rate,front,load,drop,g,minimum,rearLock,brakeG,peakSlip,exit,regrip,retained:v.speed/t.speed}
+}

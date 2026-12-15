@@ -1,4 +1,4 @@
-import candidate from './B03.json'
+import candidate from './B04.json'
 import {Comparison,guides,rollingDelay} from './comparison'
 import {TireState} from './handling'
 import {washPanels} from './deposits'
@@ -27,7 +27,8 @@ import { Forecast, forecasts } from './weather'
 import { startMinute, dayLength, averageWetness } from './day'
 import { clamp, wrap } from './math'
 import {windowStops,windGlass} from './windows'
-export type Screen='home'|'drive'|'pause'|'garage'|'events'|'map'|'settings'|'controls'|'results'|'photo'|'replay'|'records'|'school'
+export const experiment=candidate.name
+export type Screen='lab'|'home'|'drive'|'pause'|'garage'|'events'|'map'|'settings'|'controls'|'results'|'photo'|'replay'|'records'|'school'
 export const spawnSites: (Waypoint&{kanji:string})[]=[
   {name:'Summit shrine',kanji:'重峠',road:pass,s:54},
   {name:'Cedar hairpins',kanji:'杉林',road:pass,s:778},
@@ -183,7 +184,8 @@ export class Session {
     this.comparison?.car.changeGear(delta)
     return this.player.changeGear(delta)
   }
-  private seed?:{id:number,weather:Forecast,headlights:number,oilC:number,waterC:number,fuel:number,odometer:number,worldTime:number}
+  get entryDelta(){return this.lesson?this.seed?.delta??0:0}
+  private seed?:{id:number,delta:number,weather:Forecast,headlights:number,oilC:number,waterC:number,fuel:number,odometer:number,worldTime:number}
   get model(){return this.player.handling?.name??'A'}
   get modelName(){return this.player.handling?'Experimental':'Original'}
   get lessonTime(){return this.lesson&&this.race&&this.seed?this.seed.worldTime+this.race.elapsed+rollingDelay:undefined}
@@ -352,12 +354,12 @@ export class Session {
       this.toast(this.model+'   /   '+this.modelName+' handling')
     }
   }
-  startLesson(id:number,quick=false,test=false){
+  startLesson(id:number,quick=false,test=false,delta=0){
     const lesson=lessons[id],v=this.player
     const repeat=quick&&this.lesson?.lesson===lesson&&this.seed?.id===id
     if(!repeat){
       this.guideMode=test?0:this.settings.teacher?1:2
-      this.seed={id,weather:Object.assign(new Forecast(),this.forecast),headlights:this.headlights,
+      this.seed={id,delta,weather:Object.assign(new Forecast(),this.forecast),headlights:this.headlights,
         fuel:v.fuel,odometer:v.odometer,oilC:v.oilC,waterC:v.waterC,worldTime:this.worldTime}
     }
     const seed=this.seed!
@@ -373,8 +375,8 @@ export class Session {
     this.book.clear()
     this.demo=this.replay=this.ghost=this.navigation=undefined
     this.practice.reset()
-    this.race=rollingStart(lesson,this.player,this.forecast.current.wet,rollingDelay)
-    this.comparison=new Comparison(lesson,v,this.forecast.current.wet,v.handling?undefined:candidate)
+    this.race=rollingStart(lesson,this.player,this.forecast.current.wet,rollingDelay,seed.delta)
+    this.comparison=new Comparison(lesson,v,this.forecast.current.wet,v.handling?undefined:candidate,seed.delta)
     this.lesson=new Attempt(lesson,example)
     this.recording=new Recording(this.race)
     this.resetCamera=true;this.screen='drive';this.newBest=false;this.toastTime=0

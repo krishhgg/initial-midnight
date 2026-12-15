@@ -1,0 +1,20 @@
+.lab .shelf{width:min(38vw,57vh);font-size:min(1.892vh,1.26vw)}
+.lab h1{font-size:3.35em;margin-bottom:.56em}
+.lab .entry{height:5.63vh;background:#142936ce}
+.lab .entry.current{background:var(--gold)}
+.lab .entry strong{font-weight:800;display:flex;align-items:center;gap:.22em;margin-right:-.925em}
+.lab .entry i{font:600 1.46em/1.87 var(--type);display:block;text-align:center;width:1.48em}
+.lab .entry i:hover{background:#07151e30}
+.lab .cta{width:100%;margin-top:1.05em;justify-content:space-between}
+.lab .alternate{background:#6fe8d2}
+.lab .shelf p{font-size:.991em;margin-top:1.077em;font-weight:600;text-shadow:0 1px 4px #081823}
+.lab kbd{font-weight:800;font-size:.89em}
+.lab-corner{position:absolute;bottom:15.275vh;right:4.32vw;display:grid;gap:.35em;text-align:right;
+  text-shadow:0 .09em .317em #000b;border-right:.25em solid var(--gold);padding-right:1.18em}
+.lab-corner strong{text-transform:uppercase;font:italic 900 1.97em/1 var(--display)}
+.lab-corner span{font-weight:700}
+@media(max-aspect-ratio: 6/5){
+  .lab .shelf{width:48vw;font-size:1.61vw}
+  .lab .strip,.lab .location,.lab-corner{font-size:1.33vw}
+  .lab .entry{height:4.8vh}
+}

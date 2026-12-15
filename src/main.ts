@@ -166,10 +166,11 @@ async function boot(){
     camera.camera.aspect=aspect
     camera.mode=viewOverride==='cockpit'?3:viewOverride==='hood'?2:viewOverride==='close'?1:session.settings.camera
     const hero=session.screen==='home'||(session.parent==='home'&&['map','settings','controls','events'].includes(session.screen))
+    const lab=ui.lab
     const garage=session.screen==='garage',photo=session.screen==='photo'
     const podium=session.screen==='results'&&!session.race?.field&&!session.race?.spec.bends
     if(wasPhoto!==photo){g.valid=false;wasPhoto=photo}
-    let vehicle=replay?.car??drive
+    let vehicle=lab?.preview??replay?.car??drive
     if(garage){
       displayCar.spec=cars[ui.car]
       if(ui.bench?.repeat(controls,dt))ui.render()
@@ -181,7 +182,11 @@ async function boot(){
       vehicle=displayCar
     }
     if(viewOverride==='display')camera.display(drive,0)
-    else if(hero||garage){
+    else if(lab){
+      camera.mode=-1;camera.orbit=-.657+(reduceMotion?0:Math.sin(wallClock*.11)*.103)
+      camera.tilt=.148;camera.zoom=Math.max(1.132,1.927/aspect)
+      camera.display(vehicle,aspect<1.23?-.47:-.392,.05)
+    }else if(hero||garage){
       const portrait=aspect<.91
       camera.orbit=(garage?ui.turntable:-.409)+(reduceMotion?0:Math.sin(wallClock*.114)*.085)
       camera.tilt=garage?ui.elevation:.115
@@ -211,18 +216,18 @@ async function boot(){
       if(director.run(camera,replay,replayTime,orbit*dt*1.716))g.valid=false
     }else camera.chase(drive,session.playing?dt:0,session.playing&&controls.rear,session.resetCamera,session.playing?controls.yaw+Number(controls.has('Period'))-Number(controls.has('Comma')):0)
     if(!hero&&!garage)session.resetCamera=false
-    const onboard=!hero&&!garage&&!photo&&!podium&&viewOverride!=='display'&&!(session.playing&&controls.rear)
+    const onboard=!lab&&!hero&&!garage&&!photo&&!podium&&viewOverride!=='display'&&!(session.playing&&controls.rear)
     const quality=photo?2:session.settings.graphics
     const scale=fixed||photo?1:quality===0?.735:quality===2?1.08:budget
     const worldTime=replay?.sceneTime??session.lessonTime??seconds
-    const race=replay??session.race
+    const race=lab?undefined:replay??session.race
     const clubPaint=race?.spec.club?members[race.spec.opponent].paint:undefined
     g.render({player:vehicle,paint:session.demo?vehicle.spec.paint:replay?.other?clubPaint??vehicle.spec.paint:paintOverride||ui.color,rivalPaint:replay?.other?ui.color:clubPaint,
       ghost:session.playing?session.reference:undefined,
       lens:photo?lens:undefined,shot:!!watching&&camera.mode<0,
-      opponents:replay?.opponents??session.race?.opponents??[],camera:camera.camera,
-      race,book:session.book,drivers:race||garage||hero?[]:session.traffic.cars,trafficTime:session.traffic.time,practice:replay?.practice??session.practice,
-      lamps:replay?.lights??session.headlights,weather:garage?studio:replay?.forecast.current??session.forecast.current,
+      opponents:lab?[]:replay?.opponents??session.race?.opponents??[],camera:camera.camera,
+      race,book:session.book,drivers:race||garage||hero||lab?[]:session.traffic.cars,trafficTime:session.traffic.time,practice:replay?.practice??session.practice,
+      lamps:replay?.lights??session.headlights,weather:garage?studio:lab?.sky.current??replay?.forecast.current??session.forecast.current,
       garage,photo:photo||viewOverride==='display',time:worldTime,dt:replay?replayTime:dt,quality,scale,still:!session.playing&&!replayTime,
       hood:onboard&&camera.mode===2,cockpit:onboard&&camera.mode===3,effects})
     if(photo&&lens.busy&&lens.count>=photoRays){

@@ -38,3 +38,9 @@ Two contrasting Horizon 5 runs help separate conditions. The [snow descent](http
 ## What these observations can constrain
 
 The handling targets for Kasane are **design estimates**. The footage supports separating a costly entry from a faster direction change, testing how long a slide lasts under power, and checking that steering recovers without a second swing. It does not reveal the reference games’ equations or tire coefficients. The simulator measures body sideslip at the centre of mass, wheel slip at each contact patch and yaw rate about the vertical axis separately. None of those are measured from chase footage.
+
+## Cross-checks on setup and ordinary driving
+
+The [Horizon 6 Silvia controller lesson](https://www.youtube.com/watch?v=52emkChQCT8&t=50s) shows Simulation steering, ABS on, traction and stability control off, and Manual shifting. In the [hairpins](https://www.youtube.com/watch?v=52emkChQCT8&t=415s), the 415, 420 and 425 second samples show second gear and indicated speeds of 49, 40 and 49. The stick and trigger overlay changes as the car changes direction. The earlier sequence at [235 seconds](https://www.youtube.com/watch?v=52emkChQCT8&t=235s) includes stopped attempts as well as fast approaches. These are edited examples. The takeaway for a stock S15 is to test a second-gear link with the same assists and a wider entry error window. The reference settings do not establish an equivalent percentage for our rack assist.
+
+The [Horizon 5 R32 wheel run](https://www.youtube.com/watch?v=yq7iKKApm-0&t=90s) shows indicated 217, 207, 176, 225 and 262 at 90, 95, 100, 105 and 110 seconds. There is a brief rear displacement on the bend, then a rapid return to a nearly straight line. The roll cage and the later top speed make it a poor proxy for stock acceleration. I kept the added high-speed grip tests independent of any presumed power or differential setup.

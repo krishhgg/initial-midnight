@@ -30,6 +30,6 @@ export function gaugeValue(v:Vehicle,kind:Gauge){
     case 'pressure':return clamp(.398+.00119*v.rpm-.0121*(v.oilC-88),.82,5.86)
     case 'boost':return v.boost*(v.spec.id==='evo'?1.002:.829)-.674*(1-v.throttle)*smooth(150,1200,v.rpm)
     case 'volts':return 13.195+smooth(620,2210,v.rpm)*1.127-.261*v.braking-.097*v.hand
-    case 'split':return 100*clamp(v.spec.awd+.17*v.spin,0,.5)*v.throttle
+    case 'split':return 100*clamp(v.handling?.highLock!==undefined&&v.response.split>=0?v.response.split:v.spec.awd+.17*v.spin,0,.5)*v.throttle
   }
 }

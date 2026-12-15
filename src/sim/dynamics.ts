@@ -1,4 +1,4 @@
-import {axleTransfer,progressive,refined,steering,shiftProtection,tireAngle,TireState,type Handling,type Profile} from './handling'
+import {axleTransfer,evolved,splitTorque,progressive,refined,steering,shiftProtection,tireAngle,TireState,type Handling,type Profile} from './handling'
 import { angle, clamp, damp, hypot, mix, smooth } from './math'
 import {bruise,collision,impactWindow,scarFloats,yawInertia,type Hit} from './impact'
 import {roadLayers,fling} from './deposits'
@@ -133,7 +133,9 @@ export class Vehicle {
     }else this.reverseTime=0
     const reverse=this.gear<0
     const throttle=reverse?input.brake:input.throttle, brake=reverse?input.throttle:input.brake
-    this.throttle=damp(this.throttle,throttle,throttle>this.throttle?9:14,dt)
+    const response=evolved(t)?smooth(.04,.24,Math.abs(this.slip))*this.assist:0
+    const pedalRate=throttle>this.throttle?mix(9,t?.opening??9,response):mix(14,t?.closing??14,response)
+    this.throttle=damp(this.throttle,throttle,pedalRate,dt)
     this.braking=damp(this.braking,brake,21,dt)
     this.hand=damp(this.hand,input.handbrake,input.handbrake>this.hand?19:t?.handReturn??8,dt)
     const tune=this.setup
@@ -145,7 +147,8 @@ export class Vehicle {
     const omega=this.wheelSpeed
     const rearOverspeed=(Math.max(omega[2],omega[3])*c.radius-u)/Math.max(4.3,u)
     const transfer=this.starting?Math.max(this.spin,smooth(.045,.138,rearOverspeed)):this.spin
-    const bias=c.awd?c.awd+(c.awd<.4?transfer*.17:0):0
+    const nominal=c.awd?c.awd+(c.awd<.4?transfer*.17:0):0
+    const bias=c.awd&&evolved(t)?splitTorque(this,t,nominal,dt):nominal
     const drivenRPM=Math.abs(mix(omega[2]+omega[3],omega[0]+omega[1],bias)*.5)*ratio*9.5493
     // Limit wheelspin during a standing start. A brake tap, a clutch kick
     // or steering into a corner gives torque control back to the driver.

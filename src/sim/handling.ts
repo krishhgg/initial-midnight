@@ -1,6 +1,7 @@
 import {clamp,damp,mix,smooth} from './math'
 import type {Vehicle} from './dynamics'
 import second from './B02.json'
+import third from './B03.json'
 
 // A missing profile always selects the original force calculation.
 export const pilot={
@@ -22,7 +23,15 @@ export const refinement={
   unsprung:.208,balance:12.8,lockTime:.032,roadShape:.31,releaseGain:.92,
   reserve:.023,opposition:.34,powerRack:.154,angleBlend:.256,forceFeedback:.62,
 }
-export type Handling=typeof pilot & Partial<typeof refinement>
+export const evolution={
+  ...third,name:'B04',highLock:.52,brakeTurn:.014,throttleBand:.23,
+  opening:7.5,closing:11.6,spread:.26,frontReturn:.18,transition:.37,build:.21,
+}
+export type Handling=typeof pilot & Partial<typeof evolution>
+export type Evolved=typeof evolution
+export function evolved(t:Handling|undefined):t is Evolved{
+  return t?.highLock!==undefined
+}
 export type Profile=typeof development
 export type Refined=typeof refinement
 
@@ -36,6 +45,8 @@ export class TireState {
   lateral=0
   rack=0
   hold=0
+  split=-1
+  flex=0
   lock=0
   brakeDive=0
   roll=0
@@ -43,6 +54,20 @@ export class TireState {
   rollRate=0
   ax=0
   ay=0
+}
+
+export function splitTorque(v:Vehicle,t:Evolved,nominal:number,dt:number){
+  const s=v.response
+  if(s.split<0)s.split=nominal
+  // Separate the axles while the handbrake is applied. The rear-biased
+  // coupling re-engages more slowly than the permanent all-wheel setup.
+  const release=1-smooth(.07,.66,v.hand)
+  const rearBias=1-smooth(.29,.47,v.spec.awd)
+  const bend=smooth(.045,.33,Math.abs(v.slip))*smooth(4,10,v.u)
+  const share=nominal*(1-t.spread*bend*(.42+.58*rearBias))*release
+  const opening=share<s.split
+  const rate=opening?32:1/(t.frontReturn*(.6+.4*rearBias))
+  return s.split=damp(s.split,share,rate,dt)
 }
 
 export function axleTransfer(v:Vehicle,t:Refined,frequency:number,damping:number,dt:number){
@@ -100,7 +125,9 @@ function selfAlign(v:Vehicle,t:Profile,request:number,maxTurn:number,rack:number
   const grip=v.spec.grip*(1-.255*wet)
   const radius=Math.atan(9.80665*grip*v.spec.wheelbase/(v.u*v.u+14))
   const extra=refined(t)?t.reserve*smooth(.22,.81,v.ay*request/(9.81*grip))*(1-smooth(17,29,v.speed)):0
-  const needed=radius*t.roadGain+t.roadLock*(1-.64*wet)+extra
+  const fast=evolved(t)?t.highLock*smooth(26,48,v.speed):0
+  const braking=evolved(t)?t.brakeTurn*v.braking:0
+  const needed=radius*t.roadGain+t.roadLock*(1-.64*wet)*(1-fast*(1-.59*wet))+extra+braking
   const active=Math.max(v.hand,v.clutch,(refined(t)?t.powerRack:.38)*smooth(.68,1,v.throttle))
   const factor=clamp((1-needed/maxTurn)*smooth(8,19,v.u))*(1-smooth(.015,.43,active))
   const room=1-factor
@@ -118,11 +145,21 @@ function selfAlign(v:Vehicle,t:Profile,request:number,maxTurn:number,rack:number
     const attack=Math.tan(Math.asin(demand)/1.5)/(10.3*v.spec.stiffness)
     const caster=t.catch*beta+t.follow*(lateral-beta)+t.preview*clamp(betaRate,-2,2)-t.feedback*v.yaw
     const powerBias=(1-v.hand)*(1-t.opposition*unwind)
-    const torque=t.preload+t.powerSteer*v.throttle*powerBias-t.progression*slide
+    const gas=v.throttle
+    const band=evolved(t)?4*gas*(1-gas)*(.68-gas)*t.throttleBand:0
+    const torque=t.preload+t.powerSteer*(gas+band)*powerBias-t.progression*slide
     const protection=t.ceiling*smooth(.56*limit,.98*limit,slide)
     const counter=balance*(1-t.releaseGain*.25*unwind)
     const axle=mix(.068,attack,t.forceFeedback)
-    sliding=caster-Math.tanh(beta*9)*(axle+torque-protection)+counter
+    const viscous=evolved(t)?t.transition*unwind*smooth(0,.84,betaRate*Math.sign(beta)):0
+    sliding=caster-Math.tanh(beta*9)*(axle+torque-protection)+counter*(1+viscous)
+    if(evolved(t)){
+      // Self-aligning force builds over a finite distance. A short, light
+      // steer at speed should not instantly request full opposite lock.
+      const loaded=smooth(.032,.23,slide)
+      v.response.flex=damp(v.response.flex,loaded,v.speed/Math.max(.1,t.build*5),dt)
+      sliding+=Math.tanh(beta*9)*.067*(1-v.response.flex)*(1-v.hand)
+    }
     gain+=gain*(1-gain)*t.releaseGain*drift
   }
   const assisted=mix(road,sliding,drift)

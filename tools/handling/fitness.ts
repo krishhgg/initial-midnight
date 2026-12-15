@@ -1,4 +1,5 @@
 import {cars} from '../../src/sim/cars'
+import {manualLink} from './manual'
 import {roadRun} from './drivers'
 import {keyboardLine} from '../keyline'
 import {corner,slide,straight,throttlePair,type Model,type Trial} from './probes'
@@ -24,9 +25,9 @@ export const check:Trial[]=[
   {car:5,wet:0,speed:23.6,pull:.243,manual:true},
   {car:6,wet:0,speed:16.3,left:true},
 ]
-export type Section='entry'|'throttle'|'recovery'|'links'|'grip'|'road'|'brakes'|'pedal'|'counter'|'balance'
-export function evaluate(m:Model,validate=false,track=true,detail=false,extended=false){
-  const results={entry:0,throttle:0,recovery:0,links:0,grip:0,road:0,brakes:0,pedal:0,counter:0,balance:0}
+export type Section='entry'|'throttle'|'recovery'|'links'|'grip'|'road'|'brakes'|'pedal'|'counter'|'balance'|'speed'|'manual'|'line'
+export function evaluate(m:Model,validate=false,track=true,detail=false,extended=false,broad=false){
+  const results={entry:0,throttle:0,recovery:0,links:0,grip:0,road:0,brakes:0,pedal:0,counter:0,balance:0,speed:0,manual:0,line:0}
   const trials=validate?check:learn
   const log:{id:string,key:Section,error:number}[]=[]
   let id=''
@@ -150,6 +151,65 @@ export function evaluate(m:Model,validate=false,track=true,detail=false,extended
       cost('road',line.offset,0,2.45,1.1,w)
       cost('road',line.anglePeak,17,35,8,w)
       if(line.runout)cost('road',line.retained,.71,1.23,.17,w)
+    }
+  }
+  if(broad){
+    for(const t of (validate?[
+      {car:0,speed:33,wet:.5},{car:1,speed:40,wet:.8},{car:2,speed:46,wet:0},
+      {car:5,speed:40,wet:1},{car:6,speed:35,wet:0},
+    ]:[
+      {car:5,speed:45,wet:0},{car:0,speed:39,wet:.95},{car:4,speed:42,wet:.34},
+    ])){
+      const a=corner({...t,keys:true},m,1)
+      const grip=cars[t.car].grip*(1-.255*t.wet)
+      id='speed'+t.car
+      cost('speed',a.g,.72*grip,1.06*grip,.067,.29)
+      cost('speed',a.beta,0,6.2,2,.31)
+      cost('speed',a.undershoot,0,4.1,3,.32)
+      cost('speed',a.overshoot,0,.38,.17,.22)
+      cost('speed',a.settle,0,.61,.18,.24)
+    }
+    for(const wet of [0,validate?.8:.47]){
+      const t={car:5,speed:validate?19.3:18,wet,manual:true,setup:1}
+      const a=manualLink(t,m)
+      id='manual'
+      cost('manual',a.peak,19,49,5,.33)
+      cost('manual',a.other,19,49,7,.39)
+      cost('manual',a.transition,.265,.54,.15,.39)
+      cost('manual',a.retained,.825,1.055,.076,.32)
+      cost('manual',a.reverse,0,4,3,.25)
+      cost('manual',a.end,0,1.36,.23,.22)
+    }
+    for(const car of (validate?[1,6]:[0,5])){
+      const t={car,speed:18,wet:validate?.6:0}
+      let previous=0
+      for(const level of [.44,.52,.6,.68,.76,.84]){
+        const a=slide(t,m,level)
+        id='progression'+car
+        cost('pedal',a.hold-previous,-.34,7.5,3.1,.38)
+        cost('pedal',a.jitter,0,5,3,.11)
+        previous=a.hold
+      }
+      id='lift-link'+car
+      const link=slide({...t,duration:1.85},m,.9,.36,'flick')
+      cost('links',link.opposite,17,36,7,.3)
+      cost('links',link.transition,.32,.68,.21,.29)
+    }
+    if(track){
+      const matrix=validate?[[3,2,0,1],[6,0,.36,0],[0,4,.75,0],[1,6,.1,1],[5,1,1,1],
+        [2,3,.61,0],[1,2,1,1],[0,6,1,0],[3,5,0,0],[2,0,.8,1],[6,6,.43,0]]:
+        [[0,5,0,1],[6,5,.57,1],[2,0,0,1],[4,2,.57,1],[6,3,.57,1],
+         [3,6,1,1],[1,4,1,0],[5,0,1,0],[5,4,1,0],[1,1,1,0],[5,6,1,0]]
+      for(const [bend,car,wet,key] of matrix){
+        const a=roadRun({car,bend,wet,keys:!!key},m)
+        id='line'+bend+'/'+car
+        const w=1/matrix.length
+        cost('line',+a.rail,0,0,.088,w)
+        cost('line',+a.cleared,1,1,.213,w)
+        cost('line',a.offset,0,2.86,1.2,w)
+        cost('line',a.anglePeak,16,36,9,w*.57)
+        cost('line',a.slide,cars[car].awd?.51:.85,4,.52,w*.51)
+      }
     }
   }
   const score=Object.values(results).reduce((s,x)=>s+x,0)

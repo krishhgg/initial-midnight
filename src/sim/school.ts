@@ -38,14 +38,18 @@ export function loadSchool(data:unknown):SchoolMark[]{
   })
 }
 
-export function rollingStart(lesson:Lesson,v:Vehicle,wet:number,ready=1.91){
-  const {bend,spec}=lesson
-  const r=new Race(spec,v)
-  const {entry}=paceAt(bend,wet,v.spec.id==='s15')
+export function entrySpeed(lesson:Lesson,v:Vehicle,wet:number,delta=0){
+  const {entry}=paceAt(lesson.bend,wet,v.spec.id==='s15')
   // Let the car coast down the run-in. The light 86 carries speed
   // downhill and the Silvia still has boost as the handbrake releases.
   const coast=v.spec.id==='ae86'?-.46:v.spec.id==='s15'?0:.22
-  const speed=entry+coast
+  return entry+coast+delta/3.6
+}
+
+export function rollingStart(lesson:Lesson,v:Vehicle,wet:number,ready=1.91,delta=0){
+  const {spec,bend}=lesson
+  const r=new Race(spec,v)
+  const speed=entrySpeed(lesson,v,wet,delta)
   v.place(spec.route.at(0,-bend.side*1.32),speed)
   // Initialise gear, wheel speeds and engine speed together. In particular
   // a manual car should not bounce off the limiter during the countdown.
