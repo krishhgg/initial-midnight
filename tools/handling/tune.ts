@@ -1,6 +1,6 @@
 import {Worker} from 'node:worker_threads'
 import {readFileSync,writeFileSync} from 'node:fs'
-import {development,pilot,refinement,evolution,type Evolved,type Refined,type Profile} from '../../src/sim/handling'
+import {development,pilot,refinement,evolution,modulation,contact,type ContactProfile,type Modulated,type Evolved,type Refined,type Profile} from '../../src/sim/handling'
 import {random,clamp} from '../../src/sim/math'
 import {evaluate} from './fitness'
 
@@ -16,22 +16,31 @@ const original={
 } satisfies Record<Exclude<keyof Profile,'name'>,[number,number]>
 
 const {env}=process
-const robust=env.ROBUST==='1',broad=robust||env.BROAD==='1',extended=broad||env.EXTENDED==='1'
+const grippy=env.GRIPPY==='1',durable=grippy||env.DURABLE==='1',robust=durable||env.ROBUST==='1',broad=robust||env.BROAD==='1',extended=broad||env.EXTENDED==='1'
 const expanded={
   ...original,preload:[.004,.09],progression:[.13,.48],follow:[.22,1.04],
   saturation:[.1,.47],fadeAngle:[.16,.74],unsprung:[.08,.37],balance:[9.6,17.2],
   lockTime:[.016,.076],roadShape:[0,.48],releaseGain:[.44,1],reserve:[0,.058],
   opposition:[.1,.81],powerRack:[.03,.36],angleBlend:[.187,.342],forceFeedback:[.21,1],
 } satisfies Record<Exclude<keyof Refined,'name'>,[number,number]>
-const ranges={...expanded,highLock:[.06,.73],brakeTurn:[-.012,.043],throttleBand:[-.05,.49],
+const evolvedRanges={...expanded,highLock:[.06,.73],brakeTurn:[-.012,.043],throttleBand:[-.05,.49],
   opening:[5.7,11.6],closing:[8.7,17.8],spread:[.04,.46],frontReturn:[.094,.34],transition:[.02,.84],build:[.04,.5],
 } satisfies Record<Exclude<keyof Evolved,'name'>,[number,number]>
-const keys=(extended?Object.keys(broad?ranges:expanded).filter(k=>!['loadTime','cutoff'].includes(k)):Object.keys(original)) as (keyof typeof ranges)[]
+const rollIn={...evolvedRanges,initialCatch:[.032,.21],fade:[.73,5.1],loadAngle:[.21,.725],gasLimit:[.51,.941],
+  coupling:[.18,.91],freewheel:[.4,1.37],driveOn:[-.051,.057],lowGas:[-.046,.049],lateralDelay:[.03,.173],
+} satisfies Record<Exclude<keyof Modulated,'name'>,[number,number]>
+const ranges={...rollIn,patch:[.235,.753],adhesion:[.05,.93],engine:[.084,.293],bite:[-.017,.088],center:[.03,.2],
+  releaseSpeed:[13,38],returnDrag:[.24,.91],driveLean:[-.008,.098],spinClamp:[.011,.486],slideFriction:[.013,.29],
+  overspeed:[.228,.625],slipCut:[.22,.759],wheelResponse:[13,44],
+} satisfies Record<Exclude<keyof ContactProfile,'name'>,[number,number]>
+const radius=Number(env.RADIUS??.134),minStep=Number(env.MIN_STEP??.005)
+const keys=(extended?Object.keys(grippy?ranges:durable?rollIn:broad?evolvedRanges:expanded).filter(k=>!['loadTime','cutoff'].includes(k)&&(!grippy||k!=='closing')):Object.keys(original)) as (keyof typeof ranges)[]
 const seed=Number(env.SEED??91573),rand=random(seed)
 const generations=Number(env.STEPS??72),poolSize=Number(env.WORKERS??4)
 const width=Number(env.BATCH??12),track=env.TRACK!=='0'
 const path=env.OUT??'artifacts/tune-'+seed+'.json'
-const start:Profile=env.FROM?JSON.parse(readFileSync(env.FROM,'utf8')).best.model:broad?evolution:extended?refinement:development
+const base=grippy?{...contact,name:'B08'}:durable?modulation:broad?evolution:extended?refinement:development
+const start:Profile=env.FROM?{...base,...JSON.parse(readFileSync(env.FROM,'utf8')).best.model,name:base.name}:base
 const workers=Array.from({length:poolSize},()=>new Worker(new URL('scorer.mjs',import.meta.url)))
 const integer=(n:number)=>Math.floor(rand()*n)
 const choose=<T>(list:T[])=>list[integer(list.length)]
@@ -47,7 +56,7 @@ async function batch(models:Profile[]){
         const fail=(err:unknown)=>reject(err)
         worker.once('error',fail)
         worker.once('message',(r:Result)=>{worker.off('error',fail);resolve(r)})
-        worker.postMessage({model:models[index],track,validate:false,extended,broad,robust})
+        worker.postMessage({model:models[index],track,validate:false,extended,broad,robust,durable,grippy})
       })
     }
   }))
@@ -55,7 +64,7 @@ async function batch(models:Profile[]){
 }
 
 const mutate=(base:Profile,scale:number,n:number)=>{
-  const child={...base} as Evolved
+  const child={...base} as ContactProfile
   for(let i=0;i<n;i++){
     const key=choose(keys),[low,high]=ranges[key]
     const jitter=(rand()+rand()+rand()-1.5)*2
@@ -73,13 +82,13 @@ async function climb(){
   const bests:Result[]=[first]
   const snapshot=()=>{
     const best=elite[0]
-    const pack={seed,generations,width,track,extended,broad,robust,first,best,gains,
+    const pack={seed,generations,width,track,extended,broad,robust,durable,grippy,radius,minStep,first,best,gains,
       finalists:bests.filter((_,i)=>i%10===0).slice(-8)}
     writeFileSync(path,JSON.stringify(pack,null,2)+'\n')
   }
   const started=Date.now()
   for(let step=1;step<=generations;step++){
-    const scale=Number(env.RADIUS??.134)*Math.exp(-3.15*step/generations)+Number(env.MIN_STEP??.005)
+    const scale=radius*Math.exp(-3.15*step/generations)+minStep
     const models=Array.from({length:width},(_,i)=>{
       const parent=i<width/2?elite[0]:choose(elite)
       const spread=i%4===0?.38:i%4===1?2.1:1
@@ -98,7 +107,7 @@ async function climb(){
     }
   }
   for(const model of [undefined,pilot,start,elite[0].model]){
-    console.log(model?.name??'A',...([false,true].map(v=>evaluate(model,v,track,false,extended,broad,robust).score.toFixed(4))))
+    console.log(model?.name??'A',...([false,true].map(v=>evaluate(model,v,track,false,extended,broad,robust,durable,grippy).score.toFixed(4))))
   }
   console.log(path)
 }

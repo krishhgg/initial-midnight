@@ -1,4 +1,4 @@
-import {axleTransfer,evolved,splitTorque,progressive,refined,steering,shiftProtection,tireAngle,TireState,type Handling,type Profile} from './handling'
+import {axleTransfer,driveSlip,evolved,loaded,splitTorque,progressive,refined,steering,shiftProtection,tireAngle,TireState,type Handling,type Profile} from './handling'
 import { angle, clamp, damp, hypot, mix, smooth } from './math'
 import {bruise,collision,impactWindow,scarFloats,yawInertia,type Hit} from './impact'
 import {roadLayers,fling} from './deposits'
@@ -107,6 +107,7 @@ export class Vehicle {
   }
   step(input:Input,wet:number,dt=stepTime,flat=false){
     const t=this.handling,detail=refined(t)?t:undefined
+    const patch=loaded(t)?t:undefined
     const c=this.spec,sin=Math.sin(this.a),cos=Math.cos(this.a)
     const u=sin*this.vx-cos*this.vz, v=cos*this.vx+sin*this.vz
     this.u=u;this.v=v;this.speed=hypot(u,v)
@@ -134,8 +135,16 @@ export class Vehicle {
     const reverse=this.gear<0
     const throttle=reverse?input.brake:input.throttle, brake=reverse?input.throttle:input.brake
     const response=evolved(t)?smooth(.04,.24,Math.abs(this.slip))*this.assist:0
-    const pedalRate=throttle>this.throttle?mix(9,t?.opening??9,response):mix(14,t?.closing??14,response)
+    const pedalRate=throttle>this.throttle?mix(9,t?.opening??9,response):mix(14,patch?.releaseSpeed??t?.closing??14,response)
     this.throttle=damp(this.throttle,throttle,pedalRate,dt)
+    if(patch){
+      // The unload transient depends on the amount of pedal actually
+      // released. A steady, small throttle should keep the tires working.
+      const s=this.response
+      s.gas=damp(s.gas,this.throttle,s.gas>this.throttle?4.8:11,dt)
+      const lift=smooth(.032,.49,s.gas-this.throttle)*smooth(.047,.27,Math.abs(this.slip))
+      s.coast=damp(s.coast,lift,lift>s.coast?34:7.6,dt)
+    }
     this.braking=damp(this.braking,brake,21,dt)
     this.hand=damp(this.hand,input.handbrake,input.handbrake>this.hand?19:t?.handReturn??8,dt)
     const tune=this.setup
@@ -164,6 +173,7 @@ export class Vehicle {
     }else{
       this.reduction=0;this.traction=damp(this.traction,0,23,dt)
     }
+    if(patch&&!this.starting)this.traction=Math.max(this.traction,driveSlip(this,patch,dt))
     const launchRPM=this.starting?1596+Math.min(1174,drivenRPM*.313):2050
     const coupled=Math.max(drivenRPM,920+this.throttle*(1-this.shift)*launchRPM)
     const flywheel=c.tone==='rotary'?.118:c.tone==='six'?.227:.173
@@ -248,6 +258,8 @@ export class Vehicle {
       return clamp(delta*(i===0?58:124),-preload,preload)*torqueBias
     }
     const frontDiff=diff(0,bias),rearDiff=diff(2,1-bias)
+    const drag=patch?patch.engine*c.torque*ratio/c.radius*smooth(1350,c.limit,this.rpm)
+      *(1-this.throttle)**2*(1-this.clutch)*smooth(.041,.238,Math.abs(this.slip)):0
     const reflected=flywheel*ratio*ratio/(c.radius*c.radius)*(1-this.clutch)*smooth(1850,3500,drivenRPM)
     let lx=0,ly=0,moment=0,breakaway=0,sliding=0
     let bump=0
@@ -323,17 +335,26 @@ export class Vehicle {
       const brakeForce=normal*this.braking*hydraulic*pad*fade*(t?.brake??1)+hand*c.mass*4.67*(t?.handGain??1)
       const inertia=8.9+c.mass*.0024+share*reflected*.49*(1-hand)
       const mobility=dt/inertia
-      const free=wheel+mobility*(effort-(rolling+overrun)*Math.tanh(long*1.45))
+      const free=wheel+mobility*(effort-(rolling+overrun)*Math.tanh(long*1.45)-share*drag*Math.tanh(wheel*.56))
       const braked=free-clamp(free,-brakeForce*mobility,brakeForce*mobility)
       const elastic=(braked-long)/(mobility+peak*rollingSpeed/limit)
       const stress=detail?hypot(slipRate,detail.fadeAngle*Math.sin(slip)):Math.abs(slipRate)
       const excess=smooth(peak*.95,peak+.24,stress)
-      const wheelLimit=limit*(1-(t?.traction??.16)*excess)
+      const shearLoad=patch&&!f?smooth(.06,.31,Math.abs(slip))*(1-hand):0
+      const recovery=patch?patch.adhesion*(1-this.throttle)*shearLoad:0
+      const wheelLimit=limit*(1-(t?.traction??.16)*excess*(1-recovery))
       // In a power slide the friction vector turns towards the lateral
       // slip velocity. This also sheds speed by scrubbing across the road.
       const slipMagnitude=Math.max(peak,Math.abs(slipRate))
       const direction=slipMagnitude/hypot(slipMagnitude,lat/rollingSpeed*(t?.vector??.81))
-      const saturation=wheelLimit*mix(.981,direction*.981,smooth(.06,.31,Math.abs(slip))*(1-hand))
+      let saturation=wheelLimit*mix(.981,direction*.981,smooth(.06,.31,Math.abs(slip))*(1-hand))
+      if(patch&&shearLoad>0&&elastic*long>0){
+        // Under power the rear contact patch still has to corner. Make
+        // room inside its friction circle, then solve wheel speed against
+        // the smaller longitudinal impulse. ABS still owns braking.
+        const reserve=shearLoad*(patch.patch+patch.spinClamp*this.response.coast)
+        saturation=Math.min(saturation,wheelLimit*Math.sqrt(Math.max(.09,1-reserve*reserve)))
+      }
       let fx=detail?progressive(saturation,elastic,detail.saturation):clamp(elastic,-saturation,saturation)
       const newSpeed=free-fx*mobility
       const peripheral=newSpeed-clamp(newSpeed,-brakeForce*mobility,brakeForce*mobility)
@@ -353,6 +374,11 @@ export class Vehicle {
       const angleAtPatch=t?tireAngle(this,t,i,slip,long,dt):slip
       let fy=-wheelLimit*tireCurve(angleAtPatch,c.stiffness*(f?1:t?.rearStiffness??1.09)*elasticity)*traction
       if(t&&!f)fy*=1-t.rearFalloff*smooth(.078,.355,Math.abs(angleAtPatch))*(.35+.65*this.throttle)
+      if(patch&&!f){
+        const remaining=wheelLimit*traction
+        const grip=patch.slideFriction*shearLoad
+        fy=mix(fy,-remaining*Math.tanh(angleAtPatch*12),grip)
+      }
       const locked=hand*(1-smooth(0,.41,Math.abs(peripheral)/rollingSpeed))
       if(locked>0){
         const inverse=1/Math.max(1,hypot(long,lat))
@@ -385,7 +411,8 @@ export class Vehicle {
     const inertia=yawInertia(this)*(detail?1:t?.inertia??1)
     this.yaw+=moment/inertia*dt
     const returning=t?.unwind?smooth(.008,.154,this.yaw*this.slip)*t.unwind*(1-smooth(.042,.23,input.steer*this.slip)):0
-    this.yaw*=Math.exp(-dt*(.28+this.assist*(smooth(.19,.73,Math.abs(this.slip))*(t?.yawDrag??3.5)*(1-.351*hold)+returning)))
+    const release=patch?1-patch.returnDrag*this.response.coast:1
+    this.yaw*=Math.exp(-dt*(.28+this.assist*(smooth(.19,.73,Math.abs(this.slip))*(t?.yawDrag??3.5)*(1-.351*hold)+returning)*release))
     // Blend to no-slip steering at walking pace to avoid static tyre oscillation.
     const crawl=1-smooth(1.4,4.8,Math.abs(u))
     if(crawl>0){

@@ -10,7 +10,7 @@ const width=Number(env.WIDTH??1920),height=Number(env.HEIGHT??1080)
 const quality=Number(env.DETAIL??1)
 const tests=JSON.parse(env.ROUTES??'null')??[
   {car:5,bend:3,keys:true,weather:1,from:1.35,until:8.15},
-  {car:5,bend:0,keys:false,weather:2,from:1.35,until:8.15},
+  {car:0,bend:0,keys:false,driver:'A',weather:2,from:1.35,until:8.15},
   {car:1,stage:0,weather:0,from:3,until:21},
 ]
 const order=env.ORDER??'ABBA'
@@ -29,7 +29,7 @@ try{
   const results=[]
   for(const options of tests){
     const {car,bend,keys,weather}=options
-    const tape=bend==null?null:roadRun({car,bend,keys,wet:[.57,0,1,.726][weather]},candidate,true).inputs
+    const tape=bend==null?null:roadRun({car,bend,keys,wet:[.57,0,1,.726][weather]},options.driver==='A'?undefined:candidate,true).inputs
     for(const model of order){
       const report=await page.evaluate(async({options,model,quality,tape})=>{
         const {session:g,ui,clear,setClock}=window.dev

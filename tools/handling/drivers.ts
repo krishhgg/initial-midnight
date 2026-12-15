@@ -2,7 +2,7 @@ import {baseline,stick} from '../../src/sim/calibration'
 import {Vehicle,stepTime,idle,type Input} from '../../src/sim/dynamics'
 import {lessons,rollingStart,pullTime} from '../../src/sim/school'
 import {cars} from '../../src/sim/cars'
-import {paceAt} from '../../src/sim/hairpins'
+import {bendPoints,paceAt} from '../../src/sim/hairpins'
 import {angle,clamp} from '../../src/sim/math'
 import {preset} from '../../src/sim/setup'
 import {filter,type Model,type Trial} from './probes'
@@ -18,6 +18,7 @@ export interface Line {
   setup?:number
   assist?:number
   turnMs?:number
+  delta?:number // km/h relative to the rolling start
 }
 export const surfaces=[0,.57,1]
 
@@ -29,21 +30,21 @@ export function roadRun(s:Line,model:Model,record=false,frozen?:Input[]){
   v.handling=model
   v.assist=s.assist??1
   v.setup=preset(c,s.setup??0)
-  const r=rollingStart(l,v,wet,0)
+  const r=rollingStart(l,v,wet,0,s.delta)
   const trial:Trial={...s,speed:v.speed}
   const {target}=paceAt(b,wet,c.id==='s15')
   const sample=s.reaction??(s.keys?18:12)
   const tap=pullTime(v)+(s.hold??0)
   let anglePeak=0,yaw=0,offset=0,slide=0,first=-1,entry=0,runout=0,speedMin=Infinity
-  let rail=false,spun=false,stickAxis=0,request=0,held=0,throttle=0,gas=0
+  let impact=0,rail=false,spun=false,stickAxis=0,request=0,held=0,throttle=0,gas=0
   const inputs:Input[]=[],input={...idle}
   for(let k=0;k<2400&&!r.outcome;k++){
     const p=v.road!
+    if(first<0&&k%sample===0&&p.s>=b.start+1+(s.late??0)){
+      first=k;entry=v.kmh
+    }
     if(!frozen){
       if(k%sample===0){
-        if(first<0&&p.s>=b.start+1+(s.late??0)){
-          first=k;entry=v.kmh
-        }
         const t=(k-first)*stepTime,early=t<tap-1e-5
         if(first>=0){
           const heading=side*angle(v.a+v.slip-p.a)
@@ -73,6 +74,7 @@ export function roadRun(s:Line,model:Model,record=false,frozen?:Input[]){
     const cmd=frozen?frozen[k]??idle:input
     if(record)inputs.push({...cmd})
     r.tick(cmd,wet)
+    impact=Math.max(impact,v.impact)
     if(v.impact>2.1)rail=true
     if(v.u<0||Math.abs(v.slip)>1.15)spun=true
     offset=Math.max(offset,Math.abs(v.road!.offset))
@@ -84,8 +86,11 @@ export function roadRun(s:Line,model:Model,record=false,frozen?:Input[]){
     if(p.s>=b.end&&!runout)runout=v.kmh
     if(rail||spun)break
   }
-  return {cleared:r.outcome==='won'&&!rail&&!spun,rail,spun,entry,runout,retained:entry>0?runout/entry:0,
-    speedMin,anglePeak,yaw,offset,slide,inputs,elapsed:r.elapsed,score:r.drift.bends!.scores[s.bend].score}
+  // Match Attempt.sample. A slide outside the marked bend cannot rescue a short score.
+  const score=r.drift.bends!.scores[s.bend].score
+  const cleared=!!r.outcome&&Math.round(score)>=bendPoints&&!rail&&!spun
+  return {cleared,rail,spun,entry,runout,retained:entry>0?runout/entry:0,
+    speedMin,anglePeak,yaw,offset,slide,inputs,elapsed:r.elapsed,score,impact}
 }
 
 export function grid(model:Model,keys:boolean,change:Partial<Line>={}){
@@ -96,6 +101,6 @@ export function grid(model:Model,keys:boolean,change:Partial<Line>={}){
   }
   const count=(f:(r:typeof runs[number])=>boolean)=>runs.filter(f).length
   const mean=(f:(r:typeof runs[number])=>number)=>runs.reduce((s,r)=>s+f(r),0)/runs.length
-  return {cleared:count(r=>r.cleared),contact:count(r=>r.rail),spin:count(r=>r.spun),
+  return {cleared:count(r=>r.cleared),contact:count(r=>r.rail),impact:count(r=>r.impact>0),spin:count(r=>r.spun),
     angle:mean(r=>r.anglePeak),drift:mean(r=>r.slide),offset:mean(r=>r.offset),runs}
 }

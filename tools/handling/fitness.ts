@@ -1,5 +1,7 @@
 import {cars} from '../../src/sim/cars'
 import {manualLink} from './manual'
+import {pressure} from './pressure'
+import {releaseFit} from './regrip'
 import {roadRun} from './drivers'
 import {keyboardLine} from '../keyline'
 import {corner,slide,straight,trailBrake,throttlePair,type Model,type Trial} from './probes'
@@ -26,7 +28,7 @@ export const check:Trial[]=[
   {car:6,wet:0,speed:16.3,left:true},
 ]
 export type Section='entry'|'throttle'|'recovery'|'links'|'grip'|'road'|'brakes'|'pedal'|'counter'|'balance'|'speed'|'manual'|'line'
-export function evaluate(m:Model,validate=false,track=true,detail=false,extended=false,broad=false,robust=false){
+export function evaluate(m:Model,validate=false,track=true,detail=false,extended=false,broad=false,robust=false,durable=false,grippy=false){
   const results={entry:0,throttle:0,recovery:0,links:0,grip:0,road:0,brakes:0,pedal:0,counter:0,balance:0,speed:0,manual:0,line:0}
   const trials=validate?check:learn
   const log:{id:string,key:Section,error:number}[]=[]
@@ -242,6 +244,12 @@ export function evaluate(m:Model,validate=false,track=true,detail=false,extended
       cost('line',a.offset,0,3.01,1,w*.98)
       cost('line',a.anglePeak,15,38,9,w*.55)
     }
+  }
+  if(durable)Object.assign(results,pressure(m,validate))
+  if(grippy){
+    const release=releaseFit(m,validate)
+    Object.assign(results,{support:release.support*2.9,unwind:release.unwind*2.32,coast:release.coast*3.2,
+      correction:release.control*2.6,unload:release.power*1.7})
   }
   const score=Object.values(results).reduce((s,x)=>s+x,0)
   return {score:Number.isFinite(score)?score:1e6,results,log}

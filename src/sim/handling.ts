@@ -2,6 +2,8 @@ import {clamp,damp,mix,smooth} from './math'
 import type {Vehicle} from './dynamics'
 import second from './B02.json'
 import third from './B03.json'
+import fifth from './B05.json'
+import sixth from './B06.json'
 
 // A missing profile always selects the original force calculation.
 export const pilot={
@@ -27,7 +29,24 @@ export const evolution={
   ...third,name:'B04',highLock:.52,brakeTurn:.014,throttleBand:.23,
   opening:7.5,closing:11.6,spread:.26,frontReturn:.18,transition:.37,build:.21,
 }
-export type Handling=typeof pilot & Partial<typeof evolution>
+export const modulation={
+  ...fifth,name:'B06',initialCatch:.136,fade:3.2,loadAngle:.574,gasLimit:.75,
+  coupling:.665,freewheel:.87,driveOn:-.008,lowGas:.008,lateralDelay:.096,
+}
+export type Modulated=typeof modulation
+export function modulated(t:Handling|undefined):t is Modulated{
+  return t?.initialCatch!==undefined
+}
+export const contact={
+  ...sixth,name:'B07',patch:.564,adhesion:.62,engine:.218,bite:.035,center:.118,
+  releaseSpeed:24,returnDrag:.62,driveLean:.041,spinClamp:.24,slideFriction:.084,
+  overspeed:.43,slipCut:.54,wheelResponse:27,
+}
+export type ContactProfile=typeof contact
+export function loaded(t:Handling|undefined):t is ContactProfile{
+  return t?.patch!==undefined
+}
+export type Handling=typeof pilot & Partial<ContactProfile>
 export type Evolved=typeof evolution
 export function evolved(t:Handling|undefined):t is Evolved{
   return t?.highLock!==undefined
@@ -46,6 +65,12 @@ export class TireState {
   rack=0
   hold=0
   split=-1
+  onset=0
+  rearSlide=0
+  gas=0
+  coast=0
+  center=0
+  regulate=0
   flex=0
   lock=0
   brakeDive=0
@@ -56,6 +81,20 @@ export class TireState {
   ay=0
 }
 
+export function driveSlip(v:Vehicle,t:ContactProfile,dt:number){
+  const s=v.response
+  // Smooth power at the driven axle. Use both wheel speeds so an
+  // unloaded inside tire alone cannot cut the driver's torque.
+  const [,,left,right]=v.longitudinalSlip
+  const rotation=smooth(.034,.225,Math.abs(v.slip))*smooth(4,12,v.u)
+  const weighted=Math.min(left,right)*.63+Math.max(left,right)*.37
+  const allowed=t.overspeed+smooth(42,53,v.setup.lock)*.144
+  const excess=smooth(allowed*.67,allowed*1.37,weighted)
+  const demand=t.slipCut*rotation*excess*(1-v.hand)*(1-v.clutch)
+  s.regulate=damp(s.regulate,demand,t.wheelResponse,dt)
+  return v.assist*s.regulate
+}
+
 export function splitTorque(v:Vehicle,t:Evolved,nominal:number,dt:number){
   const s=v.response
   if(s.split<0)s.split=nominal
@@ -64,9 +103,11 @@ export function splitTorque(v:Vehicle,t:Evolved,nominal:number,dt:number){
   const release=1-smooth(.07,.66,v.hand)
   const rearBias=1-smooth(.29,.47,v.spec.awd)
   const bend=smooth(.045,.33,Math.abs(v.slip))*smooth(4,10,v.u)
-  const share=nominal*(1-t.spread*bend*(.42+.58*rearBias))*release
+  const rearward=modulated(t)?mix(t.coupling,1,rearBias):.42+.58*rearBias
+  const share=nominal*(1-t.spread*bend*rearward)*release
   const opening=share<s.split
-  const rate=opening?32:1/(t.frontReturn*(.6+.4*rearBias))
+  const close=modulated(t)?mix(t.freewheel,1,rearBias):.6+.4*rearBias
+  const rate=opening?32:1/(t.frontReturn*close)
   return s.split=damp(s.split,share,rate,dt)
 }
 
@@ -147,7 +188,37 @@ function selfAlign(v:Vehicle,t:Profile,request:number,maxTurn:number,rack:number
     const powerBias=(1-v.hand)*(1-t.opposition*unwind)
     const gas=v.throttle
     const band=evolved(t)?4*gas*(1-gas)*(.68-gas)*t.throttleBand:0
-    const torque=t.preload+t.powerSteer*(gas+band)*powerBias-t.progression*slide
+    let torque=t.preload+t.powerSteer*(gas+band)*powerBias-t.progression*slide
+    if(modulated(t)){
+      // Meet a gradual power oversteer with some caster before feeding
+      // steering back into it. A handbrake pull or a clutch kick already
+      // loads the rear tires, even before the body has turned appreciably.
+      const s=v.response
+      const impulse=Math.max(v.hand,smooth(.4,2.4,v.clutchImpulse))
+      const falling=smooth(.043,t.loadAngle,slide)
+      const broken=Math.max(impulse,falling)
+      const fade=mix(11,1/t.fade,smooth(.02,.144,slide+impulse*.72+Math.max(0,Math.abs(v.yaw)-.6)*.38))
+      s.onset=damp(s.onset,broken,broken>s.onset?28:fade,dt)
+      // Measure sustained drive slip at both rears. A single spinning
+      // inside tire cannot be used to infer the angle of the whole axle.
+      const over=Math.min(v.longitudinalSlip[2],v.longitudinalSlip[3])
+      const demand=smooth(.056,.245,over)
+      s.rearSlide=damp(s.rearSlide,demand,1/t.lateralDelay,dt)
+      const start=(1-s.onset)**2*(1-smooth(t.gasLimit,1,gas))
+      const spinning=s.rearSlide*(1-smooth(.53,.98,gas))
+      torque-=powerBias*(t.initialCatch*start+t.driveOn*spinning)
+      torque-=t.lowGas*4*gas*(1-gas)*(1-s.onset)
+      if(loaded(t)){
+        const into=-request*Math.tanh(beta*13)
+        const straight=1-smooth(-.18,.19,into)
+        s.center=damp(s.center,straight,straight>s.center?8:19,dt)
+        // Let the driver shorten the arc by unwinding even with a key held.
+        // Use the rack and the loads, never rotate or slow the body directly.
+        torque-=t.center*s.center*gas*(1-v.hand)
+        torque-=t.bite*s.coast*(1-smooth(.035,.263,into))
+        torque-=t.driveLean*smooth(.45,.95,gas)*smooth(.16,.46,slide)
+      }
+    }
     const protection=t.ceiling*smooth(.56*limit,.98*limit,slide)
     const counter=balance*(1-t.releaseGain*.25*unwind)
     const axle=mix(.068,attack,t.forceFeedback)
