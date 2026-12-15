@@ -5,6 +5,7 @@ import third from './B03.json'
 import fifth from './B05.json'
 import sixth from './B06.json'
 import eighth from './B08.json'
+import ninth from './B09.json'
 
 // A missing profile always selects the original force calculation.
 export const pilot={
@@ -59,7 +60,19 @@ export type RoadProfile=typeof roadFeel
 export function roadProfile(t:Handling|undefined):t is RoadProfile{
   return t?.curveLimit!==undefined
 }
-export type Handling=typeof pilot & Partial<RoadProfile>
+// The rear tires share longitudinal and lateral capacity while the
+// driver stays on the throttle. Change the balance with slip velocity,
+// rather than assigning a target heading or a path to the body.
+export const sustained={
+  ...ninth,name:'B10',clampRate:218,powerLock:.272,patch:.818,slideFriction:.322,traction:.125,rearFalloff:.036,
+  overspeed:.273,slipCut:.585,vector:.82,carryGrip:.141,carryStart:.401,
+  carryRange:.207,carryVector:.24,carrySpeed:.116,driveReturn:.28,forwardShare:.362,
+}
+export type Sustained=typeof sustained
+export function supported(t:Handling|undefined):t is Sustained{
+  return t?.carryGrip!==undefined
+}
+export type Handling=typeof pilot & Partial<Sustained>
 export type Evolved=typeof evolution
 export function evolved(t:Handling|undefined):t is Evolved{
   return t?.highLock!==undefined
@@ -129,7 +142,8 @@ export function driveSlip(v:Vehicle,t:ContactProfile,dt:number){
   const loaded=smooth(.024,.118,Math.abs(v.slip))
   const rotation=mix(smooth(.034,.225,Math.abs(v.slip)),loaded,roll)*smooth(4,12,v.u)
   const weighted=Math.min(left,right)*.63+Math.max(left,right)*.37
-  const allowance=t.overspeed+smooth(42,53,v.setup.lock)*.144
+  const drifting=supported(t)?smooth(t.carryStart,t.carryStart+t.carryRange,Math.abs(v.slip)):0
+  const allowance=t.overspeed+smooth(42,53,v.setup.lock)*.144+(supported(t)?t.carrySpeed*drifting:0)
   const allowed=roadProfile(t)?mix(allowance,t.windUp,roll*t.axleCut):allowance
   const excess=smooth(allowed*.67,allowed*1.37,weighted)
   const demand=t.slipCut*rotation*excess*(1-v.hand)*(1-v.clutch)

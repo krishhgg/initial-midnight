@@ -1,4 +1,4 @@
-import {axleTransfer,cornerPower,roadProfile,driveSlip,evolved,loaded,splitTorque,progressive,refined,steering,shiftProtection,tireAngle,TireState,type Handling,type Profile} from './handling'
+import {axleTransfer,cornerPower,roadProfile,supported,driveSlip,evolved,loaded,splitTorque,progressive,refined,steering,shiftProtection,tireAngle,TireState,type Handling,type Profile} from './handling'
 import { angle, clamp, damp, hypot, mix, smooth } from './math'
 import {bruise,collision,impactWindow,scarFloats,yawInertia,type Hit} from './impact'
 import {roadLayers,fling} from './deposits'
@@ -108,6 +108,7 @@ export class Vehicle {
   step(input:Input,wet:number,dt=stepTime,flat=false){
     const t=this.handling,detail=refined(t)?t:undefined
     const patch=loaded(t)?t:undefined
+    const support=supported(t)?t:undefined
     const c=this.spec,sin=Math.sin(this.a),cos=Math.cos(this.a)
     const u=sin*this.vx-cos*this.vz, v=cos*this.vx+sin*this.vz
     this.u=u;this.v=v;this.speed=hypot(u,v)
@@ -348,13 +349,20 @@ export class Vehicle {
       // In a power slide the friction vector turns towards the lateral
       // slip velocity. This also sheds speed by scrubbing across the road.
       const slipMagnitude=Math.max(peak,Math.abs(slipRate))
-      const direction=slipMagnitude/hypot(slipMagnitude,lat/rollingSpeed*(t?.vector??.81))
+      // In a pronounced slide the rear wheels still roll forward. As
+      // their lateral speed rises, allow motor torque to balance scrub
+      // without giving the rear axle the entire friction budget.
+      const carry=support&&!f?smooth(support.carryStart,support.carryStart+support.carryRange,Math.abs(slip))*
+        this.throttle*(1-hand):0
+      const ratioAtPatch=support?support.vector*(1-support.carryVector*carry):t?.vector??.81
+      const direction=slipMagnitude/hypot(slipMagnitude,lat/rollingSpeed*ratioAtPatch)
       let saturation=wheelLimit*mix(.981,direction*.981,smooth(.06,.31,Math.abs(slip))*(1-hand))
       if(patch&&shearLoad>0&&elastic*long>0){
         // Under power the rear contact patch still has to corner. Make
         // room inside its friction circle, then solve wheel speed against
         // the smaller longitudinal impulse. ABS still owns braking.
-        const reserve=shearLoad*(patch.patch+patch.spinClamp*this.response.coast)
+        const share=support?support.carryGrip*carry+support.forwardShare*bias*shearLoad:0
+        const reserve=shearLoad*(patch.patch-share+patch.spinClamp*this.response.coast)
         saturation=Math.min(saturation,wheelLimit*Math.sqrt(Math.max(.09,1-reserve*reserve)))
       }
       let fx=detail?progressive(saturation,elastic,detail.saturation):clamp(elastic,-saturation,saturation)
@@ -378,7 +386,7 @@ export class Vehicle {
       if(t&&!f)fy*=1-t.rearFalloff*smooth(.078,.355,Math.abs(angleAtPatch))*(.35+.65*this.throttle)
       if(patch&&!f){
         const remaining=wheelLimit*traction
-        const grip=patch.slideFriction*shearLoad
+        const grip=patch.slideFriction*shearLoad*(support?1-support.driveReturn*bias:1)
         fy=mix(fy,-remaining*Math.tanh(angleAtPatch*12),grip)
       }
       const locked=hand*(1-smooth(0,.41,Math.abs(peripheral)/rollingSpeed))
