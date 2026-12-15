@@ -164,6 +164,8 @@ The optimizer mutates groups of tire, steering, body and drivetrain settings, ke
 
 The original A still starts every normal launch. The [comparison with the preserved simulation](handling/original.json) found matching state over 340,883 steps in 231 drives, including wheel arrays and spring state. The experiment uses separate browser storage.
 
+I also loaded the [archived simulations](handling/editions.json) from their saved Git revisions. I compared each edition with its current selectable version using the same 231 drives. The first pass found a rounding difference in B01 during a partial-assist steering input. Restoring its original yaw damping multiplication order removed it. The separate three-star AE86 input sequence reached B05's outside rail on the same tick in the archived and current versions. Both B12 and B13 cleared the bend with that sequence. Other inputs and other cars can produce different results.
+
 ## Repeat the checks
 
 Run these commands from the game directory. The browser checks use Playwright Chromium with WebGPU. The film tools also require FFmpeg. The release directory holds the local builds and recordings. The numbered builds stay intact when the current game is rebuilt.
@@ -172,6 +174,7 @@ Run these commands from the game directory. The browser checks use Playwright Ch
 npm run build
 npm test
 npm run check:handling
+npm run check:editions
 npm run check:release
 npm run check:game
 npm run handling:measure
@@ -184,4 +187,4 @@ node_modules/.bin/tsx tools/handling/pad.mjs
 node_modules/.bin/tsx tools/handling/finish.mjs
 ```
 
-The measurement command writes `artifacts/measurements.json`. The refinement command keeps its checkpoint in `artifacts/B13-nearby.json`. Run it with `RESUME=1` to resume a partial search. The comparison against a fresh seed goes to `artifacts/B13-nearby-check.json`. These tools leave the active physics and the selected experiment unchanged. The real-time browser checks allow input timing to vary with the frame clock. The films use fixed steps for repeatability.
+The archive check reads the saved simulation revisions from Git. Use a full checkout with the experiment history. The measurement command writes `artifacts/measurements.json`. The refinement command keeps its checkpoint in `artifacts/B13-nearby.json`. Run it with `RESUME=1` to resume a partial search. The comparison against a fresh seed goes to `artifacts/B13-nearby-check.json`. These tools leave the active physics and the selected experiment unchanged. The real-time browser checks allow input timing to vary with the frame clock. The films use fixed steps for repeatability.
