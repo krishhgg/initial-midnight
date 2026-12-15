@@ -1,3 +1,4 @@
+import type {HandlingTrace} from '../sim/handlingTrace'
 import type {Comparison} from '../sim/comparison'
 import type {Input} from '../sim/dynamics'
 import {icon} from './art'
@@ -64,7 +65,7 @@ export function updateComparison(root:HTMLElement,t:Replay,pair:Comparison){
   if(!input)return
   const model=t.take===pair.take?pair.other.name:pair.driving.name
   root.querySelector('.coach-call')!.textContent=model+(model==='A'?'   /   Original':'   /   Experimental')
-  root.querySelector('.angle-readout')!.textContent='Slip  '+(t.car.slip*180/Math.PI).toFixed(1)+'°     Yaw  '+Math.round(t.car.yaw*180/Math.PI)+'°/s'
+  root.querySelector('.angle-readout')!.textContent='Slip  '+(Math.round(t.car.slip*1800/Math.PI)/10).toFixed(1)+'°     Yaw  '+Math.round(t.car.yaw*180/Math.PI)+'°/s'
   pedals(root,input)
 }
 
@@ -77,12 +78,22 @@ function pedals(root:HTMLElement,input:Input){
   }
 }
 
+export function saveTelemetry(trace:HandlingTrace){
+  const url=URL.createObjectURL(new Blob([trace.csv()],{type:'text/csv;charset=utf-8'}))
+  const link=document.createElement('a')
+  link.href=url
+  link.download=trace.filename
+  link.click()
+  setTimeout(()=>URL.revokeObjectURL(url),10_000)
+}
+
 export function report(g:Session){
   const r=g.race!,a=g.lesson!,s=a.lesson
   const pair=g.comparison!
   const end=pair.rows.find(q=>q.contact)
   const row=(label:string,a:string,b:string)=>`<div><dt>${label}</dt><dd>${a}</dd><dd>${b}</dd></div>`
   const [x,y]=pair.rows
+  const lift=pair.trace.liftSample
   return `<section class="school-card">
     <header>Hairpin 0${s.id+1} ${stars(a.blocked?0:r.drift.total)}</header>
     <div class="pair-time">Same inputs over ${pair.elapsed.toFixed(2)} s${end?' · '+end.name+' rail contact':''}</div>
@@ -92,6 +103,8 @@ export function report(g:Session){
       ${row('Time sideways',x.sideways.toFixed(2)+' s',y.sideways.toFixed(2)+' s')}
       ${row('Peak yaw rate',Math.round(x.yaw)+'°/s',Math.round(y.yaw)+'°/s')}
       ${row('Speed at end',Math.round(x.speed)+' km/h',Math.round(y.speed)+' km/h')}
+      ${row('Speed retained',Math.round(x.retained)+'%',Math.round(y.retained)+'%')}
+      ${lift?row('Slip 0.6 s after lift',lift[0].toFixed(1)+'°',lift[1].toFixed(1)+'°'):''}
     </dl>
     <div class="eyebrow">${a.blocked||'Driver notes'}</div>
     <p>${a.feedback(r)}</p>

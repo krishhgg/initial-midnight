@@ -1,3 +1,4 @@
+import {HandlingTrace} from './handlingTrace'
 import {Vehicle,stepTime,type Input} from './dynamics'
 import {distance,smooth} from './math'
 import type {Handling} from './handling'
@@ -16,6 +17,8 @@ class Stats {
   sideways=0
   yaw=0
   speed=0
+  entry=0
+  get retained(){return this.entry?100*this.speed/this.entry:0}
   contact=false
   constructor(readonly name:string){}
   observe(car:Vehicle){
@@ -23,6 +26,7 @@ class Stats {
     if(car.isDrifting)this.sideways+=stepTime
     this.yaw=Math.max(this.yaw,Math.abs(car.yaw)*degrees)
     this.speed=car.kmh
+    if(!this.entry)this.entry=car.kmh
   }
 }
 
@@ -35,6 +39,7 @@ export class Comparison {
   readonly take:Recording
   readonly driving:Stats
   readonly other:Stats
+  readonly trace:HandlingTrace
   readonly inputs:Input[]=[]
   elapsed=0
   opacity=0
@@ -48,6 +53,7 @@ export class Comparison {
     this.take=new Recording(this.race)
     this.driving=new Stats(source.handling?.name??'A')
     this.other=new Stats(other?.name??'A')
+    this.trace=new HandlingTrace(lesson.id,this.driving.name,this.rows[1].name,source)
   }
   get rows(){return this.driving.name==='A'?[this.driving,this.other]:[this.other,this.driving]}
   tick(r:Race,input:Input,weather:Forecast,clock:number,lights:number,practice:Practice){
@@ -67,6 +73,7 @@ export class Comparison {
       // Exclude the wall impulse from the steering and yaw figures on
       // both sides. End the common interval on the last clean step.
       this.stopped=this.driving.contact||this.other.contact
+      this.trace.capture(r.elapsed,weather.current.wet,input,r.car,v,!this.stopped)
       if(!this.stopped){
         this.elapsed=r.elapsed
         this.driving.observe(r.car);this.other.observe(v)

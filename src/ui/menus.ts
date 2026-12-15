@@ -27,7 +27,7 @@ import { logbook } from './logbook'
 import { sections,startFor } from '../sim/records'
 import { bendPoints } from '../sim/hairpins'
 import { lessons } from '../sim/school'
-import { updateComparison,school,controllerReadout,updateReadout,report } from './school'
+import { updateComparison,school,controllerReadout,updateReadout,report,saveTelemetry } from './school'
 
 type Item={title:string,icon:Icon,run:()=>void}
 const cameraLabels=['Chase','Close chase','Hood','Cockpit']
@@ -770,7 +770,8 @@ export class Menus{
         ${this.list([retry,swap,{title:'Test setup',icon:'settings',run:()=>this.open('lab')},next,{title:'Compare replays',icon:'play',run:()=>{
           if(!g.recording?.frames.length)return
           g.replay=new Replay(g.recording);this.open('replay')
-        }},{title:'Drift school',icon:'school',run:()=>{
+        }},{title:'Save telemetry',icon:'controls',run:()=>saveTelemetry(g.comparison!.trace)},
+          {title:'Drift school',icon:'school',run:()=>{
           g.quitRace();this.onClear();this.schoolReturn='pause';this.open('school','pause')
         }},{title:'Free roam',icon:'road',run:roam}])}</div>${report(g)}${this.footer}`
     }else if(screen==='results'&&r){

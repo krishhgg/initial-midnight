@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
+import {HandlingTrace} from '../src/sim/handlingTrace'
 import {Session} from '../src/sim/session'
 import {cars} from '../src/sim/cars'
 import {idle,stepTime,type Vehicle} from '../src/sim/dynamics'
@@ -99,6 +100,25 @@ test('the other car matches an independent drive with the same controls, in both
   g.switchModel();drive()
   assert.equal(g.comparison!.rows[0],g.comparison!.other)
   assert.deepEqual(g.comparison!.rows,a.rows)
+  const decode=(trace:HandlingTrace)=>{
+    const [header,...data]=trace.csv().trim().split('\r\n')
+    const columns=header.split(',')
+    assert.equal(new Set(columns).size,columns.length)
+    assert.ok(data.length>512)
+    assert.equal(data.length,trace.length)
+    const at=columns.indexOf('driven')
+    return data.map((row,i)=>{
+      const fields=row.split(',')
+      assert.equal(fields.length,columns.length)
+      assert.equal(fields[at],trace.player)
+      assert.equal(Number(fields[columns.indexOf('tick')]),i)
+      assert.equal(Number(fields[columns.indexOf('steering')]),a.inputs[i].steer)
+      assert.ok(fields.slice(at+2).every(s=>Number.isFinite(Number(s))))
+      fields.splice(at,1)
+      return fields.join(',')
+    })
+  }
+  assert.deepEqual(decode(g.comparison!.trace),decode(a.trace))
 })
 
 test('the second gearbox sees manual commands and cannot mutate the first gearbox',()=>{
