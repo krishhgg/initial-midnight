@@ -54,6 +54,9 @@ async function check(mode){
   assert.equal(await page.locator('[data-error]').count(),0,errors.join('\n'))
   assert.deepEqual(await page.evaluate(()=>window.opening),{image:true,phase:true,complete:true})
   assert.equal(await page.locator('#status img').count(),0)
+  // A normal launch offers no handling test or model swap.
+  assert.equal(await page.getByText('Handling test',{exact:true}).count(),0)
+  assert.equal(await page.getByText('A/B test',{exact:true}).count(),0)
   console.log(mode,await page.evaluate(async()=>{
     const adapter=await navigator.gpu?.requestAdapter()
     return {secure:isSecureContext,architecture:adapter?.info.architecture,vendor:adapter?.info.vendor,gameSize:[document.getElementById('world').width,document.getElementById('world').height],hooks:!!window.dev}
@@ -86,7 +89,8 @@ async function check(mode){
   assert.deepEqual(errors,[])
   if(mode==='site'){
     // Test the packaged viewer under a nested URL with a saved garage
-    // already present. The unconfirmed draft must keep A as the default.
+    // already present. Cancelling the draft must leave the game on its
+    // default handling, which the reopened test offers as the Drive car.
     await page.goto(url+'Compare.html')
     const drive=page.locator('#drive')
     assert.match(await drive.getAttribute('href'),/^index.html#test=AE86,1,B05,B\d{2}$/)
@@ -104,7 +108,7 @@ async function check(mode){
     await lab.keyboard.press('Escape')
     await lab.getByText('Handling test',{exact:true}).click()
     assert.match(await lab.locator('.lab .entry').first().innerText(),/FD3S/)
-    assert.match(await lab.innerText('.lab .cta'),/Original/i)
+    assert.match(await lab.innerText('.lab .cta'),/B13 \/ Experimental/i)
     await lab.close()
     assert.deepEqual(errors,[])
     console.log('Opened the AE86 pair under a nested web path and restored the saved RX-7.')

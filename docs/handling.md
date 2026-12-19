@@ -1,5 +1,7 @@
 # Kasane Pass driving test
 
+> B13 is now the game's default handling. These notes record the tests behind that choice, when a normal launch still started on the original A model. The builds, videos and telemetry linked under `release/` are local build outputs and are not stored in the repository. Run `npm run build`, then open `release/Play.html#lab` for the Handling test menu.
+
 [Open the latest game](../release/Play.html) in Chrome or Edge with WebGPU and hardware acceleration enabled. It runs offline. The [website bundle](../release/Kasane-Site.zip) contains the deployable site. Both start on **A**, the original physics. B13 is the newest optional comparison. The test uses separate garage, record and ghost storage. The original game stays in its own worktree.
 
 ## Try the AE86

@@ -2,15 +2,24 @@
 
 A single-player mountain driving game for desktop and laptop browsers. Take the AE86 from the summit shrine to the lake, drive through the shops at night, or race six cars across the bay. There are 92.8 km of connected roads, 46 map destinations and 54 events. You can drive between the different areas without a loading screen.
 
-## Handling experiment
-
-[Start the AE86 comparison](release/AE86.html) and confirm with Enter or the controller's A button. Press V or Y to restart the same dry hairpin in B05 or B13. [Normal play](release/Play.html) starts with the original A physics. [The test guide](docs/handling.md) links every edition, the [telemetry viewer](release/Compare.html), the footage and the measurements.
-
 ## Play
 
-Open [Play.html](release/Play.html) in a recent desktop Chrome or Edge with hardware acceleration and WebGPU enabled. The standalone game includes the scenery, cars, menus, engine synthesizer and map. It runs offline. The first load decompresses the models, builds the region and compiles the shaders. Press **Enter** to start driving. A key press or click enables sound.
+The game needs a recent desktop Chrome or Edge with hardware acceleration and WebGPU. It has no touch controls and no WebGL fallback. Build it first, since the repository does not store the built game.
 
-For a website, extract [Kasane-Site.zip](release/Kasane-Site.zip) into one directory on an HTTPS static host. Serve the included `index.html` at that directory's root. Keep the names and the `assets` subdirectory intact. The game streams its model library in slices of up to 8 MiB. Serve the `.bin` files as ordinary binary data.
+```sh
+git lfs install
+git clone https://github.com/krishhgg/kasane-pass.git
+cd kasane-pass
+npm ci
+npm run build
+```
+
+Git LFS holds the model archive and the Blender library. `npm run build` writes two versions of the game.
+
+* `release/Play.html` is one standalone file with the scenery, cars, menus, engine synthesizer and map inside it. Open it from disk. It runs offline.
+* `dist/` is the website. Copy it to an HTTPS static host and serve `index.html` at the root of that directory. Keep the names and the `assets` subdirectory intact. The game streams its model library in slices of up to 8 MiB. Serve the `.bin` files as ordinary binary data. `release/Kasane-Site.zip` holds the same files.
+
+The first load decompresses the models, builds the region and compiles the shaders. Press **Enter** to start driving. A key press or click enables sound.
 
 The browser saves settings, setups, records, unlocked paint and timed ghosts locally. Saves belong to the browser and origin. Private browsing, clearing site data, switching hosts or moving a standalone file can make them unavailable. There are no accounts.
 
@@ -99,7 +108,7 @@ The website is in `dist/`. The two portable builds are in `release/`. The releas
 
 * [Kasane.blend](models/Kasane.blend) contains the model library. The [Blender scripts](tools/blender/) build the meshes from profiles, curves, hand-specified landmarks and deterministic seeds. Changes to those scripts survive a full rebuild. A rebuild replaces the saved library.
 * [Roads](src/sim/roads.ts) define the route geometry and elevation used by the surface mesh, navigation, vehicles, rivals and roadside objects. Three.js supplies geometry, transforms, spatial maths, cameras and frustum operations. [The renderer](src/render/renderer.ts) submits WebGPU passes directly.
-* [The simulation](src/sim/dynamics.ts) uses individual wheel speeds, load transfer, combined slip, spring travel, dampers and a speed-sensitive steering rack. The [research notes](docs/research.md) show the footage, photographs, vehicle references, assumptions and modelling limits.
+* [The simulation](src/sim/dynamics.ts) uses individual wheel speeds, load transfer, combined slip, spring travel, dampers and a speed-sensitive steering rack. The player's car uses the B13 handling profile, the last of 13 tuning rounds recorded in the [handling test notes](docs/handling.md). Add `#lab` to the game's address to bring back the Handling test menu, which compares any two rounds or the original model on the same corner. The [research notes](docs/research.md) show the footage, photographs, vehicle references, assumptions and modelling limits.
 * [The sound processor](src/sim/motor.worklet.js) synthesizes the engines. The [weather system](src/sim/weather.ts), road surface and traffic affect sound and grip.
 
 To rebuild models, signs, contours and water data, point `BLENDER` at your Blender executable or put `blender` on PATH. The paint step uses locally installed Japanese fonts.
@@ -132,3 +141,9 @@ STAGE=26 CAR=2 WEATHER=2 VIEW=3 NAME=rain node tools/benchmark.mjs
 npx tsx tools/traffic-density.ts
 npx tsx tools/intersections.ts
 ```
+
+## License
+
+The code and the artwork in this repository are under the [MIT License](LICENSE). The game bundles [three.js](https://threejs.org/), also MIT. Its notice ships in `dist/NOTICE.txt` and inside `Play.html`.
+
+Kasane Pass is a free fan project. The car makes and model names belong to their owners. No manufacturer or game publisher is affiliated with it or endorses it.

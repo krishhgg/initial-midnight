@@ -218,6 +218,19 @@ export class HUD {
       const action=a.blocked?a.blocked.toUpperCase():end?'STRAIGHTEN TO BANK':
         !a.released&&a.pullAt===undefined&&left>2?(game.guideMode===1?'FOLLOW THE SILVIA':'KEEP TO THE '+(b.side>0?'LEFT':'RIGHT')):
         !a.released&&a.firstPull>0?'TURN '+side:a.released&&a.afterPull<1.18?'HOLD THE LINE':note?.index===id?note.tip:'HOLD THE LINE'
+      if(!game.lab){
+        c.save();c.translate(44,162)
+        c.fillStyle='rgba(7,17,28,.812)';c.fillRect(0,0,216,86)
+        c.fillStyle=tone;c.fillRect(0,0,4,86)
+        c.fillStyle=white;c.textAlign='left';c.font='italic 900 19px '+digits
+        c.fillText(side+(left>0?'   /   '+meter(left):''),17,19)
+        c.fillStyle=tone;c.font='bold 12px '+sans
+        c.fillText(action,17,42,187)
+        c.fillStyle='#cedade';c.font='bold 11px '+sans
+        c.fillText((pad?'LS':'R')+'   RETRY HAIRPIN',17,66)
+        c.restore()
+        return
+      }
       const v=r.car,accent=v.handling===game.comparison?.baseline?amber:aqua
       const other=game.comparison?.other.name
       const ghost=game.guideMode===0?other+' GHOST':game.guideMode===1?'INSTRUCTOR':'HIDDEN'
@@ -418,7 +431,7 @@ export class HUD {
       const keys=pad?'LS  RETRY      LB + Y  SWAP      LB + VIEW  CLEAR':'R  RETRY      V  SWAP      K  CLEAR'
       c.fillText(model+'   /   CORNER   '+a.speed+' KM/H      '+keys,0,1,453)
       c.restore()
-    }else if(!game.lesson&&player.handling){
+    }else if(game.lab&&!game.lesson&&player.handling){
       c.save();c.translate(mid,h-24)
       c.fillStyle='rgba(5,17,26,.78)';c.fillRect(-126,-13,252,26)
       c.fillStyle=aqua;c.textAlign='center';c.font='italic 900 13px '+digits

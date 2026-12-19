@@ -45,8 +45,20 @@ function progress(value:number){
   delete status.dataset.phase
   status.style.setProperty('--portion',String(value))
 }
+// Phones and tablets have no way to steer. Ask before the large download starts.
+async function confirmDevice(){
+  if(!matchMedia('(pointer:coarse)').matches||matchMedia('(any-pointer:fine)').matches)return
+  const bar=status.querySelector<HTMLElement>('.startup')!
+  const note=document.createElement('div')
+  note.className='handheld'
+  note.innerHTML='<p>Kasane Pass needs a desktop or laptop with a keyboard or controller. It has no touch controls, and the first load is a large download.</p><button class="cta">Load anyway</button>'
+  bar.hidden=true;status.append(note)
+  await new Promise(done=>note.querySelector('button')!.addEventListener('click',done,{once:true}))
+  note.remove();bar.hidden=false
+}
 async function boot(){
   status.insertAdjacentHTML('beforeend',logo)
+  await confirmDevice()
   loading('Loading cars and scenery')
   const g=await graphics(canvas,async()=>{
     const source=compressedLibrary(progress)
@@ -60,6 +72,7 @@ async function boot(){
   },fault)
   if(failed)return
   const session=new Session(),drive=session.player
+  drive.handling=session.experiment
   const displayCar=new Vehicle(cars[session.settings.car])
   const camera=new Camera(),controls=new Controls(session.settings.input),audio=new Audio()
   const ui=new Menus(menus,meters,session,controls,camera,audio)

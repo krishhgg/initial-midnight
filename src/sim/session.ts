@@ -172,6 +172,8 @@ export class Session {
   demo?:Demo
   comparison?:Comparison
   experiment=candidate
+  // Set by a #lab or #test link. Normal play hides the handling test tools.
+  lab=false
   marker?:ReturnType<typeof markCorner>
   guideMode=1
   get reference(){

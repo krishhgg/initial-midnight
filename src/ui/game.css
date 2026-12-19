@@ -30,6 +30,8 @@ kbd{font:800 .86em var(--type);min-width:1.85em;padding:.14em .44em;text-align:c
 #status:before{content:"";z-index:-1;background:radial-gradient(ellipse 60% 71% at 8% 3%,#091622cd,transparent 78%),linear-gradient(0deg,#020912f0,#04101e5c 14%,transparent 31%)}
 #status svg{width:clamp(210px,32vw,690px);margin-left:-.57vw;filter:drop-shadow(0 4px 8px #07152080)}
 .startup{align-self:end;grid-row:2}
+.handheld{align-self:end;grid-row:2;max-width:34em;font:500 17px/1.5 var(--type)}
+.handheld .cta{display:inline-flex;cursor:pointer}
 .phase{display:flex;align-items:baseline;justify-content:space-between;text-shadow:0 1px 4px #06121a;font:italic 900 clamp(14px,2.22vh,26px)/1 var(--display);text-transform:uppercase;letter-spacing:.036em}
 .phase b{font:inherit;color:var(--gold);font-variant-numeric:tabular-nums}
 #status i{display:block;height:clamp(3px,.46vh,6px);overflow:hidden;background:#ffffff4b;margin-top:.75em;transform:skewX(-13deg)}

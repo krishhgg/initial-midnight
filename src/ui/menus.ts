@@ -218,6 +218,7 @@ export class Menus{
       if(button)this.active(Number(button.dataset.idx))
     })
     const match=location.hash||document.documentElement.dataset.match
+    game.lab=match==='#lab'||!!match?.startsWith('#test=')
     if(match?.startsWith('#test=')){
       const draft=new HandlingLab(game,this.lessonIndex)
       if(draft.fromLink(match)){
@@ -370,8 +371,8 @@ export class Menus{
   }
   act(action:Action){
     const g=this.game,p=g.settings
-    const compare=action==='view'||(this.pad&&action==='garage'&&
-      (g.screen==='home'||!!g.lesson||this.input.rear))
+    const compare=g.lab&&(action==='view'||(this.pad&&action==='garage'&&
+      (g.screen==='home'||!!g.lesson||this.input.rear)))
     if(this.lab&&action!=='mute'){
       if(action==='view'||this.pad&&action==='garage')this.lab.alternate=!this.lab.alternate
       else if(action==='start'){this.confirm();return}
@@ -384,8 +385,8 @@ export class Menus{
       this.audioCue();this.render();return
     }
     if(compare&&g.screen==='home'){this.compareStart();return}
-    const reference=action==='reference'||(this.pad&&action==='map')
-    if(g.playing&&!g.race&&(action==='reference'||reference&&this.input.rear)){
+    const reference=g.lab&&(action==='reference'||(this.pad&&action==='map'))
+    if(g.lab&&g.playing&&!g.race&&(action==='reference'||reference&&this.input.rear)){
       g.toggleMarker(this.input.axis);return
     }
     if(reference&&g.lesson&&g.comparison){
@@ -614,7 +615,7 @@ export class Menus{
     patch('.take-play',t.ended?'Replay':t.paused?'Play':'Pause')
     patch('.take-owner',t.rivals.length>1?'Next car':t.other?'Your car':'Rival')
     if(this.game.demo)updateReadout(this.root,t,this.game.demo,this.pad)
-    else if(this.game.comparison)updateComparison(this.root,t,this.game.comparison)
+    else if(this.game.lab&&this.game.comparison)updateComparison(this.root,t,this.game.comparison)
     const track=this.root.querySelector<HTMLInputElement>('.scrub')
     if(track){
       track.value=String(t.cursor)
@@ -662,16 +663,16 @@ export class Menus{
     }else if(screen==='home'){
       html=`${common}<div class="shelf">${logo}${this.list([
         {title:'Free roam',icon:'road',run:()=>this.open('drive')},
-        {title:'Handling test',icon:'reset',run:()=>this.open('lab')},
+        ...(g.lab?[{title:'Handling test',icon:'reset',run:()=>this.open('lab')} as Item]:[]),
         ...driveList,options
       ])}</div>
       <div class="car-tag"><span>${car.year}  &nbsp; ${car.make} &nbsp; / &nbsp; ${car.chassis}</span><strong>${car.model}</strong></div>
-      <div class="strip">${hot(this.pad?'A':'Enter','Select','start')}${hot(this.pad?'D-pad':'↑ ↓','Navigate','next')}${hot(this.pad?'Y':'V','A/B test','view')}${hot('H','Controls','controls')}${hot('N',p.muted?'Sound off':'Sound on','mute')}</div>`
+      <div class="strip">${hot(this.pad?'A':'Enter','Select','start')}${hot(this.pad?'D-pad':'↑ ↓','Navigate','next')}${g.lab?hot(this.pad?'Y':'V','A/B test','view'):''}${hot('H','Controls','controls')}${hot('N',p.muted?'Sound off':'Sound on','mute')}</div>`
     }else if(screen==='lab'){
       html=this.exit+this.lab!.html(this.index,this.pad)+`<div class="strip">${hot(this.pad?'D-pad':'← →','Adjust','right')}${hot(this.pad?'Y':'V','Swap model','view')}${hot(this.pad?'A':'Enter','Drive','start')}${hot(this.pad?'B':'Esc','Back','back')}</div>`
     }else if(screen==='pause'){
       const raceOptions:Item[]=[{title:g.lesson?'Retry hairpin':'Restart event',icon:'reset',run:restart},{title:g.lesson?'Leave lesson':'Leave event',icon:'road',run:roam}]
-      if(g.lesson)raceOptions.splice(1,0,{title:'Test setup',icon:'settings',run:()=>this.open('lab')})
+      if(g.lesson&&g.lab)raceOptions.splice(1,0,{title:'Test setup',icon:'settings',run:()=>this.open('lab')})
       html=`<div class="shelf">${topLabel(this.input.disconnected?'Gamepad disconnected':r?.spec.title??'Free roam','Paused')}${this.list([
         {title:'Resume',icon:'play',run:()=>this.open('drive')},...(r?raceOptions:driveList),
         {title:'Photo mode',icon:'photo',run:()=>this.open('photo')},controls,options,{title:'Main menu',icon:'home',run:home}
@@ -747,7 +748,7 @@ export class Menus{
     }else if(screen==='controls'){
       html=`${this.exit}<div class="shelf">${topLabel('Keyboard and gamepad','Controls')}
       <div class="key-sheet">${keysets.map(row=>'<div>'+row[0]+'<span>'+row[1]+'</span><span>'+row[2]+'</span></div>').join('')}</div>
-      <p>Free roam · K / LB + View saves or clears a corner. V / LB + Y swaps models. In a hairpin, V / Y swaps and K / View changes the ghost.</p></div>
+      <p>${g.lab?'Free roam · K / LB + View saves or clears a corner. V / LB + Y swaps models. In a hairpin, V / Y swaps and K / View changes the ghost.':'Brake before a bend, turn in and tap the handbrake. Ease onto the throttle as you countersteer.'}</p></div>
       <div class="strip">${hot(this.pad?'RB':'C','Input settings','change')}${hot(this.pad?'B':'Esc','Back','back')}</div>`
     }else if(screen==='garage'&&this.bench){
       html=this.exit+this.bench.html(this.pad)
@@ -766,7 +767,7 @@ export class Menus{
     }else if(screen==='results'&&r&&g.lesson){
       const id=this.lessonIndex=g.lesson.lesson.id
       const score=g.lesson.blocked?0:r.drift.total,won=r.outcome==='won'
-      const retry:Item={title:'Retry '+g.model,icon:'reset',run:restart}
+      const retry:Item={title:g.lab?'Retry '+g.model:'Retry hairpin',icon:'reset',run:restart}
       const swap:Item={title:'Switch to '+(g.swapTarget?.name??'A'),icon:'reset',run:()=>this.act('view')}
       const next:Item={title:id===6?'Full descent':'Next hairpin',icon:'arrow',run:()=>{
         if(id===6)g.begin(events.findIndex(e=>e.bends))
@@ -775,10 +776,10 @@ export class Menus{
       }}
       html=`<div class="shelf">${topLabel(r.spec.title,won?'Cleared':'Try again')}<div class="result-value">${score.toLocaleString()} pts</div>
         <p>${g.newBest?'Personal best &nbsp; / &nbsp; ':''}Bank 100 pts in the hairpin</p>
-        ${this.list([retry,swap,{title:'Test setup',icon:'settings',run:()=>this.open('lab')},next,{title:'Compare replays',icon:'play',run:()=>{
+        ${this.list([...(g.lab?[retry,swap,{title:'Test setup',icon:'settings',run:()=>this.open('lab')} as Item,next]:won?[next,retry]:[retry,next]),{title:g.lab?'Compare replays':'Your replay',icon:'play',run:()=>{
           if(!g.recording?.frames.length)return
           g.replay=new Replay(g.recording);this.open('replay')
-        }},{title:'Save telemetry',icon:'controls',run:()=>saveTelemetry(g.comparison!.trace)},
+        }},...(g.lab?[{title:'Save telemetry',icon:'controls',run:()=>saveTelemetry(g.comparison!.trace)} as Item]:[]),
           {title:'Drift school',icon:'school',run:()=>{
           g.quitRace();this.onClear();this.schoolReturn='pause';this.open('school','pause')
         }},{title:'Free roam',icon:'road',run:roam}])}</div>${report(g)}${this.footer}`
@@ -797,7 +798,7 @@ export class Menus{
       }},{title:'Events',icon:'flag',run:()=>this.open('events')},{title:'Free roam',icon:'road',run:roam},{title:'Main menu',icon:'home',run:home}])}</div>${r.field?classification(r):scorecard(r)}${this.footer}`
     }else if(screen==='replay'&&g.replay){
       const t=g.replay
-      html=`${this.exit}<div class="take-name"><b>${g.demo?'Drift demo':'Replay'}</b>${t.spec.title}</div>${g.demo||g.comparison?controllerReadout:''}
+      html=`${this.exit}<div class="take-name"><b>${g.demo?'Drift demo':'Replay'}</b>${t.spec.title}</div>${g.demo||g.lab&&g.comparison?controllerReadout:''}
       <div class="transport">
         <div class="take-title"><strong class="take-car"></strong><span class="take-motion"></span><span class="take-rate"></span></div>
         <div class="take-timeline"><time class="take-position"></time>
@@ -807,7 +808,7 @@ export class Menus{
         ${hot(this.pad?'A':'Space','<span class="take-play"></span>','start')}
         ${hot('← →','Seek 5 s','right')}
         ${hot('↑ ↓','Speed','previous')}${hot(this.pad?'RB':'C','Camera','change')}
-        ${g.comparison?hot(this.pad?'View':'K','Swap car','reference'):''}
+        ${g.lab&&g.comparison?hot(this.pad?'View':'K','Swap car','reference'):''}
         ${t.rival?hot(this.pad?'Y':'G','<span class="take-owner"></span>','garage'):''}
         ${hot(this.pad?'RS':'P','Photo','photo')}${hot(this.pad?'X':'V','Hide','view')}
         </div></div>`

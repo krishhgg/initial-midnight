@@ -106,7 +106,7 @@ try{
   await test.keyboard.press('Escape')
   await test.waitForSelector('#menus.home')
   await test.getByText('Handling test',{exact:true}).click()
-  assert.match(await test.innerText('.lab .cta'),/Original/i)
+  assert.match(await test.innerText('.lab .cta'),/Experimental/i)
   assert.ok((await test.locator('.lab .entry').nth(7).innerText()).includes(match))
   assert.deepEqual(errors,[])
   console.log('Direct pair, swap, retry, live keyboard, CSV, replay, web links and cancellation passed.',result.slice(0,102))
