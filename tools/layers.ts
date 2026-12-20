@@ -59,5 +59,5 @@ export function compressLibrary(source:Uint8Array){
     transform(size,indexLayers,indicesFromLayers)
   }
   if(cursor!==raw.length)throw Error('Incorrect mesh archive length')
-  return gzipSync(raw,{level:6})
+  return gzipSync(raw,{level:9,memLevel:9})
 }

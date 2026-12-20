@@ -49,7 +49,8 @@ export function meshData(name:string,vertices:Uint8Array,indices:Uint32Array):Me
   return {name,vertices,indices,bounds}
 }
 
-declare global {interface Window { KASANE_MESH?:string }}
+declare global {interface Window { KASANE_MESH?:string, KASANE_MESH_LEN?:number }}
+const b122Illegal=[0,10,13,34,60,92]
 function decodeMesh(source:string){
   const bytes=Uint8Array as typeof Uint8Array&{fromBase64?:(s:string)=>Uint8Array<ArrayBuffer>}
   if(bytes.fromBase64)return bytes.fromBase64(source)
@@ -67,8 +68,38 @@ declare const __KASANE_PARTS__:string[]
 declare const __KASANE_BYTES__:number
 export function compressedLibrary(progress?:(p:number)=>void){
   if(window.KASANE_MESH){
-    const encoded=window.KASANE_MESH
+    const encoded=window.KASANE_MESH,totalBytes=window.KASANE_MESH_LEN
     delete window.KASANE_MESH
+    delete window.KASANE_MESH_LEN
+    if(totalBytes!==undefined){
+      let i=0,o=0,cur=0,bits=0
+      return new ReadableStream<Uint8Array<ArrayBuffer>>({
+        pull(controller){
+          if(i>=encoded.length||o>=totalBytes){controller.close();return}
+          const end=Math.min(i+1024*1024,encoded.length)
+          const buf=new Uint8Array(Math.min(totalBytes-o,(end-i)*2+2))
+          let w=0
+          for(;i<end;i++){
+            const cp=encoded.charCodeAt(i)
+            if(cp<0x80){
+              cur=(cur<<7)|cp;bits+=7
+              if(bits>=8&&o<totalBytes){bits-=8;buf[w++]=(cur>>>bits)&255;o++}
+            }else if(cp<0x380){
+              const v=cp-0x80
+              cur=(cur<<7)|b122Illegal[v>>7];bits+=7
+              if(bits>=8&&o<totalBytes){bits-=8;buf[w++]=(cur>>>bits)&255;o++}
+              cur=(cur<<7)|(v&0x7f);bits+=7
+              if(bits>=8&&o<totalBytes){bits-=8;buf[w++]=(cur>>>bits)&255;o++}
+            }else{
+              cur=(cur<<7)|b122Illegal[cp-0x380];bits+=7
+              if(bits>=8&&o<totalBytes){bits-=8;buf[w++]=(cur>>>bits)&255;o++}
+            }
+          }
+          controller.enqueue(w===buf.length?buf:buf.subarray(0,w))
+          progress?.(o/totalBytes)
+        }
+      })
+    }
     let i=0
     return new ReadableStream<Uint8Array<ArrayBuffer>>({
       pull(controller){
