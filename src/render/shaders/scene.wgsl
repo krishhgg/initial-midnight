@@ -1302,6 +1302,8 @@ fn surface(p:Fragment,probe:bool)->Color{
   let terrain=built||family==4u;
   let exterior=family==1u||family==3u;
   let interior=family==2u||family==3u;
+  let roadOnly=family==6u;
+  let urbanOnly=family==7u;
   let k=p.kind;
   let pt=p.world;
   if(!opaqueOnly&&built){
@@ -1403,7 +1405,7 @@ fn surface(p:Fragment,probe:bool)->Color{
   }
   var n=normalize(p.normal);
   var base=p.tint;
-  if(p.flags.x==33.&&k==89u){base*=vec3f(.561)+.419*cos(vec3f(p.flags.y*5.)+vec3f(.25,2.345,4.556));}
+  if(built&&p.flags.x==33.&&k==89u){base*=vec3f(.561)+.419*cos(vec3f(p.flags.y*5.)+vec3f(.25,2.345,4.556));}
   var rough=p.surface.r;
   var deposited=0.;
   let blossomDensity=select(.0,p.surface.g,k==6u);
@@ -1418,8 +1420,8 @@ fn surface(p:Fragment,probe:bool)->Color{
   let dark=max(view.options.x,cover.x);
   let leaf=!opaqueOnly&&terrain&&isPlant(k);
   let stencil=!opaqueOnly&&family!=4u&&((k==14u&&n.y>.936&&p.uv.y>.499&&p.uv.y<.563&&p.uv.x<.25)||k==140u||k==147u||k==149u);
-  let deck=built&&(k==205u||k==206u);
-  let road=built&&(k==6u || k==29u || k==68u || stencil);
+  let deck=(built||roadOnly)&&(k==205u||k==206u);
+  let road=(built||roadOnly)&&(k==6u || k==29u || k==68u || stencil);
   let water=built&&k==12u;
   let mirror=k==180u || k==2u || k==110u || k==16u || k==33u || k==63u || k==137u;
   let paint=exterior&&(k==1u||k==59u);
@@ -1657,7 +1659,7 @@ fn surface(p:Fragment,probe:bool)->Color{
       base*=.264+.719*smoothstep(.133,.318,holes);
     }
   }
-  if(k==70u||k==101u||k==226u||k==227u){
+  if((built||exterior||interior)&&(k==70u||k==101u||k==226u||k==227u)){
     let skin=textureSampleLevel(noiseTex,repeatS,(p.local.xy+p.local.z*vec2f(.871,.362))*1.136,0.);
     base*=.905+skin.a*.193;
     n=normalize(n+vec3f(skin.bgr-.5)*.072);
@@ -1681,11 +1683,11 @@ fn surface(p:Fragment,probe:bool)->Color{
       let pulse=.71+.349*cos(.627*radius-t*1.126+phase*4.);
       radiance*=.083+(dark*2.593+view.weather.w*.525)*pulse;
     }
-    if(k==79u){
-      let row=floor((p.local.x+5.36)/.304);
-      let beat=fract(t*.774+row*.164+step(3.6,p.local.y)*.459);
-      radiance*=(.116+dark*1.716)*(.216+1.107*smoothstep(.151,.361,beat));
-    }
+  }
+  if((built||urbanOnly)&&k==79u){
+    let row=floor((p.local.x+5.36)/.304);
+    let beat=fract(t*.774+row*.164+step(3.6,p.local.y)*.459);
+    radiance*=(.116+dark*1.716)*(.216+1.107*smoothstep(.151,.361,beat));
   }
   if(built&&(k==138u||k==143u||k==148u||(!opaqueOnly&&(k==140u||k==147u||k==149u)))){
     let ink=textureSampleBias(surfaces,repeatS,p.uv,select(select(7,8,k==143u||k==147u),9,k==148u||k==149u),-.577).rgb;
@@ -1700,12 +1702,12 @@ fn surface(p:Fragment,probe:bool)->Color{
       wet=film*.239;
     }
   }
-  if(!opaqueOnly&&k==153u){
+  if(built&&!opaqueOnly&&k==153u){
     let cell=p.uv*11.7;
     let phase=abs(fract(vec2f(cell.x+cell.y,cell.x-cell.y))-.5);
     if(min(phase.x,phase.y)>.051){discard;}
   }
-  if(k>=155u&&k<=158u){
+  if(built&&k>=155u&&k<=158u){
     var art=p.uv;
     if(p.flags.x==52.){
       let index=select(p.flags.z,p.flags.y,p.local.z>.0);
@@ -1717,7 +1719,7 @@ fn surface(p:Fragment,probe:bool)->Color{
     radiance*=.59+dark*2.374;
     wet=film*.226;
   }
-  if(k==151u||k==154u){
+  if((built||exterior)&&(k==151u||k==154u)){
     base*=textureSampleBias(surfaces,repeatS,p.uv,select(11,12,k==154u),-.527).rgb;
     radiance*=.664+dark*2.397;
     wet=film*.212;
@@ -2065,7 +2067,7 @@ fn surface(p:Fragment,probe:bool)->Color{
       }
     }
   }
-  if(terrain){
+  if(terrain||urbanOnly){
     if((k>=17u&&k<=20u)||k==30u){
       let patternValue=textureSample(noiseTex,repeatS,planar*.126);
       let grain=textureSample(noiseTex,repeatS,planar*vec2f(1.8,.1));
@@ -2185,12 +2187,12 @@ fn surface(p:Fragment,probe:bool)->Color{
       occlusion*=.222+.778*smoothstep(.0,.18,rise);
     }
   }
-  if(built){
+  if(built||roadOnly||urbanOnly){
     switch(k){
-      case 97u:{
+      case 97u:{if(built||urbanOnly){
         radiance*=.28+3.61*smoothstep(.61,.93,sin(t*4.79));
-      }
-      case 98u,99u:{
+      }}
+      case 98u,99u:{if(built){
         let ink=select(select(vec3f(.219,.991,.842),vec3f(.411,.722,1.),p.flags.y>.5),vec3f(1.,.653,.124),p.flags.y>1.5);
         let signal=select(ink,vec3f(1.,.106,.027),p.flags.w<0.);
         let pulse=select(0.,smoothstep(.16,.95,sin(11.*p.flags.w)),p.flags.w>2.2);
@@ -2203,8 +2205,8 @@ fn surface(p:Fragment,probe:bool)->Color{
           base=mix(vec3f(.039,.066,.077),signal,sqrt(lines));
           radiance=(6.32+3.496*pulse)*strength*(1.-.496*dark);
         }
-      }
-      case 93u:{
+      }}
+      case 93u:{if(built){
         let marker=floor(p.local.x/.805+.5)*p.flags.y;
         let seq=fract(view.ambient.w*1.25-marker*.112);
         let gridPoint=fract(p.local.xy*36.)-.5;
@@ -2212,8 +2214,8 @@ fn surface(p:Fragment,probe:bool)->Color{
         let lens=mix(.39+1.493*dots,1.,smoothstep(5.,23.,dist));
         let pulse=select(.257+.744*smoothstep(.65,.92,seq),.4+.6*cos(view.ambient.w*12.),p.local.y>1.951);
         radiance*=lens*(2.26+6.97*pulse)*(.98-dark*.38);
-      }
-      case 94u:{
+      }}
+      case 94u:{if(built){
         let elapsed=p.flags.z;
         let podOn=elapsed+3.>=floor(p.local.x/.603+2.5)*.6;
         let launch=elapsed>=0.;
@@ -2221,19 +2223,19 @@ fn surface(p:Fragment,probe:bool)->Color{
         base=select(vec3f(.996,.014,.004),vec3f(.028,.935,.297),launch);
         if(!podOn||elapsed>3.7){base=vec3f(.042,.023,.018);}
         radiance=select(.01,8.1+5.671*(1.-smoothstep(.18,.47,length(diode))),podOn&&elapsed<=3.7);
-      }
-      case 64u,65u,66u:{
+      }}
+      case 64u,65u,66u:{if(built||urbanOnly){
         let clock=(view.ambient.w+p.flags.y)%36.;
         let phase=select(select(select(66u,65u,clock<16.),64u,clock<13.),64u,view.ambient.w<0.);
         let leds=fract(p.local.yz*66.)-.5;
         let strength=1.-smoothstep(.08,.44,length(leds));
         base*=select(.024,1.,k==phase);
         radiance=select(.008,(3.94+strength*4.31)/(1.+dark),k==phase);
-      }
-      case 34u:{
+      }}
+      case 34u:{if(built||urbanOnly){
         radiance*=1.23+dark*1.551;
-      }
-      case 16u:{
+      }}
+      case 16u:{if(built||urbanOnly){
         let curtains=textureSample(noiseTex,repeatS,uv*vec2f(.345,.019)).g;
         let pleat=.5+.5*sin(uv.x*23.+curtains*13.);
         var room=.493+.573*curtains+.201*pleat;
@@ -2266,8 +2268,8 @@ fn surface(p:Fragment,probe:bool)->Color{
         base*=vec3f(.971,1.,.961)*mix(room,1.,.213);
         radiance*=room;
         if(radiance>0.){base=mix(base,hue,dark*.804);}
-      }
-      case 41u,42u:{
+      }}
+      case 41u,42u:{if(built||urbanOnly){
         let uvWall=select(planar,p.uv.yx,k==42u||abs(p.uv.y)>1.);
         let dirt=textureSample(noiseTex,repeatS,uvWall*.061).rgb;
         let drops=textureSample(noiseTex,repeatS,uvWall*vec2f(.394,.022)).gb;
@@ -2285,7 +2287,7 @@ fn surface(p:Fragment,probe:bool)->Color{
           metal=.076;rough=.248+.184*dirt.g;
         }
         n=normalize(n+(stone-.5)*select(.19,.084,k==42u));
-      }
+      }}
       case 6u,29u,68u,11u,31u,32u,111u,14u,140u,147u,149u:{if(road || k==11u || k==31u || k==32u || k==111u){
         // A vertical kerb needs an elevation coordinate. Projecting
         // only onto the road plane stretches grit into vertical lines.
@@ -2474,7 +2476,7 @@ fn surface(p:Fragment,probe:bool)->Color{
           n=normalize(n+vec3f(splash.r-.487,0.,splash.a-.5)*.087*view.weather.y*(1.-cover.x)*(1.-.739*pool));
         }
       }}
-      case 28u:{
+      case 28u:{if(built){
         // The erosion bake stores world-space slope with the windward
         // snow line. A single azimuth wraps from east to west at the crater.
         let cone=textureSampleBias(surfaces,repeatS,p.uv,4,-.61);
@@ -2486,8 +2488,8 @@ fn surface(p:Fragment,probe:bool)->Color{
         base=mix(rock,frost,cone.b);
         occlusion*=clamp(p.surface.a*5.1,.293,1.);
         radiance=0.;
-      }
-      case 170u:{
+      }}
+      case 170u:{if(built){
         let ridges=textureSample(surfaces,repeatS,p.uv.yx*vec2f(.833,.469),3).rgb;
         let flecks=textureSample(noiseTex,repeatS,p.uv*vec2f(.966,4.261)).rgb;
         base*=(.341+1.445*ridges.b)*(.581+.716*flecks.b);
@@ -2497,8 +2499,8 @@ fn surface(p:Fragment,probe:bool)->Color{
         let crossGrain=cross(n,tangent);
         n=normalize(n+crossGrain*(ridges.r-.5)*1.035+tangent*(ridges.g-.5)*.52);
         wet=film*.481;
-      }
-      case 171u:{
+      }}
+      case 171u:{if(built){
         let q=p.uv;
         let run=textureSample(noiseTex,repeatS,q*.419).rgb;
         let dust=textureSample(noiseTex,repeatS,q*3.494).rgb;
@@ -2512,16 +2514,16 @@ fn surface(p:Fragment,probe:bool)->Color{
         base*=mix(vec3f(.864,.612,.489),vec3f(1.116,1.068,1.04),core)*cut*(1.-.714*split);
         n=normalize(n+(dust-.5)*.11);
         wet=film*.351;
-      }
-      case 172u:{
+      }}
+      case 172u:{if(built){
         let trim=select(p.local.xy,p.local.xz,abs(n.y)>.621);
         let color=textureSample(noiseTex,repeatS,trim*vec2f(.135,2.366)).rgb;
         let grain=textureSample(noiseTex,repeatS,trim*vec2f(.721,9.39)+color.rg*.167).rgb;
         base*=.628+.466*color.g+.311*grain.b;
         n=normalize(n+(grain-.5)*.094);
         wet=film*.27;
-      }
-      case 205u,206u:{
+      }}
+      case 205u,206u:{if(built||roadOnly){
         // Polished cement with cut expansion joints, old tyre rubber and
         // a lighter paste over coarse stone. Retain the actual rolling traces.
         let p2=pt.xz-vec2f(1770.,507.5);
@@ -2568,8 +2570,8 @@ fn surface(p:Fragment,probe:bool)->Color{
         n=normalize(n+vec3f(wave.x,0.,wave.y));
         rough=mix(roughness,.109+.039*grain,wet);
         base*=1.-.393*wet;
-      }
-      case 207u,208u,210u:{
+      }}
+      case 207u,208u,210u:{if(built){
         let q=textureSample(noiseTex,repeatS,planar*.147).rgb;
         let dust=textureSampleBias(surfaces,repeatS,planar*.913,18,-.71).rgb;
         let wash=textureSample(noiseTex,repeatS,planar*vec2f(.327,.033)).g;
@@ -2593,16 +2595,16 @@ fn surface(p:Fragment,probe:bool)->Color{
           base*=1.-close*.284*lip;
           n=normalize(n+vec3f(-.489*groove*sign(flute-.5)*close,0.,0.));
         }
-      }
-      case 209u:{
+      }}
+      case 209u:{if(built){
         let line=abs(n.y);
         radiance*=.562+1.393*line;
-      }
-      case 213u:{if(!opaqueOnly){
+      }}
+      case 213u:{if(built){if(!opaqueOnly){
         let grid=abs(fract(planar*vec2f(8.,13.3))-.5);
         if(max(grid.x,grid.y)<.434){discard;}
-      }}
-      case 166u:{
+      }}}
+      case 166u:{if(built){
         // Streaks follow gravity below old paint chips. The intact enamel
         // keeps a second, much sharper lobe in wet weather.
         let q=textureSample(noiseTex,repeatS,planar*1.12).rgb;
@@ -2617,8 +2619,8 @@ fn surface(p:Fragment,probe:bool)->Color{
         rough=clamp(rough+.114*(rainmark.g-.5)+.235*rust,.253,.961);
         wet=max(wet,filmStrength*.79);
         metal*=1.-.796*rust;
-      }
-      case 181u,182u,183u:{
+      }}
+      case 181u,182u,183u:{if(built){
         // The intrados is unrolled by arc length. A wall uses the surveyed
         // railway axes so that mortar stays level across successive spans.
         let xz=pt.xz+vec2f(2942.158,571.9972);
@@ -2666,8 +2668,8 @@ fn surface(p:Fragment,probe:bool)->Color{
         n=normalize(n+(grit-.5)*.367+(grain-.5)*.169);
         rough=clamp(rough+.297*(grit.b-.5)-.245*stain,.369,.996);
         wet=film*select(.627+.346*runs,.092,k==183u);
-      }
-      case 167u:{
+      }}
+      case 167u:{if(built){
         let grain=textureSample(surfaces,repeatS,planar*.587,0).rgb;
         let broken=textureSample(surfaces,repeatS,planar*.291+grain.gb*.029,0).rgb;
         let damp=textureSample(noiseTex,repeatS,planar*.108+broken.rg*.031);
@@ -2678,8 +2680,8 @@ fn surface(p:Fragment,probe:bool)->Color{
         n=normalize(n+(grain-.5)*.467+(broken-.5)*.475);
         rough=clamp(rough+.243*(grain.r-.5),.264,.961);
         wet=max(wet,.798*wick);
-      }
-      case 187u:{
+      }}
+      case 187u:{if(built){
         let slope=p.uv/1.742;
         let baseInk=textureSampleBias(surfaces,repeatS,slope,21,-.428).rgb;
         let relief=textureSampleBias(surfaces,repeatS,slope,22,-.379).rgb;
@@ -2700,15 +2702,15 @@ fn surface(p:Fragment,probe:bool)->Color{
         occlusion*=.72+.384*relief.z;
         wet=film*(.247+.349*relief.z);
         rough=.684-.291*wet;
-      }
-      case 188u:{
+      }}
+      case 188u:{if(built){
         let veins=textureSample(noiseTex,repeatS,planar*11.741).rgb;
         n=normalize(n+.143*(veins-.5));
         base*=.848+.254*veins.g;
         rough=.656-.261*film;
         wet=film*.482;
-      }
-      case 189u:{
+      }}
+      case 189u:{if(built){
         let clay=textureSample(surfaces,repeatS,planar*.448,0).rgb;
         let wear=textureSample(noiseTex,repeatS,planar*1.011).g;
         let ruts=textureSample(noiseTex,repeatS,p.uv*vec2f(1.182,.295)).rgb;
@@ -2720,8 +2722,8 @@ fn surface(p:Fragment,probe:bool)->Color{
         base=mix(sand,verge,grass*(.694+.277*ruts.r));
         n=normalize(n+(clay-.5)*.267+(gravel-.5)*.393);
         wet=film*(.472+.353*(1.-grass));
-      }
-      case 190u,191u,193u,194u,198u,199u,202u,203u:{
+      }}
+      case 190u,191u,193u,194u,198u,199u,202u,203u:{if(built){
         let layer=select(select(select(23,24,k>=193u),27,k>=198u),28,k>=202u);
         // Nobori use two printed faces. Mirror only within the flag's
         // atlas column so the name reads correctly on either approach.
@@ -2740,15 +2742,15 @@ fn surface(p:Fragment,probe:bool)->Color{
           rough=.724;
           transmitted+=base*(.122+.166*sat(dot(-n,view.sun.xyz)));
         }
-      }
-      case 211u,212u:{
+      }}
+      case 211u,212u:{if(built){
         let art=textureSampleBias(surfaces,repeatS,p.uv,29,-.743).rgb;
         let grain=textureSample(noiseTex,repeatS,planar*5.18).r;
         base*=art*(.978+.052*grain);
         radiance*=select(.244+1.14*dark,.817+1.59*dark,k==212u);
         wet=film*.18;
-      }
-      case 204u:{
+      }}
+      case 204u:{if(built){
         // Polished high points on cast iron catch the light. The enamel
         // sits below the raised lands and traps a film of rainwater.
         let art=textureSampleBias(surfaces,repeatS,p.uv,28,-.391).rgb;
@@ -2764,8 +2766,8 @@ fn surface(p:Fragment,probe:bool)->Color{
         metal=.277+.374*raised;
         rough=.581-.196*raised;
         wet=film*(1.-.37*raised);
-      }
-      case 192u:{
+      }}
+      case 192u:{if(built){
         // Unwrap the vertical boards in building space, with the silvered
         // ends running down to the timber sill above the stone footings.
         let wood=vec2f(p.local.x+p.local.z,p.local.y);
@@ -2780,8 +2782,8 @@ fn surface(p:Fragment,probe:bool)->Color{
         n=normalize(n+tangent*(dry.r-.5)*1.216+vec3f(0.,.746*(dry.g-.5),0.));
         rough=clamp(rough+.096*(dry.b-.5)-.275*feet,.233,.955);
         wet=max(feet,film*(.131+.217*rain.r));
-      }
-      case 195u:{
+      }}
+      case 195u:{if(built){
         // Capillary wetting and the old high-water marks along the quay.
         let grain=textureSample(surfaces,repeatS,planar*.432,0).rgb;
         let deposit=textureSample(noiseTex,repeatS,planar*vec2f(.692,.13)+grain.rb*.064).rgb;
@@ -2795,8 +2797,8 @@ fn surface(p:Fragment,probe:bool)->Color{
         n=normalize(n+(grain-.5)*(.324+.372*growth));
         rough=.74+.133*grain.b-soaked*.246;
         wet=max(.689*film,soaked*.921);
-      }
-      case 196u:{
+      }}
+      case 196u:{if(built){
         let grain=textureSample(surfaces,repeatS,planar*1.917,0).rgb;
         let clay=textureSample(noiseTex,repeatS,planar*.438).rgb;
         let streak=textureSample(noiseTex,repeatS,planar*vec2f(2.41,.127)).rgb;
@@ -2805,15 +2807,15 @@ fn surface(p:Fragment,probe:bool)->Color{
         n=normalize(n+(grain-.5)*.34+(clay-.5)*.076);
         rough=.874;
         wet=film*(.164+.213*rain);
-      }
-      case 184u:{
+      }}
+      case 184u:{if(built){
         let leafVeins=textureSample(noiseTex,repeatS,planar*3.75).rgb;
         let red=textureSample(noiseTex,repeatS,planar*.92).rgb;
         base*=(.819+.186*leafVeins.b+.157*red.g)*(.73+.27*sat(n.y+.7));
         n=normalize(n+(leafVeins-.5)*.391);
         wet=film*.747;
-      }
-      case 185u:{
+      }}
+      case 185u:{if(built){
         let ink=textureSampleBias(surfaces,repeatS,p.uv,20,-.634).rgb;
         let speckle=textureSample(noiseTex,repeatS,planar*6.17).rgb;
         let eyeLine=sat(dot(n,V));
@@ -2824,19 +2826,19 @@ fn surface(p:Fragment,probe:bool)->Color{
         radiance*=(.143+1.159*dark+4.373*dark*reflectance)*bead;
         wet=film*.317;
         rough+=.037*(speckle.g-.5);
-      }
-      case 186u:{
+      }}
+      case 186u:{if(built){
         let pulse=fract(t*.822-p.flags.y);
         let blink=1.-smoothstep(.123,.198,min(abs(pulse-.253),abs(pulse-.582)));
         radiance*=.061+blink*(1.26+1.76*dark);
         rough=.281;
-      }
-      case 169u:{
+      }}
+      case 169u:{if(built){
         let lamp=textureSample(noiseTex,repeatS,planar*1.841).g;
         radiance*=(.069+2.536*dark)*(.782+.413*lamp);
         wet=.253*film;
-      }
-      case 162u:{
+      }}
+      case 162u:{if(built){
         // Grains of volcanic rock, lichen on the shoulders and a thin film
         // of water collecting in upward-facing folds and on stair edges.
         let q=textureSample(surfaces,repeatS,planar*.872,0).rgb;
@@ -2849,8 +2851,8 @@ fn surface(p:Fragment,probe:bool)->Color{
         n=normalize(n+vec3f(q.r-.5,pits.r-.5,q.g-.5)*.139);
         wet=film*(.27+.483*sat(n.y));
         rough-=wet*.418;
-      }
-      case 240u:{
+      }}
+      case 240u:{if(built){
         var paper=p.uv;
         if(p.uv.x<.75&&p.uv.y<.5){
           // Keep each coffee, tea and juice in its original bottle size.
@@ -2870,16 +2872,16 @@ fn surface(p:Fragment,probe:bool)->Color{
         base*=ink;
         radiance*=(.412+1.473*dark)*(.617+.383*abs(dot(n,V)));
         wet=film*.135;
-      }
-      case 241u:{
+      }}
+      case 241u:{if(built){
         let ceramic=select(vec3f(.914,.907,.868),vec3f(.783,.071,.102),p.flags.y<.5);
         let dust=textureSample(noiseTex,repeatS,planar*2.74);
         let soil=(1.-smoothstep(.08,.562,p.local.y))*(.193+.369*dust.b);
         base*=select(ceramic,vec3f(.115,.264,.572),p.flags.y>1.5)*(.928+.151*dust.g)*(1.-soil);
         rough+=soil*.427;
         wet=film*(.27+.6*sat(n.y));
-      }
-      case 234u:{
+      }}
+      case 234u:{if(built){
         // Silk-screened enamel and translucent acrylic share the same press
         // sheet. The ballast heats the centre of a backlit panel slightly.
         let ink=textureSampleBias(surfaces,repeatS,p.uv,33,-.663).rgb;
@@ -2889,8 +2891,8 @@ fn surface(p:Fragment,probe:bool)->Color{
         radiance*=(.196+dark*(1.724+.351*lightbox))*(.943+.085*stipple);
         wet=film*.51;
         rough-=lightbox*.091;
-      }
-      case 235u:{
+      }}
+      case 235u:{if(built){
         let unit=round(p.uv.x*.25);
         let q=p.uv-vec2f(unit*4.,0.);
         let r=length(q);
@@ -2907,8 +2909,8 @@ fn surface(p:Fragment,probe:bool)->Color{
         base+=vec3f(.273,.294,.288)*smoothstep(.651,.767,r)*(1.-smoothstep(.853,.963,r));
         n=normalize(n+vec3f(q.x*.331,.517*q.y,.001));
         rough=.193;
-      }
-      case 236u:{
+      }}
+      case 236u:{if(built){
         let pole=p.local.xz-vec2f(-4.156,5.091);
         let turn=atan2(pole.x,pole.y)*.159155;
         let slide=fract(turn+.183*t+p.local.y*1.897);
@@ -2917,8 +2919,8 @@ fn surface(p:Fragment,probe:bool)->Color{
         let red=1.-smoothstep(.113-aa,.113+aa,abs(slide-.75));
         base*=mix(mix(vec3f(1.,.945,.853),vec3f(.029,.283,1.),blue),vec3f(1.,.047,.015),red);
         radiance*=.272+1.52*dark;
-      }
-      case 237u,238u:{
+      }}
+      case 237u,238u:{if(built){
         let brick=k==238u;
         let horizontal=abs(n.y)>.71;
         let surface=select(vec2f(p.local.x+p.local.z,p.local.y),p.local.xz,horizontal);
@@ -2942,15 +2944,15 @@ fn surface(p:Fragment,probe:bool)->Color{
         n=normalize(n+.287*(roll.x*right-roll.y*down)+(grain-.5)*select(.051,.187,brick));
         wet=film*select(.73,.517,brick);
         rough=clamp(rough+grout*.226+.13*(grain.g-.5)-.277*wet,.137,.947);
-      }
-      case 239u:{
+      }}
+      case 239u:{if(built){
         let fibers=textureSample(noiseTex,repeatS,planar*11.307).rgb;
         base*=.907+.178*fibers.b;
         transmitted+=base*(.064+.199*sat(dot(-n,view.sun.xyz)));
         n=normalize(n+.087*(fibers-.5));
         wet=film*.332;
-      }
-      case 163u,230u:{
+      }}
+      case 163u,230u:{if(built){
         if(k==230u){
           let art=textureSampleBias(surfaces,repeatS,p.uv,30,-.516).rgb;
           let f=cross(dpdx(pt),dpdy(pt));
@@ -2967,8 +2969,8 @@ fn surface(p:Fragment,probe:bool)->Color{
         base*=(.875+.198*yarn.g+.131*ink*thread);
         n=normalize(n+vec3f(.062*(yarn.r-.5),ink*(.149*thread),0.));
         wet=.249*film;
-      }
-      case 164u,165u:{
+      }}
+      case 164u,165u:{if(built){
         var st=p.uv;
         if(k==164u){
           st=vec2f(floor(st.x*.5)*.25+.004+.242*(st.x%2.),.006+.737*st.y);
@@ -2980,8 +2982,8 @@ fn surface(p:Fragment,probe:bool)->Color{
         base*=ink*(.84+.252*textureSample(noiseTex,repeatS,planar*2.1).g);
         radiance*=.25+2.793*dark;
         wet=film*.249;
-      }
-      case 160u,161u:{
+      }}
+      case 160u,161u:{if(built){
         // Horizontal staining under the cast beams and vertical wash below
         // a damp patch use coordinates that follow the gradient of the cut.
         let grid=p.uv;
@@ -3021,8 +3023,8 @@ fn surface(p:Fragment,probe:bool)->Color{
           wet=film*(.383+.382*seep);
           rough=.953-.359*wet;
         }
-      }
-      case 142u:{
+      }}
+      case 142u:{if(built){
         // Plywood shutter joints, tie sleeves and water seeping down from
         // the bearing course. Keep the joints plumb along the graded wall.
         let g=shedSpace(pt);
@@ -3056,8 +3058,8 @@ fn surface(p:Fragment,probe:bool)->Color{
         occlusion*=.99-.374*toe-.246*smoothstep(4.22,6.256,g.y)*(1.-smoothstep(6.31,6.77,g.y));
         rough=clamp(rough+.116*(pores.b-.54)-film*.201,.275,1.);
         wet=film*(.369+.327*stain);
-      }
-      case 177u,178u,179u:{
+      }}
+      case 177u,178u,179u:{if(built){
         let woody=p.flags.w>.5;
         let local=select(p.local,p.local.xzy,woody);
         let curls=textureSample(noiseTex,repeatS,planar*.174).rgb;
@@ -3089,8 +3091,8 @@ fn surface(p:Fragment,probe:bool)->Color{
         occlusion*=.37+.622*soil;
         wet=film*.574;
         rough-=.331*wet;
-      }
-      case 144u:{
+      }}
+      case 144u:{if(built||urbanOnly){
         // Roof UVs measure metres along the first course and up the pitch.
         // Attenuate the ridges once the projected width approaches one pixel.
         let glaze=textureSample(noiseTex,repeatS,(pt.xz+pt.y*.231)*.112);
@@ -3108,8 +3110,8 @@ fn surface(p:Fragment,probe:bool)->Color{
         wet=.79*film;
         rough=.518-.264*wet-.12*rollTop*amount+.119*(glaze.x-.5);
         n=normalize(n+amount*(tangent*tilt+face*(.031-.297*exp(-sq((f.y-.948)*19.))))+.061*(glaze.rgb-.5));
-      }
-      case 145u,146u:{
+      }}
+      case 145u,146u:{if(built||urbanOnly){
         let local=p.local;
         let plaster=textureSample(noiseTex,repeatS,planar*1.23);
         let a=(local.x+local.z);
@@ -3129,9 +3131,9 @@ fn surface(p:Fragment,probe:bool)->Color{
         n=normalize(n+.069*(plaster.rgb-.5)+vec3f(0.,emboss*select(.228,1.,shutter),0.)+across*(groove.x*.073));
         rough=mix(rough,rough*.779,film);
         occlusion*=.759+.233*foot;
-      }
+      }}
       case 108u,173u,197u:{
-        if(k==197u){
+        if((built||roadOnly)&&k==197u){
           // Unwrap the shop fronts by survey station. Derivatives are taken
           // on the continuous pavement, before indexing the 55 m strips.
           let st=vec2f((p.uv.y-664.)/.055,(abs(p.uv.x)-4.2)/.068);
@@ -3154,35 +3156,35 @@ fn surface(p:Fragment,probe:bool)->Color{
         rough=.772-.326*wet+.08*(pores.g-.5);
         n=normalize(n+.121*(pores.rgb-.5));
       }
-      case 115u:{
+      case 115u:{if(built){
         if(p.flags.w<0.){base=vec3f(1.,.057,.011);}
         radiance*=.346+.721*dark;
-      }
-      case 110u:{
+      }}
+      case 110u:{if(built||urbanOnly){
         let panel=office(p.uv,p.flags.y,n,V,base,dark);
         base=panel.glass;
         transmitted=panel.emit;
         rough=panel.rough;
         metal=panel.metal;
         n=normalize(n+panel.bow);
-      }
-      case 109u:{
+      }}
+      case 109u:{if(built){
         let dotGrid=vec2f(p.uv.y*23.4,pt.y*27.2);
         let detail=1.-smoothstep(.24,.96,fwidth(dotGrid.x));
         let holes=1.-smoothstep(.236,.396,length(fract(dotGrid)-.5));
         let seam=smoothstep(.446,.493,abs(fract(pt.y*2.976)-.5));
         base*=(.814+(detail*.116-.481*detail*holes)-.225*seam);
         rough=.591-.288*film;
-      }
-      case 55u:{
+      }}
+      case 55u:{if(built){
         let loam=textureSample(noiseTex,repeatS,pt.xz*.134);
         let sand=textureSample(noiseTex,repeatS,pt.xz*.613);
         let stroke=sin((pt.x+pt.z*.126)*81.+loam.g*2.216)*.046;
         base*=.758+.125*loam.g+.286*sand.r+stroke;
         rough=.839-.217*film;
         n=normalize(n+(sand.rgb-.5)*.244);
-      }
-      case 43u:{
+      }}
+      case 43u:{if(built){
         // The lap in the folded sheet lies just behind each third support.
         // Use the road station for the joint and metres for the wear.
         let x=p.uv.x*2.594;
@@ -3212,8 +3214,8 @@ fn surface(p:Fragment,probe:bool)->Color{
         wet=film*(.327+.27*sat(n.y));
         let d=vec3f(-n.z,0.,n.x);
         n=normalize(n+(grit-.5)*.046+close*(turn*.157+lap*.059)*d);
-      }
-      case 242u,244u:{
+      }}
+      case 242u,244u:{if(built){
         if(!opaqueOnly&&k==244u){
           let decal=textureSampleBias(signs,clampS,p.uv*vec2f(1.,.25),-.538);
           if(decal.a<.47){discard;}
@@ -3245,8 +3247,8 @@ fn surface(p:Fragment,probe:bool)->Color{
           radiance+=intensity*back*grain;
         }
         wet=film*.257;
-      }
-      case 243u:{
+      }}
+      case 243u:{if(built){
         let salt=textureSample(noiseTex,repeatS,planar*vec2f(1.287,.54)).rgb;
         let pitting=textureSample(noiseTex,repeatS,planar*2.81).rgb;
         let rust=smoothstep(.648,.827,.417*salt.g+.537*pitting.r+.164*max(0.,.7-p.local.y));
@@ -3254,8 +3256,8 @@ fn surface(p:Fragment,probe:bool)->Color{
         base=mix(base,vec3f(.455,.26,.17),rust);
         rough+=.31*rust;
         wet=film*(.28+.32*sat(n.y));
-      }
-      case 67u:{
+      }}
+      case 67u:{if(built){
         let upvc=textureSample(noiseTex,repeatS,planar*.242);
         let run=textureSample(noiseTex,repeatS,planar*vec2f(.471,.037));
         let chips=textureSample(noiseTex,repeatS,planar*1.843);
@@ -3263,16 +3265,16 @@ fn surface(p:Fragment,probe:bool)->Color{
         base=mix(base*(.689+.211*upvc.r+.473*run.g),vec3f(.431,.21,.123),rust);
         rough+=.162*(upvc.b-.5)-film*.18;
         n=normalize(n+.146*(chips.rgb-.5));
-      }
-      case 12u:{
+      }}
+      case 12u:{if(built){
         let ripple=textureSample(noiseTex,repeatS,pt.xz*vec2f(.081,.194)+t*vec2f(.005,.014));
         let wave=textureSample(noiseTex,repeatS,pt.zx*.019-vec2f(t*.003,.0)).g;
         let capillary=textureSampleLevel(noiseTex,repeatS,pt.xz*vec2f(.004,.019)+t*vec2f(-.004,.016),1.7);
         let shelter=select(1.,.286,p.flags.x==54.);
         n=normalize(n+(vec3f(ripple.g-.5,0.,ripple.b-.5)*.191+vec3f(wave-.5,0.,wave-.5)*.137+vec3f(capillary.b-.5,0.,capillary.g-.5)*.343)*shelter);
         wet=1.;
-      }
-      case 74u:{
+      }}
+      case 74u:{if(built){
         let current=select(pt.xz*.55,uv*vec2f(.84,.38),abs(n.y)<.56)+vec2f(.016,.192)*t;
         let ripples=textureSample(noiseTex,repeatS,current);
         let steam=textureSample(noiseTex,repeatS,current*.28+pt.x*.287);
@@ -3280,15 +3282,15 @@ fn surface(p:Fragment,probe:bool)->Color{
         n=normalize(n+.391*(ripples.rgb-.5)+.157*(steam.bgr-.5)+vec3f(.038*wave,0.,-.036*wave));
         base*=.711+.411*ripples.g+.16*steam.b;
         wet=1.;
-      }
-      case 40u:{
+      }}
+      case 40u:{if(built){
         let brick=vec2f(uv.x*.96+floor(uv.y*2.02)*.5,uv.y*2.02);
         let mortar=abs(fract(brick)-.5);
         let pores=textureSample(noiseTex,repeatS,uv*.193);
         base*=.49+.54*pores.g+.29*pores.r+.17*hash(floor(brick))-.17*smoothstep(.475,.5,max(mortar.x,mortar.y));
         occlusion*=.476+.524*smoothstep(0.,1.091,p.local.y);
-      }
-      case 38u:{
+      }}
+      case 38u:{if(built){
         let oil=textureSample(noiseTex,repeatS,p.local.xz*.031);
         let fleck=textureSample(noiseTex,repeatS,p.local.xz*.321);
         let tile=abs(fract(p.local.xz*.453+.5)-.5);
@@ -3299,8 +3301,8 @@ fn surface(p:Fragment,probe:bool)->Color{
         n=normalize(n+.011*(fleck.rgb-.5));
         let wall=max(abs(p.local.x),abs(p.local.z));
         occlusion*=1.-.72*smoothstep(7.73,9.924,wall);
-      }
-      case 35u:{
+      }}
+      case 35u:{if(built){
         let f=textureSample(noiseTex,repeatS,planar*vec2f(.19,.368)).rgb;
         let a=textureSample(noiseTex,repeatS,planar*.0534).g;
         let seam=smoothstep(.69,.93,sin(pt.y*5.107+a*4.32+f.g*2.86)*.5+.5);
@@ -3313,8 +3315,8 @@ fn surface(p:Fragment,probe:bool)->Color{
         rough-=spray*.312;
         wet=max(wet,.881*wash);
         occlusion*=.705+.24*max(0.,n.y);
-      }
-      case 13u:{if(!opaqueOnly){
+      }}
+      case 13u:{if(built){if(!opaqueOnly){
         let a=p.uv.y-t;
         let seed=p.surface.r;
         let u=p.surface.g;
@@ -3337,11 +3339,11 @@ fn surface(p:Fragment,probe:bool)->Color{
         radiance=(.037+.139*breaking)*bubbles*falloff;
         metal=0.;
         rough=.397+.426*bubbles;
-      }}
+      }}}
       default:{}
     }
   }
-  if(terrain){
+  if(terrain||roadOnly||urbanOnly){
     if(k==31u||k==11u||k==6u||k==29u||k==18u){
       let shade=site.r;
       occlusion*=1.-shade*select(.273,.419,k==31u||k==18u);
@@ -3354,7 +3356,7 @@ fn surface(p:Fragment,probe:bool)->Color{
       let depth=high*smoothstep(363.,453.,pt.y);
       let drift=(field.g-.46)*.47+(raw.b-.5)*.39+.143*(crystals.r-.48);
       var snow=0.;
-      if(k==7u||k==26u||k==27u||k==91u){
+      if(terrain&&(k==7u||k==26u||k==27u||k==91u)){
         // Measure accumulation on the unbroken slope before fine
         // normal mapping. Wind strips the raised ribs and fills gullies.
         let slopeN=normalize(p.normal);
@@ -3494,7 +3496,7 @@ fn surface(p:Fragment,probe:bool)->Color{
   let fern=mix(vec3f(.844,.716,.644),vec3f(.47,.577,.289),sat(forest*2.356));
   let rebound=fern*sunless*(view.ambient.rgb*.188+view.sunlight.rgb*view.sun.w*bounceSun*.061);
   var indirect=mix(hemi*(.857+.143*transmission)*direction+rebound,vec3f(.058,.064,.077),cover.x);
-  if(built&&p.flags.x==69.){
+  if((built||urbanOnly||family==5u)&&p.flags.x==69.){
     // Shop luminaires stay inside the walls. Add the short-range fill from
     // the nearest strip above each aisle before evaluating the surface BRDF.
     let fitting=mix(vec3f(1.,.719,.419),vec3f(.781,.899,1.),p.flags.z);
@@ -3639,7 +3641,7 @@ fn surface(p:Fragment,probe:bool)->Color{
       }
       let probeColor=reflectionSample(dir,mip,opposite).rgb+pavement;
       reflectColor=mix(reflectColor*(1.-cover.x*.966),probeColor,contribution);
-      if(built&&k==110u&&p.flags.x==45.&&p.flags.z>0.&&dist<728.){
+      if((built||urbanOnly)&&k==110u&&p.flags.x==45.&&p.flags.z>0.&&dist<728.){
         let skyline=facadeRay(pt,R,u32(p.flags.z),reflectColor,dist);
         reflectColor=mix(skyline,reflectColor,smoothstep(512.,728.,dist));
       }
@@ -3745,7 +3747,7 @@ fn surface(p:Fragment,probe:bool)->Color{
     color*=1.-shade;
   }
   var underbody=0.;
-  if(built&&(deck||road || k==11u || k==31u || k==38u)){
+  if((built||roadOnly||urbanOnly)&&(deck||road || k==11u || k==31u || k==38u)){
     underbody=contactPatch(pt,0u);
     for(var slot=1u;slot<u32(view.washer.y);slot++){
       let rival=view.grid[slot].pose;
@@ -3839,12 +3841,10 @@ fn surface(p:Fragment,probe:bool)->Color{
   return vec4f(surface(p,true).light.rgb,distance(p.world,view.eye.xyz));
 }
 @fragment fn probeSky(p:Screen)->@location(0) vec4f{return vec4f(sky(ray(p.uv)),12740.);}
-@fragment fn transparentF(p:Fragment)->Color{
+fn particleGlass(p:Fragment)->Color{
   if(p.kind==36u){return sprayF(p);}
   if(p.kind==121u){
     let travel=view.grid[0].column.y;
-    // Leave the view through an open window untinted and keep the
-    // screen-space rain layer off that section of the driver's view.
     if(travel>0.&&p.uv.y<travel){return Color(vec4f(0.),vec4f(0.,0.,0.,242./255.));}
     let pane=vec2f(p.local.z,p.local.y+travel*.438);
     let V=normalize(p.world-view.eye.xyz);
@@ -3897,7 +3897,6 @@ fn surface(p:Fragment,probe:bool)->Color{
     let fade=.67*exp(-dot(p.local.xz,p.local.xz)*13.44)+.421*feet;
     return Color(vec4f(.009,.011,.014,.714*fade),vec4f(0.));
   }
-  if(p.kind!=22u){return surface(p,false);}
   let k=p.flags.x;
   var color=p.tint;
   let uv=p.uv;
@@ -3910,8 +3909,6 @@ fn surface(p:Fragment,probe:bool)->Color{
     color*=(view.ambient.xyz*1.25+view.sunlight.rgb*view.sun.w*.116)*(.65+detail*.92);
   }else if(k==66.){
     let age=p.flags.z;
-    // Use coherent air motion through the stack. Independent random
-    // texture rotations tend to average to a smooth white spot at idle.
     let time=view.eye.w;
     let q=(p.world-vec3f(.296,.466,.086)*time)*.479;
     let fold=textureSampleLevel(atlas3D,repeatS,q*.74,.65).rgb-.5;
@@ -3941,4 +3938,9 @@ fn surface(p:Fragment,probe:bool)->Color{
     alpha*=.755+.245*sin(uv.x*32.);
   }
   return Color(vec4f(color,alpha),vec4f(0.));
+}
+@fragment fn simpleGlassF(p:Fragment)->Color{return particleGlass(p);}
+@fragment fn transparentF(p:Fragment)->Color{
+  if(p.kind==36u||p.kind==121u||p.kind==119u||p.kind==106u||p.kind==82u||p.kind==22u){return particleGlass(p);}
+  return surface(p,false);
 }

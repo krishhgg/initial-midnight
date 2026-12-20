@@ -857,7 +857,20 @@ export class Renderer {
         if(bCut.length)list.draw(pass,bCut,false,'cutout')
         if(bFull.length)list.draw(pass,bFull)
       }
-      if(eStat.length){pass.setPipeline(p.mainSolid);list.draw(pass,eStat,false,'solid')}
+      if(eStat.length){
+        const eRoad:Draw[]=[],eUrban:Draw[]=[],eTerr:Draw[]=[],eOther:Draw[]=[]
+        for(const d of eStat){
+          const c=d.model.matClass
+          if(c===6)eRoad.push(d)
+          else if(c===7)eUrban.push(d)
+          else if(c===4)eTerr.push(d)
+          else eOther.push(d)
+        }
+        if(eRoad.length){pass.setPipeline(p.mainRoad);list.draw(pass,eRoad,false,'solid')}
+        if(eUrban.length){pass.setPipeline(p.mainUrban);list.draw(pass,eUrban,false,'solid')}
+        if(eTerr.length){pass.setPipeline(p.mainTerrain);list.draw(pass,eTerr,false,'solid')}
+        if(eOther.length){pass.setPipeline(p.mainSolid);list.draw(pass,eOther,false,'solid')}
+      }
       if(eAnim.length){pass.setPipeline(p.mainAnimSolid);list.draw(pass,eAnim,false,'solid')}
       if(eCut.length||eFull.length){
         pass.setPipeline(p.main)
@@ -873,7 +886,24 @@ export class Renderer {
       pass.setBindGroup(1,this.worldBind)
     }
     pass.setPipeline(p.sky);pass.draw(3)
-    pass.setPipeline(p.glassPass);list.draw(pass,a,true)
+    {
+      let glassPipe:GPURenderPipeline|undefined
+      const run:Draw[]=[]
+      for(const d of a){
+        if(!d.model.glass)continue
+        const role=list.data[d.first*24+20]
+        const next=d.model.glassClass===0?p.glassSimple
+          :vehicleBody(role)?p.glassBody
+          :d.model.glassClass===1?(d.allStatic?p.glassEnv:p.glassEnvAnim)
+          :p.glassPass
+        if(next!==glassPipe){
+          if(run.length){list.draw(pass,run,true);run.length=0}
+          glassPipe=next;pass.setPipeline(next)
+        }
+        run.push(d)
+      }
+      if(run.length)list.draw(pass,run,true)
+    }
     if(ghost&&ghost.opacity>.019){
       // Write only the nearest face into depth before shading it. Otherwise
       // every layer of the transparent body draws on top of its cabin.

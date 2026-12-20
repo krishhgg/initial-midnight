@@ -20,7 +20,7 @@ export interface Batch {
   sections?:Section[]
   seats?:number,seatsStart?:number,seatsSolid?:number,middle?:Batch,inside?:Batch,hood?:Batch
   start:number, size:number, solid:number, base:number, count:number, glass:number, glassStart:number, offset:number,
-  queue:Instance[],model:string,page:number,reduced?:Batch,far?:Batch,forest:boolean,staticMesh:boolean,
+  queue:Instance[],model:string,page:number,reduced?:Batch,far?:Batch,forest:boolean,staticMesh:boolean,matClass:0|4|6|7,glassClass:0|1|2,
 }
 export interface Draw { first:number,n:number,model:Batch,part?:{start:number,size:number},allStatic?:boolean,hasFade?:boolean,aboveWater?:boolean }
 export type ViewPass='scene'|'probe'|'opposite'|'near'|'far'|'beam'|'mirror'|'wing'|'ghost'|'water'
@@ -32,6 +32,11 @@ const frustum=new Frustum()
 const proj=new Matrix4()
 const vehicleModels=new Set([...fleet,...cars].flatMap(c=>[c.id,c.id+'_lite']))
 const raceBodies=new Set(cars.flatMap(c=>[c.id,c.id+'_lite']))
+const roadKinds=new Set([6,11,29,31,32,68,111,197,205,206])
+const urbanKinds=new Set([0,11,16,17,18,19,20,21,34,41,42,64,65,66,79,97,108,110,144,145,146])
+const terrainKinds=new Set([7,17,18,19,20,26,27,30,91,125,126,127])
+const simpleGlassKinds=new Set([22,36,82,106,119,121])
+const isStaticRole=(r:number)=>r===0||r===36||r===44||r===45||r===52||r===54||r===68||r===69
 
 export class DrawList {
   pages:{vertex:GPUBuffer,indices:GPUBuffer}[]=[]
@@ -74,18 +79,35 @@ export class DrawList {
       vertices.set(m.vertices,base)
       let glass=0,seats=0,seatsStart=start,seatsSolid=0,solid=0
       let staticMesh=true,anyCutout=false
+      const isGlassOnly=m.name==='puff'||m.name==='waterFan'||m.name==='shiroSpray'||m.name==='nanaseSpray'
+      const bodyLike=!isGlassOnly&&(vehicleModels.has(m.name)||m.name.startsWith('consignment')||woodlandAnimal.test(m.name)||m.name.endsWith('_dash')||glazing||m.name.startsWith('local'))
+      const glassMaterial=bodyLike?(m.name.endsWith('_dash')?119:glazing?33:m.name.startsWith('local')||woodlandAnimal.test(m.name)?82:2):-1
+      let allRoad=true,allUrban=true,allTerrain=true,hasSolidVert=false
+      let allSimpleGlass=true,allEnvGlass=true
       const mv=m.vertices
       for(let p=19;p<mv.byteLength;p+=32){
         const k=mv[p]
         if(staticMesh&&isAnimatedKind(k))staticMesh=false
         if(!anyCutout&&isCutoutKind(k))anyCutout=true
+        const isGlassVert=isGlassOnly||(bodyLike&&(k===glassMaterial||k===63||k===121||k===137))
+        if(isGlassVert){
+          if(!simpleGlassKinds.has(k)){
+            allSimpleGlass=false
+            if(k!==33)allEnvGlass=false
+          }
+        }else if(!isCutoutKind(k)){
+          hasSolidVert=true
+          if(allRoad&&!roadKinds.has(k))allRoad=false
+          if(allUrban&&!urbanKinds.has(k))allUrban=false
+          if(allTerrain&&!terrainKinds.has(k))allTerrain=false
+        }
       }
-      const isGlassOnly=m.name==='puff'||m.name==='waterFan'||m.name==='shiroSpray'||m.name==='nanaseSpray'
+      const matClass:0|4|6|7=!hasSolidVert?0:allRoad?6:allUrban?7:allTerrain?4:0
+      const glassClass:0|1|2=allSimpleGlass?0:allEnvGlass?1:2
       const sec=sections(m,indices,start)
       if(sec){
         solid=isGlassOnly||anyCutout?0:m.indices.length
-      }else if(vehicleModels.has(m.name)||m.name.startsWith('consignment')||woodlandAnimal.test(m.name)||m.name.endsWith('_dash')||glazing||m.name.startsWith('local')){
-        const glassMaterial=m.name.endsWith('_dash')?119:glazing?33:m.name.startsWith('local')||woodlandAnimal.test(m.name)?82:2
+      }else if(bodyLike){
         const layers=partitionBody(m,indices,start,glassMaterial,raceBodies.has(m.name))
         glass=layers.glass;seats=layers.seats;seatsStart=layers.seatsStart;seatsSolid=layers.seatsSolid;solid=layers.solid
       }else if(isGlassOnly){
@@ -99,7 +121,7 @@ export class DrawList {
       }
       if(isGlassOnly)glass=m.indices.length
       const size=m.indices.length-glass
-      this.table.set(m.name,{vertexCount:m.vertices.byteLength/32,sections:sec,forest:forestBatch.test(m.name),staticMesh,page,start,base:base/32,size,solid,glass,seats,seatsStart,seatsSolid,glassStart:start+size,queue:[],offset:0,count:0,model:m.name})
+      this.table.set(m.name,{vertexCount:m.vertices.byteLength/32,sections:sec,forest:forestBatch.test(m.name),staticMesh,matClass,glassClass,page,start,base:base/32,size,solid,glass,seats,seatsStart,seatsSolid,glassStart:start+size,queue:[],offset:0,count:0,model:m.name})
       if(raceBodies.has(m.name)&&!m.name.endsWith('_lite')){
         const spec=cars.find(v=>v.id===m.name)!
         const cut=partitionHood(spec,m,indices.subarray(start,start+m.indices.length),size)
@@ -321,7 +343,7 @@ export class DrawList {
           if(wNy*sphere.center.y+wNz*sphere.center.z+wOff-sphere.radius<=.5)aboveWater=false
         }
         if(data[0]!==0){
-          allStatic=false
+          if(!isStaticRole(data[0]))allStatic=false
           if(data[0]===1&&Math.abs(data[3])>.5)hasFade=true
         }
         if(data[0]===2||data[0]===6)this.sheets?.index(this.data,i,data[2],group)

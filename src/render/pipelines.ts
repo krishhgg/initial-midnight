@@ -127,7 +127,7 @@ export async function programs(device:GPUDevice,format:GPUTextureFormat){
   const atmosphereStage=(entryPoint:string)=>device.createComputePipelineAsync({
     label:entryPoint,layout:'auto',compute:{module:optics,entryPoint}
   })
-  const [extinction,bounce,atmosphereView,near,far,leftBeam,rightBeam,nearStatic,farStatic,leftStatic,rightStatic,nearBody,farBody,leftBody,rightBody,nearSolid,farSolid,leftSolid,rightSolid,nearTrees,farTrees,depthStatic,depthBody,depthAnim,depthBranch,coastDepthStatic,coastDepthBody,coastDepthAnim,coastDepthBranch,cover,main,mainSolid,mainAnimSolid,grove,body,bodySolid,interior,interiorSolid,receivers,imageDepth,image,glassPass,ghostDepth,ghostLight,sky,probe,probeSolid,probeAnimSolid,probeGrove,probeBody,probeBodySolid,probeSky,coastEnv,coastEnvSolid,coastEnvAnimSolid,coastGrove,coastBody,coastBodySolid,openWater,swell,cloud,fog,sunMask,effects,extract,diffusion,spread,finish,resolve,precipitation,metering,deposit,scatter,attenuate]=await Promise.all([
+  const [extinction,bounce,atmosphereView,near,far,leftBeam,rightBeam,nearStatic,farStatic,leftStatic,rightStatic,nearBody,farBody,leftBody,rightBody,nearSolid,farSolid,leftSolid,rightSolid,nearTrees,farTrees,depthStatic,depthBody,depthAnim,depthBranch,coastDepthStatic,coastDepthBody,coastDepthAnim,coastDepthBranch,cover,main,mainSolid,mainRoad,mainUrban,mainTerrain,mainAnimSolid,grove,body,bodySolid,interior,interiorSolid,receivers,imageDepth,image,glassPass,glassSimple,glassEnv,glassEnvAnim,glassBody,ghostDepth,ghostLight,sky,probe,probeSolid,probeAnimSolid,probeGrove,probeBody,probeBodySolid,probeSky,coastEnv,coastEnvSolid,coastEnvAnimSolid,coastGrove,coastBody,coastBodySolid,openWater,swell,cloud,fog,sunMask,effects,extract,diffusion,spread,finish,resolve,precipitation,metering,deposit,scatter,attenuate]=await Promise.all([
     atmosphereStage('extinction'),atmosphereStage('bounce'),atmosphereStage('atmosphereView'),
     make(object,shadowLayout,'nearV','shadowF',[],shadow),
     make(object,shadowLayout,'farV','shadowF',[],shadow),
@@ -160,6 +160,9 @@ export async function programs(device:GPUDevice,format:GPUTextureFormat){
     make(object,worldLayout,'sceneV','coverF',noColor,{...z,depthBias:-4,depthBiasSlopeScale:-.052}),
     make(object,worldLayout,'sceneV','mainF',forward,z,0),
     make(object,worldLayout,'staticV','mainF',forward,z,0,true),
+    make(object,worldLayout,'staticV','mainF',forward,z,6,true),
+    make(object,worldLayout,'staticV','mainF',forward,z,7,true),
+    make(object,worldLayout,'staticV','mainF',forward,z,4,true),
     make(object,worldLayout,'sceneV','mainF',forward,z,0,true),
     make(object,worldLayout,'groveV','mainF',forward,z,4),
     make(object,worldLayout,'bodyV','mainF',forward,z,1),
@@ -170,6 +173,10 @@ export async function programs(device:GPUDevice,format:GPUTextureFormat){
     make(object,worldLayout,'imageV','imageDepth',[noColor[0]],{...z,depthBias:-4,depthBiasSlopeScale:-.052}),
     make(object,worldLayout,'imageV','imageF',high,z,1),
     make(object,worldLayout,'sceneV','transparentF',glass,readZ),
+    make(object,worldLayout,'sceneV','simpleGlassF',glass,readZ),
+    make(object,worldLayout,'staticV','transparentF',glass,readZ,5),
+    make(object,worldLayout,'sceneV','transparentF',glass,readZ,5),
+    make(object,worldLayout,'bodyV','transparentF',glass,readZ,1),
     make(object,worldLayout,'sceneV','maskF',noColor,z),
     make(object,worldLayout,'sceneV','ghostF',[{format:hdrFormat,blend:alphaBlend},noColor[1]],{...readZ,depthCompare:'equal'}),
     make(object,worldLayout,'full','skyF',forward,readZ),
@@ -203,6 +210,6 @@ export async function programs(device:GPUDevice,format:GPUTextureFormat){
     device.createComputePipelineAsync({label:'Smoke lighting',layout:'auto',compute:{module:plume,entryPoint:'scatterMist'}}),
     device.createComputePipelineAsync({label:'Smoke transmission',layout:'auto',compute:{module:plume,entryPoint:'attenuate'}})
   ])
-  return {sheets:await sheets,film:await film,develop,tracks:await tracks,extinction,bounce,atmosphereView,global,hills,world,fx,near,far,leftBeam,rightBeam,nearStatic,farStatic,leftStatic,rightStatic,nearBody,farBody,leftBody,rightBody,nearSolid,farSolid,leftSolid,rightSolid,nearTrees,farTrees,depthStatic,depthBody,depthAnim,depthBranch,coastDepthStatic,coastDepthBody,coastDepthAnim,coastDepthBranch,cover,main,mainSolid,mainAnimSolid,grove,body,bodySolid,interior,interiorSolid,receivers,imageDepth,image,glassPass,ghostDepth,ghostLight,sky,probe,probeSolid,probeAnimSolid,probeGrove,probeBody,probeBodySolid,probeSky,coastEnv,coastEnvSolid,coastEnvAnimSolid,coastGrove,coastBody,coastBodySolid,openWater,swell,cloud,fog,sunMask,effects,extract,diffusion,spread,finish,resolve,precipitation,metering,deposit,scatter,attenuate}
+  return {sheets:await sheets,film:await film,develop,tracks:await tracks,extinction,bounce,atmosphereView,global,hills,world,fx,near,far,leftBeam,rightBeam,nearStatic,farStatic,leftStatic,rightStatic,nearBody,farBody,leftBody,rightBody,nearSolid,farSolid,leftSolid,rightSolid,nearTrees,farTrees,depthStatic,depthBody,depthAnim,depthBranch,coastDepthStatic,coastDepthBody,coastDepthAnim,coastDepthBranch,cover,main,mainSolid,mainRoad,mainUrban,mainTerrain,mainAnimSolid,grove,body,bodySolid,interior,interiorSolid,receivers,imageDepth,image,glassPass,glassSimple,glassEnv,glassEnvAnim,glassBody,ghostDepth,ghostLight,sky,probe,probeSolid,probeAnimSolid,probeGrove,probeBody,probeBodySolid,probeSky,coastEnv,coastEnvSolid,coastEnvAnimSolid,coastGrove,coastBody,coastBodySolid,openWater,swell,cloud,fog,sunMask,effects,extract,diffusion,spread,finish,resolve,precipitation,metering,deposit,scatter,attenuate}
 }
 export type Programs=Awaited<ReturnType<typeof programs>>
