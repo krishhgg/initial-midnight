@@ -20,7 +20,7 @@ export interface Batch {
   sections?:Section[]
   seats?:number,seatsStart?:number,seatsSolid?:number,middle?:Batch,inside?:Batch,hood?:Batch
   start:number, size:number, solid:number, base:number, count:number, glass:number, glassStart:number, offset:number,
-  queue:Instance[],model:string,page:number,reduced?:Batch,far?:Batch,forest:boolean,staticMesh:boolean,matClass:0|4|6|7,glassClass:0|1|2,
+  queue:Instance[],model:string,page:number,reduced?:Batch,far?:Batch,forest:boolean,staticMesh:boolean,matClass:0|4|6|7,glassClass:0|1|2,prepFlags:number,
 }
 export interface Draw { first:number,n:number,model:Batch,part?:{start:number,size:number},allStatic?:boolean,hasFade?:boolean,aboveWater?:boolean }
 export type ViewPass='scene'|'probe'|'opposite'|'near'|'far'|'beam'|'mirror'|'wing'|'ghost'|'water'
@@ -37,6 +37,23 @@ const urbanKinds=new Set([0,11,16,17,18,19,20,21,34,41,42,64,65,66,79,97,108,110
 const terrainKinds=new Set([7,17,18,19,20,26,27,30,91,125,126,127])
 const simpleGlassKinds=new Set([22,36,82,106,119,121])
 const isStaticRole=(r:number)=>r===0||r===36||r===44||r===45||r===52||r===54||r===68||r===69
+const F_SPRAY=1,F_BAYROOM=2,F_WATER=4,F_BASIN_TREE=8,F_SMALL_PLANT=16,F_ROCK=32,F_FLEET_WHEEL=64,F_TOWN=128,F_POST=256,F_FIXTURE=512,F_KIOSK=1024,F_ROPE_CABIN=2048
+function meshPrepFlags(name:string){
+  let f=0
+  if(name==='shiroSpray'||name==='nanaseSpray')f|=F_SPRAY
+  if(name.startsWith('bayRoom'))f|=F_BAYROOM
+  if(name==='river'||name==='nanaseStream'||name==='lake_surface'||name==='shiosaiInlet')f|=F_WATER
+  if(name.startsWith('basin/')||name.startsWith('treeline'))f|=F_BASIN_TREE
+  if(name.startsWith('tsubaFlora'))f|=F_SMALL_PLANT
+  if(name.startsWith('rock')||name.startsWith('basalt'))f|=F_ROCK
+  if(name==='fleet_wheel')f|=F_FLEET_WHEEL
+  if(name.startsWith('sugi')||name.startsWith('inn')||name.startsWith('shop')||name.startsWith('office')||name==='pole')f|=F_TOWN
+  if(name==='galvanizedPost')f|=F_POST|F_FIXTURE
+  else if(name==='catseye'||name==='terminal'||name.startsWith('chevron')||name==='limit'||name==='bend'||name==='slow')f|=F_FIXTURE
+  if(name==='drink')f|=F_KIOSK
+  if(name.startsWith('ropeCabin'))f|=F_ROPE_CABIN
+  return f
+}
 
 export class DrawList {
   pages:{vertex:GPUBuffer,indices:GPUBuffer}[]=[]
@@ -45,6 +62,8 @@ export class DrawList {
   table=new Map<string,Batch>()
   bounds=new Map<string,Sphere>()
   dynamic:Instance[]=[]
+  private dynPool:Instance[]=[]
+  private dynCount=0
   sheets?:SheetCache
   probeSlot=0
   deck=new DeckSight()
@@ -121,7 +140,7 @@ export class DrawList {
       }
       if(isGlassOnly)glass=m.indices.length
       const size=m.indices.length-glass
-      this.table.set(m.name,{vertexCount:m.vertices.byteLength/32,sections:sec,forest:forestBatch.test(m.name),staticMesh,matClass,glassClass,page,start,base:base/32,size,solid,glass,seats,seatsStart,seatsSolid,glassStart:start+size,queue:[],offset:0,count:0,model:m.name})
+      this.table.set(m.name,{vertexCount:m.vertices.byteLength/32,sections:sec,forest:forestBatch.test(m.name),staticMesh,matClass,glassClass,prepFlags:meshPrepFlags(m.name),page,start,base:base/32,size,solid,glass,seats,seatsStart,seatsSolid,glassStart:start+size,queue:[],offset:0,count:0,model:m.name})
       if(raceBodies.has(m.name)&&!m.name.endsWith('_lite')){
         const spec=cars.find(v=>v.id===m.name)!
         const cut=partitionHood(spec,m,indices.subarray(start,start+m.indices.length),size)
@@ -147,6 +166,7 @@ export class DrawList {
     for(const [name,mesh] of this.table){
       mesh.reduced=this.table.get(name+'_lite')
       mesh.far=this.table.get(name+'_far')
+      if(mesh.far)mesh.prepFlags|=F_TOWN
       if(name.startsWith('local'))mesh.middle=this.table.get(name+'_mid')
       const lite=mesh.reduced
       if(mesh.seats&&lite?.seats){
@@ -154,6 +174,8 @@ export class DrawList {
         mesh.middle={...mesh,size:mesh.size-mesh.seats,solid:mesh.solid-mesh.seatsSolid!,...mesh.shell,queue:[],inside}
       }
     }
+    if(this.cells instanceof Scenery)this.cells.bind(this.table)
+    else for(const c of this.cells.active)for(const o of c.objects)o.batch=this.table.get(o.mesh)
     // Once uploads finish the runtime only uses bounds, draw offsets and
     // instances. Keep CPU vertex data available in the geometry inspector.
     if(!inspect){
@@ -174,22 +196,47 @@ export class DrawList {
     this.herbs=new Understory(world.ground,this.bounds)
   }
   begin(point:Vector3){
-    this.dynamic.length=0;this.draws=0;this.tris=0;this.count=0
+    this.dynamic.length=0;this.dynCount=0;this.draws=0;this.tris=0;this.count=0
     if(point.distanceToSquared(this.previous)>15**2){
       this.cells.move(point)
       this.herbs.move(point,this.cells.active)
+      if(!(this.cells instanceof Scenery)){
+        for(const c of this.cells.active)for(const o of c.objects)if(!o.batch)o.batch=this.table.get(o.mesh)
+      }
       this.previous.copy(point)
     }
   }
   add(mesh:string,matrix:Matrix4,tint:Shape=white,data:Flags=normal,cast=true,max=300){
     const role=data[0]
-    const reflect=role===5||role===6||role===8||role===36||role===41||role===47||role===48||role===14||mesh==='fleet_wheel'||mesh.startsWith('ropeCabin')||role>=10&&role<=12
-    this.dynamic.push({mesh,matrix,tint,data,cast,reflect,min:0,max,
-      sphere:this.bounds.get(mesh)!.clone().applyMatrix4(matrix)})
+    const batch=this.table.get(mesh)
+    const pf=batch?batch.prepFlags:0
+    const reflect=role===5||role===6||role===8||role===36||role===41||role===47||role===48||role===14||((pf&(F_FLEET_WHEEL|F_ROPE_CABIN))!==0)||(role>=10&&role<=12)
+    const bounds=this.bounds.get(mesh)!
+    let slot=this.dynPool[this.dynCount]
+    if(!slot){
+      slot={mesh,matrix,tint,data,cast,reflect,min:0,max,sphere:bounds.clone(),batch}
+      this.dynPool.push(slot)
+    }else{
+      slot.mesh=mesh;slot.matrix=matrix;slot.tint=tint;slot.data=data;slot.cast=cast;slot.reflect=reflect;slot.min=0;slot.max=max;slot.batch=batch
+      slot.sphere.copy(bounds)
+    }
+    slot.sphere.applyMatrix4(matrix)
+    this.dynCount++
+    this.dynamic.push(slot)
   }
   prepare(camera:Camera,origin:Vector3,kind:ViewPass,range:number,waterPlane?:readonly [number,number,number]){
     proj.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse)
     frustum.setFromProjectionMatrix(proj,WebGPUCoordinateSystem,camera.reversedDepth)
+    const fp=frustum.planes
+    const p0=fp[0].normal,p0x=p0.x,p0y=p0.y,p0z=p0.z,p0w=fp[0].constant
+    const p1=fp[1].normal,p1x=p1.x,p1y=p1.y,p1z=p1.z,p1w=fp[1].constant
+    const p2=fp[2].normal,p2x=p2.x,p2y=p2.y,p2z=p2.z,p2w=fp[2].constant
+    const p3=fp[3].normal,p3x=p3.x,p3y=p3.y,p3z=p3.z,p3w=fp[3].constant
+    const p4=fp[4].normal,p4x=p4.x,p4y=p4.y,p4z=p4.z,p4w=fp[4].constant
+    const p5=fp[5].normal,p5x=p5.x,p5y=p5.y,p5z=p5.z,p5w=fp[5].constant
+    const ox=origin.x,oy=origin.y,oz=origin.z
+    const cx=camera.position.x,cy=camera.position.y,cz=camera.position.z
+    const focal=camera.projectionMatrix.elements[5]
     const groups:Batch[]=[]
     const beam=kind==='beam'
     const shadow=kind==='near'||kind==='far'||beam
@@ -202,111 +249,134 @@ export class DrawList {
     const landscape=kind==='scene'&&range>500
     const secondary=probe||mirror||kind==='far'||beam
     const near=kind==='near'
+    const scenePass=kind==='scene'
+    const ghostPass=kind==='ghost'
     // Long streets need a little more depth in the narrow rear mirror.
     const pavementRange=mirror?Math.max(range,560):range
-    const hidden=!this.photo&&!shadow&&!water&&kind!=='ghost'&&this.occlusion.project(camera.position,Math.min(326,range-camera.position.distanceTo(origin)-10))
-    const hill=!this.photo&&!shadow&&!water&&kind!=='ghost'&&!hidden&&this.relief.project(camera.position)
-    const deck=!water&&!beam&&kind!=='ghost'&&this.deck.prepare(camera.position,origin,shadow)
+    const hidden=!this.photo&&!shadow&&!water&&!ghostPass&&this.occlusion.project(camera.position,Math.min(326,range-camera.position.distanceTo(origin)-10))
+    const hill=!this.photo&&!shadow&&!water&&!ghostPass&&!hidden&&this.relief.project(camera.position)
+    const deck=!water&&!beam&&!ghostPass&&this.deck.prepare(camera.position,origin,shadow)
     const cells=this.cells.active
-    for(let i=-1;i<(kind==='ghost'?0:cells.length);i++){
+    const cellLimit=ghostPass?0:cells.length
+    for(let i=-1;i<cellLimit;i++){
       const cell=cells[i]
       if(cell){
         if(shadow&&!cell.shadow||probe&&!cell.probe)continue
-        const {center,radius}=cell.bounds
-        if(cell.range<2500&&origin.distanceToSquared(center)>((landscape&&cell.range>1100?cell.range:Math.min(range,cell.range))+radius)**2)continue
-        if(waterPlane&&wNy*center.y+wNz*center.z+wOff+radius<-1)continue
-        if(!frustum.intersectsSphere(cell.bounds))continue
-        if(hidden&&radius<82&&this.occlusion.hidden(cell.bounds))continue
-        if(deck&&radius<86&&this.deck.hidden(cell.bounds))continue
-        if(hill&&radius<79&&this.relief.hidden(cell.bounds))continue
+        const b=cell.bounds,bc=b.center,radius=b.radius
+        const bx=bc.x,by=bc.y,bz=bc.z
+        if(cell.range<2500){
+          const dx=ox-bx,dy=oy-by,dz=oz-bz
+          const lim=(landscape&&cell.range>1100?cell.range:Math.min(range,cell.range))+radius
+          if(dx*dx+dy*dy+dz*dz>lim*lim)continue
+        }
+        if(waterPlane&&wNy*by+wNz*bz+wOff+radius<-1)continue
+        const negR=-radius
+        if(p0x*bx+p0y*by+p0z*bz+p0w<negR||p1x*bx+p1y*by+p1z*bz+p1w<negR||p2x*bx+p2y*by+p2z*bz+p2w<negR||
+           p3x*bx+p3y*by+p3z*bz+p3w<negR||p4x*bx+p4y*by+p4z*bz+p4w<negR||p5x*bx+p5y*by+p5z*bz+p5w<negR)continue
+        if(hidden&&radius<82&&this.occlusion.hidden(b))continue
+        if(deck&&radius<86&&this.deck.hidden(b))continue
+        if(hill&&radius<79&&this.relief.hidden(b))continue
       }
       const pool=cell?cell.objects:this.dynamic
-      for(const obj of pool){
+      for(let oi=0;oi<pool.length;oi++){
+        const obj=pool[oi]
         if(obj.event&&!this.race)continue
-        if(!cell&&(kind==='ghost')!==(obj.data[0]===35))continue
+        const role=obj.data[0]
+        if(!cell&&ghostPass!==(role===35))continue
         // The reduced shopfront has a closed, illuminated window in
         // place of the open display. Its interior cannot be seen.
-        if(secondary&&obj.data[0]===69)continue
-        if(secondary&&(obj.mesh==='shiroSpray'||obj.mesh==='nanaseSpray'||obj.data[0]===45&&obj.mesh.startsWith('bayRoom')))continue
-        if(water&&(obj.mesh==='river'||obj.mesh==='nanaseStream'||obj.mesh==='lake_surface'||obj.mesh==='shiosaiInlet'))continue
+        if(secondary&&role===69)continue
         if(mirror&&!cell){
-          const role=obj.data[0]
           if(!wing&&!water&&(role===2||role===3)||role>=20&&role<=26)continue
         }
         if(shadow&&!obj.cast)continue
+        const s=obj.sphere,sc=s.center,sr=s.radius
+        const sx=sc.x,sy=sc.y,sz=sc.z
         if(beam){
-          const role=obj.data[0]
           if(!cell&&(role===2||role===3))continue
-          if(cell&&obj.sphere.radius<.33)continue
+          if(cell&&sr<.33)continue
         }
         if(opposite&&!cell){
-          const role=obj.data[0]
           if((role===6||role===8)&&obj.data[2]===this.probeSlot||!obj.reflect&&role!==2&&role!==3)continue
         }else if(probe&&!obj.reflect)continue
-        const tree=obj.data[0]===1&&Math.abs(obj.data[3])>.5
+        const tree=role===1&&Math.abs(obj.data[3])>.5
         if(secondary&&tree&&obj.data[3]>0)continue
-        if(secondary&&!water&&(obj.mesh.startsWith('basin/')||obj.mesh.startsWith('treeline')))continue
-        if(mirror&&cell&&obj.max<99&&obj.sphere.radius<1.9)continue
-        const s=obj.sphere
-        if(waterPlane&&wNy*s.center.y+wNz*s.center.z+wOff+s.radius<-1)continue
-        const d=origin.distanceToSquared(s.center)
+        if(mirror&&cell&&obj.max<99&&sr<1.9)continue
+        if(waterPlane&&wNy*sy+wNz*sz+wOff+sr<-1)continue
+        const dx=ox-sx,dy=oy-sy,dz=oz-sz
+        const d=dx*dx+dy*dy+dz*dz
         if(probe&&!cell&&d>46*46)continue
         if(obj.detail&&(shadow||secondary)&&!this.photo&&d>(near?13:6)**2){
-          if(obj.detail===1||d>(Math.min(range,obj.max)+s.radius)**2)continue
-        }else if((obj.max<2500&&d>((landscape&&obj.max>1100?obj.max:Math.min(range,obj.max))+s.radius)**2) || d<obj.min*obj.min)continue
-        if(!frustum.intersectsSphere(s))continue
-        if(deck&&cell&&s.radius<119&&this.deck.hidden(s,obj.deck))continue
+          const lim=Math.min(range,obj.max)+sr
+          if(obj.detail===1||d>lim*lim)continue
+        }else{
+          if(obj.max<2500){
+            const lim=(landscape&&obj.max>1100?obj.max:Math.min(range,obj.max))+sr
+            if(d>lim*lim)continue
+          }
+          if(d<obj.min*obj.min)continue
+        }
+        const negR=-sr
+        if(p0x*sx+p0y*sy+p0z*sz+p0w<negR||p1x*sx+p1y*sy+p1z*sz+p1w<negR||p2x*sx+p2y*sy+p2z*sz+p2w<negR||
+           p3x*sx+p3y*sy+p3z*sz+p3w<negR||p4x*sx+p4y*sy+p4z*sz+p4w<negR||p5x*sx+p5y*sy+p5z*sz+p5w<negR)continue
+        if(deck&&cell&&sr<119&&this.deck.hidden(s,obj.deck))continue
         if(tree&&!secondary&&!treeRange(obj,origin,near))continue
-        if(secondary && d>70*70 && s.radius<2.13)continue
-        if(hidden&&s.radius<82&&this.occlusion.hidden(s))continue
-        if(hill&&cell&&s.radius<78&&this.relief.hidden(s))continue
-        let group=this.table.get(obj.mesh)!
-        if(!cell&&kind==='scene'&&group.hood&&obj.data[0]===2&&obj.data[3]>.5){
+        if(secondary&&d>70*70&&sr<2.13)continue
+        if(hidden&&sr<82&&this.occlusion.hidden(s))continue
+        if(hill&&cell&&sr<78&&this.relief.hidden(s))continue
+        let group=(obj.batch as Batch|undefined)??this.table.get(obj.mesh)!
+        const pf=group.prepFlags
+        if(secondary&&((pf&F_SPRAY)||(role===45&&(pf&F_BAYROOM))))continue
+        if(water&&(pf&F_WATER))continue
+        if(secondary&&!water&&(pf&F_BASIN_TREE))continue
+        if(!cell&&scenePass&&group.hood&&role===2&&obj.data[3]>.5){
           group=group.hood
         }else if(cell&&group.forest&&group.reduced){
           // The reduced culms keep each stem, lean and spray. Use a
           // shorter range for shadow maps and low-resolution reflections.
-          const focal=camera.projectionMatrix.elements[5]
-          const viewDistance=shadow?d:camera.position.distanceToSquared(s.center)
-          const nearRadius=(group.far?9.29:13.57)*focal+.54*s.radius
-          const farRadius=20.51*focal+s.radius
+          let viewDistance=d
+          if(!shadow){const ex=cx-sx,ey=cy-sy,ez=cz-sz;viewDistance=ex*ex+ey*ey+ez*ez}
+          const nearRadius=(group.far?9.29:13.57)*focal+.54*sr
+          const farRadius=20.51*focal+sr
           if(group.far&&(secondary||viewDistance>(near?18:farRadius)**2))group=group.far
           else if(secondary||viewDistance>(near?9.78:nearRadius)**2)group=group.reduced
-        }else if(cell&&group.reduced&&obj.data[0]===69){
-          const distance=camera.position.distanceToSquared(s.center)
-          const focal=camera.projectionMatrix.elements[5]
-          if(distance>(16.25*focal+s.radius)**2)group=group.reduced
+        }else if(cell&&group.reduced&&role===69){
+          const ex=cx-sx,ey=cy-sy,ez=cz-sz
+          const lim=16.25*focal+sr
+          if(ex*ex+ey*ey+ez*ez>lim*lim)group=group.reduced
         }else if(cell&&group.reduced){
           // The shell uses the same window grid and silhouette. Keep the
           // outside galleries and mullions on buildings near the camera.
-          const smallPlant=obj.mesh.startsWith('tsubaFlora')
-          const actor=obj.data[0]>=10&&obj.data[0]<=14||smallPlant
-          const rock=obj.mesh.startsWith('rock')||obj.mesh.startsWith('basalt')
-          const parked=obj.data[0]===5||obj.data[0]===40||obj.mesh==='fleet_wheel'
-          const town=!!group.far||obj.mesh.startsWith('sugi')||obj.mesh.startsWith('inn')||obj.mesh.startsWith('shop')||obj.mesh.startsWith('office')||obj.mesh==='pole'
-          const focal=camera.projectionMatrix.elements[5]
-          const post=obj.mesh==='galvanizedPost'
-          const fixture=post||obj.mesh==='catseye'||obj.mesh==='terminal'||obj.mesh.startsWith('chevron')||obj.mesh==='limit'||obj.mesh==='bend'||obj.mesh==='slow'
-          const kiosk=obj.mesh==='drink'
-          const threshold=fixture?8.64*focal+s.radius:kiosk?10.61*focal+s.radius:obj.data[0]===68?26.4*focal+s.radius:actor?(obj.data[0]<13?(obj.event&&!this.photo?8.67:13.2):23)*focal:town?48*focal+s.radius:
-            rock?39+Math.min(86,s.radius*4.07):134+s.radius*1.71
-          const small=parked?shadow||camera.position.distanceToSquared(s.center)>(10.6*focal+s.radius)**2:shadow?d>(actor?8.75:rock?8.31+s.radius*2.916:kiosk||fixture?8.29:96)**2:actor||town||fixture?
-            camera.position.distanceToSquared(s.center)>threshold**2:d>threshold**2
-          if(group.far&&(secondary&&d>57**2||camera.position.distanceToSquared(s.center)>((parked?35:post?27.7:kiosk?34.13:124)*focal+s.radius)**2))group=group.far
+          const ex=cx-sx,ey=cy-sy,ez=cz-sz
+          const camD2=ex*ex+ey*ey+ez*ez
+          const actor=(role>=10&&role<=14)||(pf&F_SMALL_PLANT)!==0
+          const rock=(pf&F_ROCK)!==0
+          const parked=role===5||role===40||(pf&F_FLEET_WHEEL)!==0
+          const town=(pf&F_TOWN)!==0
+          const post=(pf&F_POST)!==0
+          const fixture=(pf&F_FIXTURE)!==0
+          const kiosk=(pf&F_KIOSK)!==0
+          const threshold=fixture?8.64*focal+sr:kiosk?10.61*focal+sr:role===68?26.4*focal+sr:actor?(role<13?(obj.event&&!this.photo?8.67:13.2):23)*focal:town?48*focal+sr:
+            rock?39+Math.min(86,sr*4.07):134+sr*1.71
+          const small=parked?shadow||camD2>(10.6*focal+sr)**2:shadow?d>(actor?8.75:rock?8.31+sr*2.916:kiosk||fixture?8.29:96)**2:actor||town||fixture?
+            camD2>threshold*threshold:d>threshold*threshold
+          if(group.far&&(secondary&&d>57*57||camD2>((parked?35:post?27.7:kiosk?34.13:124)*focal+sr)**2))group=group.far
           else if(secondary||small)group=group.reduced
-          else if(actor&&group.middle&&(shadow||!this.photo&&camera.position.distanceToSquared(s.center)>(5.24*focal)**2))group=group.middle
+          else if(actor&&group.middle&&(shadow||!this.photo&&camD2>(5.24*focal)**2))group=group.middle
         }else if(!cell&&group.reduced){
           // Measure screen-space size against the active camera. Replays and
           // long photo lenses can be close to a car far from the player.
-          const small=secondary||shadow||kind==='scene'&&
-            camera.position.distanceToSquared(s.center)>Math.pow(49*camera.projectionMatrix.elements[5]*s.radius/4.71,2)
-          const tyre=obj.data[0]===3||obj.data[0]===8
-          if(group.far&&tyre&&(secondary||shadow||kind==='scene'&&!this.photo&&
-            camera.position.distanceToSquared(s.center)>(24*camera.projectionMatrix.elements[5])**2))group=group.far
-          else if(group.far&&(secondary&&d>57**2||d>96**2))group=group.far
+          const ex=cx-sx,ey=cy-sy,ez=cz-sz
+          const camD2=ex*ex+ey*ey+ez*ez
+          const small=secondary||shadow||scenePass&&
+            camD2>Math.pow(49*focal*sr/4.71,2)
+          const tyre=role===3||role===8
+          if(group.far&&tyre&&(secondary||shadow||scenePass&&!this.photo&&
+            camD2>(24*focal)**2))group=group.far
+          else if(group.far&&(secondary&&d>57*57||d>96*96))group=group.far
           else if(small)group=group.reduced
-          else if(group.middle&&!this.photo&&kind==='scene'&&
-            camera.position.distanceToSquared(s.center)>(5.09*camera.projectionMatrix.elements[5]+s.radius)**2)group=group.middle
+          else if(group.middle&&!this.photo&&scenePass&&
+            camD2>(5.09*focal+sr)**2)group=group.middle
         }
         if(group.queue.length===0)groups.push(group)
         group.queue.push(obj)
@@ -322,10 +392,14 @@ export class DrawList {
         let run:Draw['part']
         let runAbove=!!waterPlane
         for(const section of group.sections){
-          const s=section.bounds
-          if(origin.distanceToSquared(s.center)>(pavementRange+s.radius)**2||!frustum.intersectsSphere(s))continue
-          if(waterPlane&&wNy*s.center.y+wNz*s.center.z+wOff+s.radius<-1)continue
-          const secAbove=!!waterPlane&&wNy*s.center.y+wNz*s.center.z+wOff-s.radius>.5
+          const s=section.bounds,sc=s.center,sr=s.radius
+          const dx=ox-sc.x,dy=oy-sc.y,dz=oz-sc.z,lim=pavementRange+sr
+          if(dx*dx+dy*dy+dz*dz>lim*lim)continue
+          const negR=-sr
+          if(p0x*sc.x+p0y*sc.y+p0z*sc.z+p0w<negR||p1x*sc.x+p1y*sc.y+p1z*sc.z+p1w<negR||p2x*sc.x+p2y*sc.y+p2z*sc.z+p2w<negR||
+             p3x*sc.x+p3y*sc.y+p3z*sc.z+p3w<negR||p4x*sc.x+p4y*sc.y+p4z*sc.z+p4w<negR||p5x*sc.x+p5y*sc.y+p5z*sc.z+p5w<negR)continue
+          if(waterPlane&&wNy*sc.y+wNz*sc.z+wOff+sr<-1)continue
+          const secAbove=!!waterPlane&&wNy*sc.y+wNz*sc.z+wOff-sr>.5
           if(run&&section.start===run.start+run.size&&secAbove===runAbove)run.size+=section.size
           else{
             run={start:section.start,size:section.size}
@@ -335,20 +409,28 @@ export class DrawList {
         }
         if(!run){queue.length=0;continue}
       }else list.push({first:this.count,n:queue.length,model:group})
-      for(const instance of queue){
+      const out=this.data
+      const checkAbove=aboveWater&&!(group.sections&&(shadow||secondary))
+      for(let qi=0;qi<queue.length;qi++){
+        const instance=queue[qi]
         const i=this.count++*stride
-        instance.matrix.toArray(this.data,i)
+        const e=instance.matrix.elements
+        out[i]=e[0];out[i+1]=e[1];out[i+2]=e[2];out[i+3]=e[3]
+        out[i+4]=e[4];out[i+5]=e[5];out[i+6]=e[6];out[i+7]=e[7]
+        out[i+8]=e[8];out[i+9]=e[9];out[i+10]=e[10];out[i+11]=e[11]
+        out[i+12]=e[12];out[i+13]=e[13];out[i+14]=e[14];out[i+15]=e[15]
         const {tint,data,sphere}=instance
-        if(aboveWater&&!(group.sections&&(shadow||secondary))){
+        if(checkAbove&&aboveWater){
           if(wNy*sphere.center.y+wNz*sphere.center.z+wOff-sphere.radius<=.5)aboveWater=false
         }
-        if(data[0]!==0){
-          if(!isStaticRole(data[0]))allStatic=false
-          if(data[0]===1&&Math.abs(data[3])>.5)hasFade=true
+        const r0=data[0]
+        if(r0!==0){
+          if(!isStaticRole(r0))allStatic=false
+          if(r0===1&&Math.abs(data[3])>.5)hasFade=true
         }
-        if(data[0]===2||data[0]===6)this.sheets?.index(this.data,i,data[2],group)
-        this.data[i+16]=tint[0];this.data[i+17]=tint[1];this.data[i+18]=tint[2];this.data[i+19]=data[0]===2||data[0]===6||data[0]===5?coating(tint):1
-        this.data[i+20]=data[0];this.data[i+21]=data[1];this.data[i+22]=near&&data[0]===1&&data[3]!==0?34:data[2];this.data[i+23]=secondary&&data[0]===1?0:data[3]
+        if(r0===2||r0===6)this.sheets?.index(out,i,data[2],group)
+        out[i+16]=tint[0];out[i+17]=tint[1];out[i+18]=tint[2];out[i+19]=r0===2||r0===6||r0===5?coating(tint):1
+        out[i+20]=r0;out[i+21]=data[1];out[i+22]=near&&r0===1&&data[3]!==0?34:data[2];out[i+23]=secondary&&r0===1?0:data[3]
       }
       for(let k=addedStart;k<list.length;k++){
         list[k].allStatic=allStatic;list[k].hasFade=hasFade

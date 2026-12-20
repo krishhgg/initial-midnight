@@ -15,7 +15,7 @@ const axes=[0,1,2,4,5,6,8,9,10]
 
 function item():Instance{
   return {matrix:new Matrix4(),sphere:new Sphere(),mesh:'',tint:[0,0,0],data:[0,0,0,0],
-    max:0,min:0,cast:false,reflect:false,event:false,deck:undefined,detail:undefined}
+    max:0,min:0,cast:false,reflect:false,event:false,deck:undefined,detail:undefined,batch:undefined}
 }
 
 export function packScenery(clusters:Cluster[]){
@@ -79,6 +79,7 @@ export class Scenery {
   private readonly free:Instance[]=[]
   private readonly residents:Uint32Array
   private readonly selected:Uint32Array
+  private batches?:(unknown|undefined)[]
   private count=0
   readonly active:Cluster[]=[]
   candidates=0
@@ -88,6 +89,12 @@ export class Scenery {
     this.loaded=new Array(n)
     this.residents=new Uint32Array(n)
     this.selected=new Uint32Array(n)
+  }
+  bind(table:Map<string,unknown>){
+    this.batches=this.data.names.map(n=>table.get(n))
+    for(const cell of this.loaded)if(cell){
+      for(const o of cell.objects)o.batch=table.get(o.mesh)
+    }
   }
   private read(i:number){
     const cell=this.unused.pop()??{bounds:new Sphere(),range:0,shadow:false,probe:false,objects:[] as Instance[]}
@@ -99,8 +106,9 @@ export class Scenery {
     cell.probe=(this.data.flags[i]&2)!==0
     for(let j=this.data.offset[i];j<this.data.offset[i+1];j++){
       const o=this.free.pop()??item()
-      const tag=this.data.key[j],v=j*metricWidth,q=j*shadeWidth
-      o.mesh=this.data.names[tag&body]
+      const tag=this.data.key[j],v=j*metricWidth,q=j*shadeWidth,id=tag&body
+      o.mesh=this.data.names[id]
+      o.batch=this.batches?.[id]
       o.cast=!!(tag&casts)
       o.reflect=!!(tag&reflection)
       o.event=!!(tag&competition)

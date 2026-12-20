@@ -243,6 +243,7 @@ export interface Instance{
   deck?:import('./park-sight').DeckBounds
   detail?:1|2
   event?:boolean
+  batch?:unknown
   mesh:string, matrix:Matrix4, tint:Shape, data:Flags, sphere:Sphere,
   min:number, max:number, cast:boolean, reflect:boolean
 }

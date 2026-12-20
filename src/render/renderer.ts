@@ -48,8 +48,11 @@ import { type Programs, programs, depthFormat, auxFormat, hdrFormat, shadowForma
 type Group={buffer:GPUBuffer,bind:GPUBindGroup}
 const attachments=(...views:GPUTextureView[]):GPURenderPassColorAttachment[]=>views.map(view=>({view,loadOp:'clear',storeOp:'store',clearValue:[0,0,0,0]}))
 const depth=(view:GPUTextureView,depthClearValue=0):GPURenderPassDepthStencilAttachment=>({view,depthLoadOp:'clear',depthStoreOp:'store',depthClearValue})
-const projection=(camera:Camera)=>new Matrix4().multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse)
+const projection=(camera:Camera,out=new Matrix4())=>out.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse)
 const dirs=[[1,0,0],[-1,0,0],[0,1,0],[0,-1,0],[0,0,1],[0,0,-1]]
+const jitterX=[0,-.25,.25,-.375,.125,-.125,.375,-.4375]
+const jitterY=[-1,1,-2.333,-.333,1.667,-1.667,.333,2.333]
+const tmpMatA=new Matrix4(),tmpMatB=new Matrix4(),tmpMatC=new Matrix4(),tmpMatD=new Matrix4(),tmpMatE=new Matrix4(),tmpJitter=new Matrix4(),tmpSun=new Vector3()
 import { Reflection,cubeSize,captureMask } from './reflection'
 const N=2048,F=1536
 const vehicleBody=(role:number)=>role===2||role===3||role===5||role===6||role===8||role===40
@@ -329,7 +332,7 @@ export class Renderer {
     camera.lookAt(point)
     camera.updateMatrixWorld()
     camera.updateProjectionMatrix()
-    const vp=projection(camera)
+    const vp=projection(camera,tmpMatA)
     const px=vp.elements[12]*texels*.5,py=vp.elements[13]*texels*.5
     camera.projectionMatrix.elements[12]+=(Math.round(px)-px)*2/texels
     camera.projectionMatrix.elements[13]+=(Math.round(py)-py)*2/texels
@@ -344,53 +347,60 @@ export class Renderer {
   configure(frame:Frame,motorists:Vehicle[]){
     const {player:v,weather:w,time,dt,quality:q,camera}=frame
     const u=this.uniforms
-    projection(this.nearCamera).toArray(u,32)
-    projection(this.farCamera).toArray(u,48)
+    projection(this.nearCamera,tmpMatA).toArray(u,32)
+    projection(this.farCamera,tmpMatA).toArray(u,48)
     const storm=squall(time,w.rain)
     const lens=frame.lens
     const focalPlane=Math.max(.719,camera.position.distanceTo(focus))
     const blur=frame.shot?circleOfConfusion(camera,focalPlane,1.81):0
-    u.set([lens?.count??0,blur,focalPlane,this.companionVisible?1:0],476)
-    u.set([w.mist,reduced?.matches?0:storm.flash,storm.bearing,v.gear<0?1:0],472)
+    u[476]=lens?.count??0;u[477]=blur;u[478]=focalPlane;u[479]=this.companionVisible?1:0
+    u[472]=w.mist;u[473]=reduced?.matches?0:storm.flash;u[474]=storm.bearing;u[475]=v.gear<0?1:0
     const fair=evening(time,v,w.night)
-    if(reduced?.matches||frame.garage)u.fill(0,468,472)
-    else u.set([...fair.color.map(x=>x*fair.light),smooth(.39,.896,w.night)],468)
+    if(reduced?.matches||frame.garage){u[468]=0;u[469]=0;u[470]=0;u[471]=0}
+    else{u[468]=fair.color[0]*fair.light;u[469]=fair.color[1]*fair.light;u[470]=fair.color[2]*fair.light;u[471]=smooth(.39,.896,w.night)}
     u[67]=time
     w.sun.toArray(u,68);u[71]=w.strength
     w.sunlight.toArray(u,72);u[75]=w.exposure*(lens?.exposure??1)
-    u.set([w.wet,w.rain,w.haze,w.dusk,v.x,v.y,v.z,v.a,v.speed,v.braking,v.yaw,0],76)
-    u.set([this.width,this.height,1/this.width,1/this.height,q,1/N,1/F,dt],88)
+    u[76]=w.wet;u[77]=w.rain;u[78]=w.haze;u[79]=w.dusk
+    u[80]=v.x;u[81]=v.y;u[82]=v.z;u[83]=v.a;u[84]=v.speed;u[85]=v.braking;u[86]=v.yaw;u[87]=0
+    u[88]=this.width;u[89]=this.height;u[90]=1/this.width;u[91]=1/this.height
+    u[92]=q;u[93]=1/N;u[94]=1/F;u[95]=dt
     w.horizon.toArray(u,96);w.zenith.toArray(u,100);w.ambient.toArray(u,104)
     u[107]=frame.race?-1:frame.trafficTime%36
-    u.set([w.night,frame.still?0:1,camera.near,camera.far],108)
+    u[108]=w.night;u[109]=frame.still?0:1;u[110]=camera.near;u[111]=camera.far
     let count=0
-    for(const driver of motorists.slice(0,q===0?2:frame.opponents.length>1?5:4)){
+    const maxMotors=Math.min(motorists.length,q===0?2:frame.opponents.length>1?5:4)
+    for(let mi=0;mi<maxMotors;mi++){
+      const driver=motorists[mi]
       const k=112+count*8
       const dx=Math.sin(driver.a),dz=-Math.cos(driver.a)
       const z=driver.spec.length*.483
-      u.set([driver.x+dx*(z+1.286),driver.y+.68,driver.z+dz*(z+1.286),1/(9*9),20.8,18.3,12.81,0],k)
-      u.set([driver.x-dx*(z+.442),driver.y+.57,driver.z-dz*(z+.442),1/15,3.7+driver.braking*12,.138,.055,0],k+8)
+      u[k]=driver.x+dx*(z+1.286);u[k+1]=driver.y+.68;u[k+2]=driver.z+dz*(z+1.286);u[k+3]=1/81
+      u[k+4]=20.8;u[k+5]=18.3;u[k+6]=12.81;u[k+7]=0
+      u[k+8]=driver.x-dx*(z+.442);u[k+9]=driver.y+.57;u[k+10]=driver.z-dz*(z+.442);u[k+11]=1/15
+      u[k+12]=3.7+driver.braking*12;u[k+13]=.138;u[k+14]=.055;u[k+15]=0
       count+=2
     }
     u[87]=count
     movingLights(u)
     // Reproject the static scene and the moving vehicle independently. Compose the
     // matrices in double precision so hairpins far from the origin stay stable.
-    const base=projection(camera)
-    const inv=base.clone().invert()
-    const body=new Matrix4().makeRotationY(-v.a).setPosition(v.x,v.y,v.z)
-    const carInverse=body.clone().invert()
-    this.previousVP.clone().multiply(inv).toArray(u,368)
-    this.previousVP.clone().multiply(this.previousBody).multiply(carInverse).multiply(inv).toArray(u,384)
+    const base=projection(camera,tmpMatA)
+    const inv=tmpMatB.copy(base).invert()
+    const body=tmpMatC.makeRotationY(-v.a).setPosition(v.x,v.y,v.z)
+    const carInverse=tmpMatD.copy(body).invert()
+    tmpMatE.copy(this.previousVP).multiply(inv).toArray(u,368)
+    tmpMatE.copy(this.previousVP).multiply(this.previousBody).multiply(carInverse).multiply(inv).toArray(u,384)
     const grid=[v,...frame.opponents]
     u[465]=grid.length
     u[466]=this.list.probeSlot
     u[467]=q>0&&(w.wet>.035||frame.garage)&&(!(frame.hood||frame.cockpit)||frame.opponents.length>0)?1:0
-    for(const [index,driver] of grid.entries()){
+    for(let index=0;index<grid.length;index++){
+      const driver=grid[index]
       const address=pilotOffset(index)
-      u.set([driver.x,driver.y,driver.z,driver.a],address)
-      u.set([driver.look,clamp(driver.ax*.0083,-.114,.084),clamp(driver.ay*.0086,-.135,.135),driver.reach],address+4)
-      u.set([driver.leverX,driver.leverZ,driver.spec.id==='nsx'?-1:1,steeringRotation(driver.steer)],address+8)
+      u[address]=driver.x;u[address+1]=driver.y;u[address+2]=driver.z;u[address+3]=driver.a
+      u[address+4]=driver.look;u[address+5]=clamp(driver.ax*.0083,-.114,.084);u[address+6]=clamp(driver.ay*.0086,-.135,.135);u[address+7]=driver.reach
+      u[address+8]=driver.leverX;u[address+9]=driver.leverZ;u[address+10]=driver.spec.id==='nsx'?-1:1;u[address+11]=steeringRotation(driver.steer)
       u.set(this.windshields.get(driver.spec.id+'_arms')!,address+12)
       uploadInstruments(u,address+84,driver)
       if(index===0){
@@ -398,45 +408,48 @@ export class Renderer {
         else u[address+86]=0
         continue
       }
-      const rigid=new Matrix4().makeRotationY(-driver.a).setPosition(driver.x,driver.y,driver.z)
-      const previous=this.previousDrivers.get(driver)??rigid
-      this.previousVP.clone().multiply(previous).multiply(rigid.clone().invert()).multiply(inv).toArray(u,address+16)
-      this.previousDrivers.set(driver,rigid)
+      let prevMat=this.previousDrivers.get(driver)
+      const rigid=tmpMatD.makeRotationY(-driver.a).setPosition(driver.x,driver.y,driver.z)
+      if(!prevMat){prevMat=rigid.clone();this.previousDrivers.set(driver,prevMat)}
+      tmpMatE.copy(this.previousVP).multiply(prevMat).multiply(tmpJitter.copy(rigid).invert()).multiply(inv).toArray(u,address+16)
+      prevMat.copy(rigid)
     }
     const phase=this.frame%8
-    const x=[0,-.25,.25,-.375,.125,-.125,.375,-.4375][phase]+.0546875
-    const y=[-1,1,-2.333,-.333,1.667,-1.667,.333,2.333][phase]/6
-    u.set([this.valid?1:0,phase,x,y],400)
+    const x=jitterX[phase]+.0546875
+    const y=jitterY[phase]/6
+    u[400]=this.valid?1:0;u[401]=phase;u[402]=x;u[403]=y
     const orbit=w.orbit
-    const l=w.sun.clone()
+    const l=tmpSun.copy(w.sun)
     if(orbit)l.lerp(orbit.sun,orbit.weight)
     l.normalize().multiplyScalar(1400).add(camera.position).project(camera)
-    u.set([.5+l.x*.5,.5-l.y*.5,l.z,frame.garage?1:0],404)
+    u[404]=.5+l.x*.5;u[405]=.5-l.y*.5;u[406]=l.z;u[407]=frame.garage?1:0
     const p=v.road
     const grade=p?p.slope*Math.cos(v.a-p.a)+p.bank*Math.sin(v.a-p.a):0
     const inside=enclosure(p)
     const light=this.lamps.update(u,grid,w,frame.lamps,q,Math.abs(dt),!this.valid,!!frame.garage)
-    u.set([inside,grade,frame.photo?1:0,light],408)
+    u[408]=inside;u[409]=grade;u[410]=frame.photo?1:0;u[411]=light
     u.set(tunnelSamples,412)
+    const ulen=u.length
     if(orbit){
-      orbit.sun.toArray(u,u.length-24)
-      orbit.moon.toArray(u,u.length-20)
-      u[u.length-21]=orbit.weight
-      u[u.length-17]=orbit.rotation
+      orbit.sun.toArray(u,ulen-24)
+      orbit.moon.toArray(u,ulen-20)
+      u[ulen-21]=orbit.weight
+      u[ulen-17]=orbit.rotation
     }else{
-      w.sun.toArray(u,u.length-24)
-      u.set([0,-.726,.172,.651,0],u.length-21)
+      w.sun.toArray(u,ulen-24)
+      u[ulen-21]=0;u[ulen-20]=-.726;u[ulen-19]=.172;u[ulen-18]=.651;u[ulen-17]=0
     }
     const g=gallery
-    u.set([g.x,g.y,g.z,(g.end-g.start)*.5,g.dx,g.dz,g.slope,g.bend],u.length-16)
+    u[ulen-16]=g.x;u[ulen-15]=g.y;u[ulen-14]=g.z;u[ulen-13]=(g.end-g.start)*.5
+    u[ulen-12]=g.dx;u[ulen-11]=g.dz;u[ulen-10]=g.slope;u[ulen-9]=g.bend
     this.cabin.upload(u,inv,!!frame.cockpit)
     this.previousVP.copy(base)
     this.previousBody.copy(body)
     this.valid=true
-    const jitter=camera.projectionMatrix.clone()
-    jitter.elements[8]+=2*x/this.width
-    jitter.elements[9]+=2*y/this.height
-    this.cameraUpload(this.main,camera,jitter)
+    tmpJitter.copy(camera.projectionMatrix)
+    tmpJitter.elements[8]+=2*x/this.width
+    tmpJitter.elements[9]+=2*y/this.height
+    this.cameraUpload(this.main,camera,tmpJitter)
   }
   render(frame:Frame){
     const {camera,player:v,opponents,paint,quality:q}=frame
