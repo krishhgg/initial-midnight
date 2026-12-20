@@ -16,17 +16,17 @@ import {keyboard,baseline} from '../../src/sim/calibration.ts'
 
 // B02, B04, B06, B08 and B09 were first distributed in the same
 // archived executable with a different data-handling header.
-const batch='cd104b8196cfef94608c0127fb717b58cd4758d3'
+const batch='bd67c6721feb81e667374c877a3ba9427ff0db2e'
 const revisions={
-  A:'35c63ad67eebef3056b91ab65d17f643332f5ef4',
-  B01:'5235b016bf5038257202a3ac7a9cd7866d4204bf',B02:batch,
-  B03:'2c749c9a14ec6cf3f165bff0515feb40970ec5b8',B04:batch,
-  B05:'b7537275b74d86d66939fd5451ad6540dffca78a',B06:batch,
-  B07:'3e1c851f7d73d16e3479587a41a833db2271113f',B08:batch,B09:batch,
-  B10:'b92b71ca7bebbcdc8eaf1cf4c23c0c34deeac096',
-  B11:'73de4c6bf8537e283b88695e7f6265496dfa43db',
-  B12:'0cc3bfa90a6f90469ee05a732eb714e0269d498c',
-  B13:'a0edf6485ea2045946cbcf84ef5b9730b738be39',
+  A:'1e91430ea37f1f1b2f5986495831dee5431547af',
+  B01:'f3665543c8712daa79069fb4ce31d55e1385d326',B02:batch,
+  B03:'99a6100b04314169a1c5fa43c653cc37eff04ba1',B04:batch,
+  B05:'40d3c0a2acf13cbac868f27d5a24b8cafcec57c3',B06:batch,
+  B07:'7861de4282b04ed648b46054a3ac17c1ad707c6c',B08:batch,B09:batch,
+  B10:'70a449f9dfbb27d206192ab6eb9b79e2b257fe1c',
+  B11:'59a4bc7593cfffcca4298df0c720a7857571a73f',
+  B12:'adf326ae18bd8ea7b3919bb14b050c3d666dbade',
+  B13:'8a813eaab9c3a725c2c1febff1960645498705b5',
 }
 async function verify(edition){
   const base=revisions[edition]
@@ -37,7 +37,7 @@ async function verify(edition){
   await mkdir('artifacts',{recursive:true})
   const dir=await mkdtemp('artifacts/original-')
   try{
-    const archive=execFileSync('git',['archive',base+':kasane/src/sim'],{cwd:root,maxBuffer:12*1024*1024})
+    const archive=execFileSync('git',['archive',base+':src/sim'],{cwd:root,maxBuffer:12*1024*1024})
     execFileSync('tar',['-xf','-','-C',dir],{input:archive})
     const load=f=>import(pathToFileURL(resolve(dir,f+'.ts')).href)
     const [{Vehicle:CarA},{cars:specs},school,defaults]=await Promise.all(['dynamics','cars','school','setup'].map(load))

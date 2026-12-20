@@ -110,8 +110,7 @@ export class Road {
     let best=Infinity,idx=first,f=0,ox=0,oz=0
     for(let i=first;i<end;i++){
       const px=sx[i],pz=sz[i],dx=sdx[i],dz=sdz[i]
-      let t=((x-px)*dx+(z-pz)*dz)/sl2[i]
-      if(t<0)t=0;else if(t>1)t=1
+      const t=Math.min(1,Math.max(0,((x-px)*dx+(z-pz)*dz)/sl2[i]))
       const u=x-px-t*dx,v=z-pz-t*dz,d2=u*u+v*v
       if(d2<best){best=d2;idx=i;f=t;ox=u;oz=v}
     }
@@ -391,13 +390,19 @@ function nearestRaw(x:number,z:number,exclude?:Road,level?:number,out?:Contact):
     const mdx=x-part.midX,mdz=z-part.midZ
     if(mdx*mdx+mdz*mdz>radius*radius)continue
     const sx=road.segX,sz=road.segZ,sdx=road.segDx,sdz=road.segDz,sl2=road.segLen2
+    // A piece wins on the rounded distance. The contact is then the exact
+    // closest segment inside the winning piece. The two comparisons can pick
+    // different segments where neighbours tie, and the physics follows the
+    // second one bit for bit.
+    let won=false,near2=Infinity,nearIdx=part.start,nearF=0,nearOx=0,nearOz=0
     for(let i=part.start,end=part.end;i<end;i++){
       const px=sx[i],pz=sz[i],dx=sdx[i],dz=sdz[i]
-      let t=((x-px)*dx+(z-pz)*dz)/sl2[i]
-      if(t<0)t=0;else if(t>1)t=1
+      const t=Math.min(1,Math.max(0,((x-px)*dx+(z-pz)*dz)/sl2[i]))
       const u=x-px-t*dx,v=z-pz-t*dz,d2=u*u+v*v
-      if(d2<best*best){best2=d2;best=Math.sqrt(d2);bestRoad=road;bestIdx=i;bestF=t;bestOx=u;bestOz=v}
+      if(d2<best*best){best=Math.sqrt(d2);won=true}
+      if(d2<near2){near2=d2;nearIdx=i;nearF=t;nearOx=u;nearOz=v}
     }
+    if(won){best2=near2;bestRoad=road;bestIdx=nearIdx;bestF=nearF;bestOx=nearOx;bestOz=nearOz}
   }
   if(!bestRoad)return null
   return out?bestRoad.contactInto(x,z,bestIdx,bestF,bestOx,bestOz,best2,out):bestRoad.contact(x,z,bestIdx,bestF,bestOx,bestOz,best2)

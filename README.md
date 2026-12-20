@@ -124,6 +124,8 @@ npm run build
 
 To regenerate the slower material bakes, run each script headless. Rebuild the model archive afterwards if you changed tree dimensions.
 
+The game loads every bake except `signs.png` and `names.png` as WebP, and the scripts write PNG. Convert a fresh bake with `cwebp` from libwebp before building. Use `cwebp -lossless -z 9 -exact` for normal, slope and other data maps and for the flat sign sheets. Use `cwebp -q 90 -m 6 -sharp_yuv` for the colour sheets and add `-alpha_q 100` for the tree and branch cutouts. Lossy compression on a normal map shows up as speckle on wet asphalt.
+
 ```sh
 for bake in stone duff bark firn aggregate nursery canopy matcha yakisugi silt gouge
 do
