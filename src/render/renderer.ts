@@ -562,6 +562,29 @@ export class Renderer {
       pass.dispatchWorkgroups(256/stride,64/stride)
       pass.end()
     }
+    const drawShadowGroup=(pass:GPURenderPassEncoder,items:Draw[],staticPipe:GPURenderPipeline,bodyPipe:GPURenderPipeline,solidPipe:GPURenderPipeline,cutPipe:GPURenderPipeline)=>{
+      const stat:Draw[]=[],bodies:Draw[]=[],anim:Draw[]=[],cut:Draw[]=[],fade:Draw[]=[]
+      for(const d of items){
+        if(d.hasFade){fade.push(d);continue}
+        const m=d.model
+        const hasSolid=d.part?m.solid===m.size:m.solid>0||(m.inside?m.inside.solid>0:false)
+        const hasCut=d.part?m.solid<m.size:m.solid<m.size||(m.inside?m.inside.solid<m.inside.size:false)
+        if(hasSolid){
+          if(d.allStatic)stat.push(d)
+          else if(vehicleBody(list.data[d.first*24+20]))bodies.push(d)
+          else anim.push(d)
+        }
+        if(hasCut)cut.push(d)
+      }
+      if(stat.length){pass.setPipeline(staticPipe);list.draw(pass,stat,false,'solid')}
+      if(bodies.length){pass.setPipeline(bodyPipe);list.draw(pass,bodies,false,'solid')}
+      if(anim.length){pass.setPipeline(solidPipe);list.draw(pass,anim,false,'solid')}
+      if(cut.length||fade.length){
+        pass.setPipeline(cutPipe)
+        if(cut.length)list.draw(pass,cut,false,'cutout')
+        if(fade.length)list.draw(pass,fade)
+      }
+    }
     const shadow=(which:'near'|'far',cam:OrthographicCamera,radius:number)=>{
       const a=list.prepare(cam,focus,which,radius)
       const leaves=a.filter(d=>d.model.forest)
@@ -584,8 +607,9 @@ export class Renderer {
         }
       }
       const pass=encoder.beginRenderPass({colorAttachments:[],depthStencilAttachment:attachment})
-      pass.setPipeline(p[which]);pass.setBindGroup(0,this.main.bind)
-      list.draw(pass,a.filter(d=>!d.model.forest))
+      pass.setBindGroup(0,this.main.bind)
+      drawShadowGroup(pass,a.filter(d=>!d.model.forest),
+        local?p.nearStatic:p.farStatic,local?p.nearBody:p.farBody,local?p.nearSolid:p.farSolid,p[which])
       if(leaves.length&&!(local&&this.canopyValid)){
         pass.setPipeline(which==='near'?p.nearTrees:p.farTrees)
         list.draw(pass,leaves)
@@ -602,8 +626,9 @@ export class Renderer {
       for(let i=0;i<2;i++){
         map.setViewport(0,i*F/2,size,size/2,0,1)
         map.setScissorRect(0,i*F/2,size,size/2)
-        map.setPipeline(i===0?p.leftBeam:p.rightBeam)
-        list.draw(map,casters)
+        drawShadowGroup(map,casters,
+          i===0?p.leftStatic:p.rightStatic,i===0?p.leftBody:p.rightBody,
+          i===0?p.leftSolid:p.rightSolid,i===0?p.leftBeam:p.rightBeam)
       }
       map.end()
     }

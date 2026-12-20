@@ -736,6 +736,33 @@ fn foliage(p:Fragment)->vec3f{
 @vertex fn rightV(input:Vertex)->Fragment{
   var v=vary(input);v.clip=lensClip(v.world,1u);return v;
 }
+struct DepthOnly{
+  @builtin(position) @invariant clip:vec4f,
+}
+@vertex fn bodyNearV(input:Vertex)->DepthOnly{
+  return DepthOnly(view.shadow*vec4f(projectVertex(input,true).world,1.));
+}
+@vertex fn bodyFarV(input:Vertex)->DepthOnly{
+  return DepthOnly(view.farShadow*vec4f(projectVertex(input,true).world,1.));
+}
+@vertex fn bodyLeftV(input:Vertex)->DepthOnly{
+  return DepthOnly(lensClip(projectVertex(input,true).world,0u));
+}
+@vertex fn bodyRightV(input:Vertex)->DepthOnly{
+  return DepthOnly(lensClip(projectVertex(input,true).world,1u));
+}
+@vertex fn solidNearV(input:Vertex)->DepthOnly{
+  return DepthOnly(view.shadow*vec4f(vary(input).world,1.));
+}
+@vertex fn solidFarV(input:Vertex)->DepthOnly{
+  return DepthOnly(view.farShadow*vec4f(vary(input).world,1.));
+}
+@vertex fn solidLeftV(input:Vertex)->DepthOnly{
+  return DepthOnly(lensClip(vary(input).world,0u));
+}
+@vertex fn solidRightV(input:Vertex)->DepthOnly{
+  return DepthOnly(lensClip(vary(input).world,1u));
+}
 fn isPlant(k:u32)->bool{return (k>=8u && k<=10u)||k==23u||(k>=44u && k<=54u)||(k>=83u&&k<=86u)||k==141u||(k>=174u&&k<=176u);}
 fn plantIndex(k:u32)->i32{
   if(k>=174u&&k<=176u){return 38+i32(k)-174;}

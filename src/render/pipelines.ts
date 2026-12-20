@@ -24,6 +24,7 @@ import meter from './shaders/meter.wgsl?raw'
 import glare from './shaders/glare.wgsl?raw'
 import rain from './shaders/rain.wgsl?raw'
 import post from './shaders/post.wgsl?raw'
+import staticShadow from './shaders/shadow.wgsl?raw'
 
 export const hdrFormat:GPUTextureFormat='rgba16float'
 export const auxFormat:GPUTextureFormat='rgba8unorm'
@@ -87,7 +88,7 @@ export async function programs(device:GPUDevice,format:GPUTextureFormat){
     device.createComputePipelineAsync({label:'Panel shape',layout:'auto',compute:{module,entryPoint:'form'}}))
   const tracks=stamp('Tread and wake',impressions,'imprint','depositTrack')
   const film=stamp('Water on glass',beads,'beadV','beadF')
-  const [optics,object,screen,atmosphere,exposure,plume,air,waves,storm]=await Promise.all([shader('atmosphere',opticalDepth),shader('world',lightGrid+'\n'+residents+'\n'+wildlife+'\n'+evening+'\n'+offices+'\n'+paint+'\n'+dents+'\n'+parking+'\n'+scene+'\n'+water),shader('finish',post+'\n'+glare),shader('weather',clouds),shader('meter',meter),shader('aerosol',particles),shader('valley',lightGrid+'\n'+valley),shader('water',spectrum),shader('rain',lightGrid+'\n'+rain)])
+  const [optics,object,screen,atmosphere,exposure,plume,air,waves,storm,shadowMod]=await Promise.all([shader('atmosphere',opticalDepth),shader('world',lightGrid+'\n'+residents+'\n'+wildlife+'\n'+evening+'\n'+offices+'\n'+paint+'\n'+dents+'\n'+parking+'\n'+scene+'\n'+water),shader('finish',post+'\n'+glare),shader('weather',clouds),shader('meter',meter),shader('aerosol',particles),shader('valley',lightGrid+'\n'+valley),shader('water',spectrum),shader('rain',lightGrid+'\n'+rain),shader('shadow',staticShadow)])
   const vertices:GPUVertexBufferLayout[]=[
     {arrayStride:32,attributes:[
       {shaderLocation:0,offset:0,format:'float32x3'},
@@ -108,6 +109,14 @@ export async function programs(device:GPUDevice,format:GPUTextureFormat){
       depthStencil:depth
     })
   }
+  function depthOnly(module:GPUShaderModule,layout:GPUPipelineLayout,vert:string,depth:GPUDepthStencilState){
+    return device.createRenderPipelineAsync({
+      label:vert+' / depth',layout,
+      vertex:{module,entryPoint:vert,buffers:vertices},
+      primitive:{topology:'triangle-list',cullMode:'none'},
+      depthStencil:depth
+    })
+  }
   const forward=[{format:hdrFormat},{format:auxFormat}]
   const high=[{format:hdrFormat}]
   const glass=[{format:hdrFormat,blend:alphaBlend},{format:auxFormat,writeMask:GPUColorWrite.ALPHA}]
@@ -118,12 +127,24 @@ export async function programs(device:GPUDevice,format:GPUTextureFormat){
   const atmosphereStage=(entryPoint:string)=>device.createComputePipelineAsync({
     label:entryPoint,layout:'auto',compute:{module:optics,entryPoint}
   })
-  const [extinction,bounce,atmosphereView,near,far,leftBeam,rightBeam,nearTrees,farTrees,branchCover,cover,main,grove,body,interior,receivers,imageDepth,image,glassPass,ghostDepth,ghostLight,sky,probe,probeBody,probeSky,coast,openWater,swell,cloud,fog,sunMask,effects,extract,diffusion,spread,finish,resolve,precipitation,metering,deposit,scatter,attenuate]=await Promise.all([
+  const [extinction,bounce,atmosphereView,near,far,leftBeam,rightBeam,nearStatic,farStatic,leftStatic,rightStatic,nearBody,farBody,leftBody,rightBody,nearSolid,farSolid,leftSolid,rightSolid,nearTrees,farTrees,branchCover,cover,main,grove,body,interior,receivers,imageDepth,image,glassPass,ghostDepth,ghostLight,sky,probe,probeBody,probeSky,coast,openWater,swell,cloud,fog,sunMask,effects,extract,diffusion,spread,finish,resolve,precipitation,metering,deposit,scatter,attenuate]=await Promise.all([
     atmosphereStage('extinction'),atmosphereStage('bounce'),atmosphereStage('atmosphereView'),
     make(object,shadowLayout,'nearV','shadowF',[],shadow),
     make(object,shadowLayout,'farV','shadowF',[],shadow),
     make(object,shadowLayout,'leftV','shadowF',[],shadow),
     make(object,shadowLayout,'rightV','shadowF',[],shadow),
+    depthOnly(shadowMod,shadowLayout,'nearV',shadow),
+    depthOnly(shadowMod,shadowLayout,'farV',shadow),
+    depthOnly(shadowMod,shadowLayout,'leftV',shadow),
+    depthOnly(shadowMod,shadowLayout,'rightV',shadow),
+    depthOnly(object,shadowLayout,'bodyNearV',shadow),
+    depthOnly(object,shadowLayout,'bodyFarV',shadow),
+    depthOnly(object,shadowLayout,'bodyLeftV',shadow),
+    depthOnly(object,shadowLayout,'bodyRightV',shadow),
+    depthOnly(object,shadowLayout,'solidNearV',shadow),
+    depthOnly(object,shadowLayout,'solidFarV',shadow),
+    depthOnly(object,shadowLayout,'solidLeftV',shadow),
+    depthOnly(object,shadowLayout,'solidRightV',shadow),
     make(object,shadowLayout,'lowSunV','shadowF',[],shadow),
     make(object,shadowLayout,'highSunV','shadowF',[],shadow),
     make(object,worldLayout,'groveV','coverF',noColor,{...z,depthBias:-4,depthBiasSlopeScale:-.052}),
@@ -162,6 +183,6 @@ export async function programs(device:GPUDevice,format:GPUTextureFormat){
     device.createComputePipelineAsync({label:'Smoke lighting',layout:'auto',compute:{module:plume,entryPoint:'scatterMist'}}),
     device.createComputePipelineAsync({label:'Smoke transmission',layout:'auto',compute:{module:plume,entryPoint:'attenuate'}})
   ])
-  return {sheets:await sheets,film:await film,develop,tracks:await tracks,extinction,bounce,atmosphereView,global,hills,world,fx,near,far,leftBeam,rightBeam,nearTrees,farTrees,branchCover,cover,main,grove,body,interior,receivers,imageDepth,image,glassPass,ghostDepth,ghostLight,sky,probe,probeBody,probeSky,coast,openWater,swell,cloud,fog,sunMask,effects,extract,diffusion,spread,finish,resolve,precipitation,metering,deposit,scatter,attenuate}
+  return {sheets:await sheets,film:await film,develop,tracks:await tracks,extinction,bounce,atmosphereView,global,hills,world,fx,near,far,leftBeam,rightBeam,nearStatic,farStatic,leftStatic,rightStatic,nearBody,farBody,leftBody,rightBody,nearSolid,farSolid,leftSolid,rightSolid,nearTrees,farTrees,branchCover,cover,main,grove,body,interior,receivers,imageDepth,image,glassPass,ghostDepth,ghostLight,sky,probe,probeBody,probeSky,coast,openWater,swell,cloud,fog,sunMask,effects,extract,diffusion,spread,finish,resolve,precipitation,metering,deposit,scatter,attenuate}
 }
 export type Programs=Awaited<ReturnType<typeof programs>>

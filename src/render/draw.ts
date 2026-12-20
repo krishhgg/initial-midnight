@@ -1,6 +1,6 @@
 import type {SheetCache} from './sheets'
 import {DeckSight} from './park-sight'
-import {divideBody,hoodIndices} from './saloon'
+import {isAnimatedKind,isCutoutKind,partitionBody,partitionHood,partitionOpaque} from './saloon'
 import {StreetOcclusion,TerrainOcclusion} from './occlusion'
 import {sections,type Section} from './sections'
 import {coating} from './coatings'
@@ -15,14 +15,14 @@ import { Frustum, Matrix4, Vector3, WebGPUCoordinateSystem, type Camera, type Sp
 import { geometryPages,releaseStorage,type Instance, type World, type Shape, white, normal, type Flags } from './mesh'
 
 export interface Batch {
-  shell?:{start:number,size:number}
+  shell?:{start:number,size:number,solid:number}
   vertexCount?:number
   sections?:Section[]
-  seats?:number,middle?:Batch,inside?:Batch,hood?:Batch
-  start:number, size:number, base:number, count:number, glass:number, glassStart:number, offset:number,
-  queue:Instance[],model:string,page:number,reduced?:Batch,far?:Batch,forest:boolean,
+  seats?:number,seatsStart?:number,seatsSolid?:number,middle?:Batch,inside?:Batch,hood?:Batch
+  start:number, size:number, solid:number, base:number, count:number, glass:number, glassStart:number, offset:number,
+  queue:Instance[],model:string,page:number,reduced?:Batch,far?:Batch,forest:boolean,staticMesh:boolean,
 }
-export interface Draw { first:number,n:number,model:Batch,part?:{start:number,size:number} }
+export interface Draw { first:number,n:number,model:Batch,part?:{start:number,size:number},allStatic?:boolean,hasFade?:boolean }
 export type ViewPass='scene'|'probe'|'opposite'|'near'|'far'|'beam'|'mirror'|'wing'|'ghost'|'water'
 // Hill tiles include the distant tree crowns rooted in that piece of ground.
 export const forestBatch=/^(?:(?:cedar|matsu|maple|sakura|azalea|take|susuki|grass|sedge|tuft|bracken|sasa|windflower|treeline|aoiGrove)\d+(?:_lite|_far)?$|crown|hill\/)/
@@ -72,30 +72,50 @@ export class DrawList {
       const glazing=m.name.startsWith('drink')||m.name.startsWith('shop')||m.name.startsWith('ropeCabin')||m.name.startsWith('umiTour')
       this.bounds.set(m.name,m.bounds)
       vertices.set(m.vertices,base)
-      let glass=0,seats=0
-      if(vehicleModels.has(m.name)||m.name.startsWith('consignment')||woodlandAnimal.test(m.name)||m.name.endsWith('_dash')||glazing||m.name.startsWith('local')){
+      let glass=0,seats=0,seatsStart=start,seatsSolid=0,solid=0
+      let staticMesh=true,anyCutout=false
+      const mv=m.vertices
+      for(let p=19;p<mv.byteLength;p+=32){
+        const k=mv[p]
+        if(staticMesh&&isAnimatedKind(k))staticMesh=false
+        if(!anyCutout&&isCutoutKind(k))anyCutout=true
+      }
+      const isGlassOnly=m.name==='puff'||m.name==='waterFan'||m.name==='shiroSpray'||m.name==='nanaseSpray'
+      const sec=sections(m,indices,start)
+      if(sec){
+        solid=isGlassOnly||anyCutout?0:m.indices.length
+      }else if(vehicleModels.has(m.name)||m.name.startsWith('consignment')||woodlandAnimal.test(m.name)||m.name.endsWith('_dash')||glazing||m.name.startsWith('local')){
         const glassMaterial=m.name.endsWith('_dash')?119:glazing?33:m.name.startsWith('local')||woodlandAnimal.test(m.name)?82:2
-        const layers=divideBody(m,indices,start,glassMaterial,raceBodies.has(m.name))
-        glass=layers.glass;seats=layers.seats
-      }else indices.set(m.indices,start)
-      if(m.name==='puff'||m.name==='waterFan'||m.name==='shiroSpray'||m.name==='nanaseSpray')glass=m.indices.length
+        const layers=partitionBody(m,indices,start,glassMaterial,raceBodies.has(m.name))
+        glass=layers.glass;seats=layers.seats;seatsStart=layers.seatsStart;seatsSolid=layers.seatsSolid;solid=layers.solid
+      }else if(isGlassOnly){
+        indices.set(m.indices,start)
+        glass=m.indices.length;solid=0
+      }else if(!anyCutout){
+        indices.set(m.indices,start)
+        solid=m.indices.length
+      }else{
+        solid=partitionOpaque(mv,m.indices,indices,start)
+      }
+      if(isGlassOnly)glass=m.indices.length
       const size=m.indices.length-glass
-      this.table.set(m.name,{vertexCount:m.vertices.byteLength/32,sections:sections(m,indices,start),forest:forestBatch.test(m.name),page,start,base:base/32,size,glass,seats,glassStart:start+size,queue:[],offset:0,count:0,model:m.name})
+      this.table.set(m.name,{vertexCount:m.vertices.byteLength/32,sections:sec,forest:forestBatch.test(m.name),staticMesh,page,start,base:base/32,size,solid,glass,seats,seatsStart,seatsSolid,glassStart:start+size,queue:[],offset:0,count:0,model:m.name})
       if(raceBodies.has(m.name)&&!m.name.endsWith('_lite')){
         const spec=cars.find(v=>v.id===m.name)!
-        const cut=hoodIndices(spec,m,indices.subarray(start,start+m.indices.length),size)
+        const cut=partitionHood(spec,m,indices.subarray(start,start+m.indices.length),size)
         const buffer=device.createBuffer({label:spec.id+' hood',size:cut.output.byteLength,usage:GPUBufferUsage.INDEX,mappedAtCreation:true})
         new Uint32Array(buffer.getMappedRange()).set(cut.output)
         buffer.unmap()
         const full=this.table.get(m.name)!
-        const body:Batch={...full,queue:[],start:0,size:cut.size,glass:cut.glass,glassStart:cut.size,seats:0}
+        const body:Batch={...full,queue:[],start:0,size:cut.size,solid:cut.solid,glass:cut.glass,glassStart:cut.size,seats:0}
         full.hood=body
         hoods.push({body,vertex,indices:buffer})
       }
       base+=m.vertices.byteLength;start+=m.indices.length
       if(m.shell){
-        this.table.get(m.name)!.shell={start,size:m.shell.length}
-        indices.set(m.shell,start)
+        const shellSolid=anyCutout?partitionOpaque(mv,m.shell,indices,start):m.shell.length
+        if(!anyCutout)indices.set(m.shell,start)
+        this.table.get(m.name)!.shell={start,size:m.shell.length,solid:shellSolid}
         start+=m.shell.length
       }
     }
@@ -108,8 +128,8 @@ export class DrawList {
       if(name.startsWith('local'))mesh.middle=this.table.get(name+'_mid')
       const lite=mesh.reduced
       if(mesh.seats&&lite?.seats){
-        const inside={...lite,start:lite.glassStart-lite.seats,size:lite.seats,glass:0}
-        mesh.middle={...mesh,size:mesh.size-mesh.seats,...mesh.shell,queue:[],inside}
+        const inside={...lite,start:lite.seatsStart!,size:lite.seats,solid:lite.seatsSolid!,glass:0}
+        mesh.middle={...mesh,size:mesh.size-mesh.seats,solid:mesh.solid-mesh.seatsSolid!,...mesh.shell,queue:[],inside}
       }
     }
     // Once uploads finish the runtime only uses bounds, draw offsets and
@@ -271,6 +291,8 @@ export class DrawList {
     for(const group of groups){
       const {queue}=group
       if(this.count+queue.length>this.data.length/stride)throw Error('Instance buffer exceeded')
+      let allStatic=group.staticMesh,hasFade=false
+      const addedStart=list.length
       if(group.sections&&(shadow||secondary)){
         let run:Draw['part']
         for(const section of group.sections){
@@ -288,10 +310,15 @@ export class DrawList {
         const i=this.count++*stride
         instance.matrix.toArray(this.data,i)
         const {tint,data}=instance
+        if(data[0]!==0){
+          allStatic=false
+          if(data[0]===1&&Math.abs(data[3])>.5)hasFade=true
+        }
         if(data[0]===2||data[0]===6)this.sheets?.index(this.data,i,data[2],group)
         this.data[i+16]=tint[0];this.data[i+17]=tint[1];this.data[i+18]=tint[2];this.data[i+19]=data[0]===2||data[0]===6||data[0]===5?coating(tint):1
         this.data[i+20]=data[0];this.data[i+21]=data[1];this.data[i+22]=near&&data[0]===1&&data[3]!==0?34:data[2];this.data[i+23]=secondary&&data[0]===1?0:data[3]
       }
+      for(let k=addedStart;k<list.length;k++){list[k].allStatic=allStatic;list[k].hasFade=hasFade}
       queue.length=0
     }
     return list
@@ -318,30 +345,46 @@ export class DrawList {
     }
     return {...draw,model}
   }
-  draw(pass:GPURenderPassEncoder,list:Draw[],glass=false){
+  draw(pass:GPURenderPassEncoder,list:Draw[],glass=false,mode?:'solid'|'cutout'){
     pass.setVertexBuffer(1,this.instances)
     let bound=-1
     for(const {first,n,model,part} of list){
-      const size=glass?model.glass:(part??model).size
-      if(!size)continue
-      if(model.page!==bound){
-        bound=model.page
-        const page=this.pages[bound]
-        pass.setVertexBuffer(0,page.vertex)
-        pass.setIndexBuffer(page.indices,'uint32')
+      let size:number,start:number
+      if(glass){
+        size=model.glass;start=model.glassStart
+      }else if(mode==='solid'){
+        if(part){size=model.solid===model.size?part.size:0;start=part.start}
+        else{size=model.solid;start=model.start}
+      }else if(mode==='cutout'){
+        if(part){size=model.solid===model.size?0:part.size;start=part.start}
+        else{size=model.size-model.solid;start=model.start+model.solid}
+      }else{
+        const target=part??model
+        size=target.size;start=target.start
       }
-      this.draws++;this.tris+=size*n/3
-      pass.drawIndexed(size,n,glass?model.glassStart:(part??model).start,model.base,first)
+      if(size){
+        if(model.page!==bound){
+          bound=model.page
+          const page=this.pages[bound]
+          pass.setVertexBuffer(0,page.vertex)
+          pass.setIndexBuffer(page.indices,'uint32')
+        }
+        this.draws++;this.tris+=size*n/3
+        pass.drawIndexed(size,n,start,model.base,first)
+      }
       const inside=model.inside
       if(inside&&!glass){
+        const iSize=mode==='solid'?inside.solid:mode==='cutout'?inside.size-inside.solid:inside.size
+        if(!iSize)continue
+        const iStart=mode==='cutout'?inside.start+inside.solid:inside.start
         if(inside.page!==bound){
           bound=inside.page
           const page=this.pages[bound]
           pass.setVertexBuffer(0,page.vertex)
           pass.setIndexBuffer(page.indices,'uint32')
         }
-        this.draws++;this.tris+=inside.size*n/3
-        pass.drawIndexed(inside.size,n,inside.start,inside.base,first)
+        this.draws++;this.tris+=iSize*n/3
+        pass.drawIndexed(iSize,n,iStart,inside.base,first)
       }
     }
   }
