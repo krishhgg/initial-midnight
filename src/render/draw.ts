@@ -22,7 +22,7 @@ export interface Batch {
   start:number, size:number, solid:number, base:number, count:number, glass:number, glassStart:number, offset:number,
   queue:Instance[],model:string,page:number,reduced?:Batch,far?:Batch,forest:boolean,staticMesh:boolean,
 }
-export interface Draw { first:number,n:number,model:Batch,part?:{start:number,size:number},allStatic?:boolean,hasFade?:boolean }
+export interface Draw { first:number,n:number,model:Batch,part?:{start:number,size:number},allStatic?:boolean,hasFade?:boolean,aboveWater?:boolean }
 export type ViewPass='scene'|'probe'|'opposite'|'near'|'far'|'beam'|'mirror'|'wing'|'ghost'|'water'
 // Hill tiles include the distant tree crowns rooted in that piece of ground.
 export const forestBatch=/^(?:(?:cedar|matsu|maple|sakura|azalea|take|susuki|grass|sedge|tuft|bracken|sasa|windflower|treeline|aoiGrove)\d+(?:_lite|_far)?$|crown|hill\/)/
@@ -165,7 +165,7 @@ export class DrawList {
     this.dynamic.push({mesh,matrix,tint,data,cast,reflect,min:0,max,
       sphere:this.bounds.get(mesh)!.clone().applyMatrix4(matrix)})
   }
-  prepare(camera:Camera,origin:Vector3,kind:ViewPass,range:number){
+  prepare(camera:Camera,origin:Vector3,kind:ViewPass,range:number,waterPlane?:readonly [number,number,number]){
     proj.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse)
     frustum.setFromProjectionMatrix(proj,WebGPUCoordinateSystem,camera.reversedDepth)
     const groups:Batch[]=[]
@@ -175,6 +175,7 @@ export class DrawList {
     const probe=kind==='probe'||opposite
     const wing=kind==='wing'
     const water=kind==='water'
+    const wNy=waterPlane?waterPlane[0]:0,wNz=waterPlane?waterPlane[1]:0,wOff=waterPlane?waterPlane[2]:0
     const mirror=kind==='mirror'||wing||water
     const landscape=kind==='scene'&&range>500
     const secondary=probe||mirror||kind==='far'||beam
@@ -191,6 +192,7 @@ export class DrawList {
         if(shadow&&!cell.shadow||probe&&!cell.probe)continue
         const {center,radius}=cell.bounds
         if(cell.range<2500&&origin.distanceToSquared(center)>((landscape&&cell.range>1100?cell.range:Math.min(range,cell.range))+radius)**2)continue
+        if(waterPlane&&wNy*center.y+wNz*center.z+wOff+radius<-1)continue
         if(!frustum.intersectsSphere(cell.bounds))continue
         if(hidden&&radius<82&&this.occlusion.hidden(cell.bounds))continue
         if(deck&&radius<86&&this.deck.hidden(cell.bounds))continue
@@ -224,6 +226,7 @@ export class DrawList {
         if(secondary&&!water&&(obj.mesh.startsWith('basin/')||obj.mesh.startsWith('treeline')))continue
         if(mirror&&cell&&obj.max<99&&obj.sphere.radius<1.9)continue
         const s=obj.sphere
+        if(waterPlane&&wNy*s.center.y+wNz*s.center.z+wOff+s.radius<-1)continue
         const d=origin.distanceToSquared(s.center)
         if(probe&&!cell&&d>46*46)continue
         if(obj.detail&&(shadow||secondary)&&!this.photo&&d>(near?13:6)**2){
@@ -291,17 +294,21 @@ export class DrawList {
     for(const group of groups){
       const {queue}=group
       if(this.count+queue.length>this.data.length/stride)throw Error('Instance buffer exceeded')
-      let allStatic=group.staticMesh,hasFade=false
+      let allStatic=group.staticMesh,hasFade=false,aboveWater=!!waterPlane
       const addedStart=list.length
       if(group.sections&&(shadow||secondary)){
         let run:Draw['part']
+        let runAbove=!!waterPlane
         for(const section of group.sections){
           const s=section.bounds
           if(origin.distanceToSquared(s.center)>(pavementRange+s.radius)**2||!frustum.intersectsSphere(s))continue
-          if(run&&section.start===run.start+run.size)run.size+=section.size
+          if(waterPlane&&wNy*s.center.y+wNz*s.center.z+wOff+s.radius<-1)continue
+          const secAbove=!!waterPlane&&wNy*s.center.y+wNz*s.center.z+wOff-s.radius>.5
+          if(run&&section.start===run.start+run.size&&secAbove===runAbove)run.size+=section.size
           else{
             run={start:section.start,size:section.size}
-            list.push({first:this.count,n:queue.length,model:group,part:run})
+            runAbove=secAbove
+            list.push({first:this.count,n:queue.length,model:group,part:run,aboveWater:secAbove})
           }
         }
         if(!run){queue.length=0;continue}
@@ -309,7 +316,10 @@ export class DrawList {
       for(const instance of queue){
         const i=this.count++*stride
         instance.matrix.toArray(this.data,i)
-        const {tint,data}=instance
+        const {tint,data,sphere}=instance
+        if(aboveWater&&!(group.sections&&(shadow||secondary))){
+          if(wNy*sphere.center.y+wNz*sphere.center.z+wOff-sphere.radius<=.5)aboveWater=false
+        }
         if(data[0]!==0){
           allStatic=false
           if(data[0]===1&&Math.abs(data[3])>.5)hasFade=true
@@ -318,7 +328,10 @@ export class DrawList {
         this.data[i+16]=tint[0];this.data[i+17]=tint[1];this.data[i+18]=tint[2];this.data[i+19]=data[0]===2||data[0]===6||data[0]===5?coating(tint):1
         this.data[i+20]=data[0];this.data[i+21]=data[1];this.data[i+22]=near&&data[0]===1&&data[3]!==0?34:data[2];this.data[i+23]=secondary&&data[0]===1?0:data[3]
       }
-      for(let k=addedStart;k<list.length;k++){list[k].allStatic=allStatic;list[k].hasFade=hasFade}
+      for(let k=addedStart;k<list.length;k++){
+        list[k].allStatic=allStatic;list[k].hasFade=hasFade
+        if(list[k].aboveWater===undefined)list[k].aboveWater=aboveWater
+      }
       queue.length=0
     }
     return list

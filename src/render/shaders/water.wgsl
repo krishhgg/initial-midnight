@@ -1,5 +1,35 @@
 // The reflected camera shares the main camera orientation, including
 // off-axis lens shifts. Clip away submerged geometry in world space.
+struct CoastDepth{
+  @builtin(position) @invariant clip:vec4f,
+  @location(0) world:vec3f,
+}
+@vertex fn coastBodyV(v:Vertex)->CoastDepth{
+  let f=projectVertex(v,true);
+  return CoastDepth(f.clip,f.world);
+}
+@vertex fn coastAnimV(v:Vertex)->CoastDepth{
+  let f=vary(v);
+  return CoastDepth(f.clip,f.world);
+}
+@fragment fn coastClipF(p:CoastDepth){
+  if(dot(view.waterPlane,vec4f(p.world,1.))<-.042){discard;}
+}
+@fragment fn coastBranchDepthF(p:BranchDepth){
+  if(dot(view.waterPlane,vec4f(p.world,1.))<-.042){discard;}
+  if(p.flags.x==1.&&abs(p.flags.w)>.5){
+    let dither=fract(52.982*.9999*fract(dot(floor(p.clip.xy),vec2f(.06711056,.00583715))));
+    if((p.flags.w>.5)==(p.flags.z>dither)){discard;}
+  }
+  if(isPlant(p.kind)){
+    let index=plantIndex(p.kind);
+    let side=p.uv.x>1.5&&p.kind>=44u;
+    let layer=select(index,index+select(20,19,p.kind>=84u),side);
+    let tex=textureSampleBias(plants,clampS,p.uv-vec2f(select(0.,2.,side),0.),layer,-1.33);
+    let cutoff=clamp(.494-distance(p.world,view.eye.xyz)*.00196,.218,.495);
+    if(tex.a<cutoff*select(1.,.63,p.kind==174u)){discard;}
+  }
+}
 @fragment fn coastF(p:Fragment)->@location(0) vec4f{
   if(dot(view.waterPlane,vec4f(p.world,1.))<-.042){discard;}
   let radiance=surface(p,true).light.rgb;

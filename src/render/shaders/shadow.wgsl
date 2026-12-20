@@ -16,3 +16,14 @@ fn staticWorld(v:ShadowVertex)->vec3f{
 @vertex fn leftV(v:ShadowVertex)->ShadowOut{return ShadowOut(lensClip(staticWorld(v),0u));}
 @vertex fn rightV(v:ShadowVertex)->ShadowOut{return ShadowOut(lensClip(staticWorld(v),1u));}
 @vertex fn mainV(v:ShadowVertex)->ShadowOut{return ShadowOut(view.vp*vec4f(staticWorld(v)-view.eye.xyz,1.));}
+struct CoastClipOut{
+  @builtin(position) @invariant clip:vec4f,
+  @location(0) world:vec3f,
+}
+@vertex fn coastStaticV(v:ShadowVertex)->CoastClipOut{
+  let p=staticWorld(v);
+  return CoastClipOut(view.vp*vec4f(p-view.eye.xyz,1.),p);
+}
+@fragment fn coastStaticClipF(p:CoastClipOut){
+  if(dot(view.waterPlane,vec4f(p.world,1.))<-.042){discard;}
+}

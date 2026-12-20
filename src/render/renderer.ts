@@ -648,16 +648,18 @@ export class Renderer {
       return d.part?m.solid<m.size:m.solid<m.size||(m.inside?m.inside.solid<m.inside.size:false)
     }
     const reflection=(pass:GPURenderPassEncoder,group:Group,items:Draw[])=>{
-      const bodySolid:Draw[]=[],bodyCut:Draw[]=[],envStatic:Draw[]=[],envAnim:Draw[]=[],envCut:Draw[]=[],envFull:Draw[]=[],body:Draw[]=[],surroundings:Draw[]=[]
+      const bodySolid:Draw[]=[],bodyCut:Draw[]=[],envStatic:Draw[]=[],envAnim:Draw[]=[],envCut:Draw[]=[],envFull:Draw[]=[],groves:Draw[]=[],body:Draw[]=[],surroundings:Draw[]=[]
       for(const d of items){
         const role=list.data[d.first*24+20]
         if(vehicleBody(role)){
           body.push(d)
           if(hasSolidSpan(d))bodySolid.push(d)
           if(hasCutSpan(d))bodyCut.push(d)
+        }else if(d.model.forest){
+          groves.push(d)
         }else{
           surroundings.push(d)
-          if(d.model.forest||d.hasFade||role===18||role===31){envFull.push(d);continue}
+          if(d.hasFade||role===18||role===31){envFull.push(d);continue}
           if(hasSolidSpan(d))(d.allStatic?envStatic:envAnim).push(d)
           if(hasCutSpan(d))envCut.push(d)
         }
@@ -673,6 +675,7 @@ export class Renderer {
         if(envCut.length)list.draw(pass,envCut,false,'cutout')
         if(envFull.length)list.draw(pass,envFull)
       }
+      if(groves.length){pass.setPipeline(p.probeGrove);list.draw(pass,groves)}
       pass.setPipeline(p.probe)
       list.draw(pass,surroundings,true)
       if(body.length){
@@ -723,17 +726,73 @@ export class Renderer {
       const eye=water.camera
       this.cameraUpload(group,eye)
       water.crop()
-      const opposite=list.prepare(eye,focus,'water',water.river?304:q===2?780:558)
+      const opposite=list.prepare(eye,focus,'water',water.river?304:q===2?780:558,[water.normal.y,water.normal.z,water.offset])
       water.restore()
-      const reflected=encoder.beginRenderPass({label:'Above the waterline',colorAttachments:attachments(this.reflectionLight),depthStencilAttachment:depth(this.reflectionDepth)})
+      let sx=0,sy=0,sw=0,sh=0
       if(water.clip){
         const [l,t,r,b]=water.clip
-        const w=this.width/2,h=this.height/2,x=Math.floor(l*w),y=Math.floor(t*h)
-        reflected.setScissorRect(x,y,Math.ceil(r*w)-x,Math.ceil(b*h)-y)
+        const w=this.width/2,h=this.height/2
+        sx=Math.floor(l*w);sy=Math.floor(t*h);sw=Math.ceil(r*w)-sx;sh=Math.ceil(b*h)-sy
       }
-      reflected.setPipeline(p.coast);reflected.setBindGroup(0,group.bind);reflected.setBindGroup(1,this.probeBind)
-      list.draw(reflected,opposite)
-      list.draw(reflected,opposite,true)
+      const bAS:Draw[]=[],bAC:Draw[]=[],bCS:Draw[]=[],bCC:Draw[]=[],bAG:Draw[]=[],bCG:Draw[]=[]
+      const eAS:Draw[]=[],eAA:Draw[]=[],eAC:Draw[]=[],eAF:Draw[]=[],eCS:Draw[]=[],eCA:Draw[]=[],eCC:Draw[]=[],eCF:Draw[]=[],eAG:Draw[]=[],eCG:Draw[]=[]
+      const gA:Draw[]=[],gC:Draw[]=[],gAL:Draw[]=[],gCL:Draw[]=[]
+      for(const d of opposite){
+        const role=list.data[d.first*24+20]
+        const above=!!d.aboveWater
+        if(vehicleBody(role)){
+          (above?bAG:bCG).push(d)
+          if(hasSolidSpan(d))(above?bAS:bCS).push(d)
+          if(hasCutSpan(d))(above?bAC:bCC).push(d)
+        }else if(d.model.forest){
+          (above?gA:gC).push(d)
+          if(role!==42)(above?gAL:gCL).push(d)
+        }else{
+          (above?eAG:eCG).push(d)
+          if(d.hasFade||role===18||role===31){(above?eAF:eCF).push(d);continue}
+          if(hasSolidSpan(d))(above?(d.allStatic?eAS:eAA):(d.allStatic?eCS:eCA)).push(d)
+          if(hasCutSpan(d))(above?eAC:eCC).push(d)
+        }
+      }
+      const preW=encoder.beginRenderPass({label:'Water reflection depth',colorAttachments:[],depthStencilAttachment:depth(this.reflectionDepth)})
+      if(water.clip)preW.setScissorRect(sx,sy,sw,sh)
+      preW.setBindGroup(0,group.bind)
+      if(bAS.length){preW.setPipeline(p.depthBody);list.draw(preW,bAS,false,'solid')}
+      if(bCS.length){preW.setPipeline(p.coastDepthBody);list.draw(preW,bCS,false,'solid')}
+      if(eAS.length){preW.setPipeline(p.depthStatic);list.draw(preW,eAS,false,'solid')}
+      if(eAA.length){preW.setPipeline(p.depthAnim);list.draw(preW,eAA,false,'solid')}
+      if(eCS.length){preW.setPipeline(p.coastDepthStatic);list.draw(preW,eCS,false,'solid')}
+      if(eCA.length){preW.setPipeline(p.coastDepthAnim);list.draw(preW,eCA,false,'solid')}
+      if(gAL.length){preW.setPipeline(p.depthBranch);list.draw(preW,gAL)}
+      if(gCL.length){preW.setPipeline(p.coastDepthBranch);list.draw(preW,gCL)}
+      preW.end()
+      const reflected=encoder.beginRenderPass({label:'Above the waterline',colorAttachments:attachments(this.reflectionLight),depthStencilAttachment:{view:this.reflectionDepth,depthLoadOp:'load',depthStoreOp:'store'}})
+      if(water.clip)reflected.setScissorRect(sx,sy,sw,sh)
+      reflected.setBindGroup(0,group.bind);reflected.setBindGroup(1,this.probeBind)
+      if(bAS.length){reflected.setPipeline(p.probeBodySolid);list.draw(reflected,bAS,false,'solid')}
+      if(bCS.length){reflected.setPipeline(p.coastBodySolid);list.draw(reflected,bCS,false,'solid')}
+      if(bAC.length){reflected.setPipeline(p.probeBody);list.draw(reflected,bAC,false,'cutout')}
+      if(bCC.length){reflected.setPipeline(p.coastBody);list.draw(reflected,bCC,false,'cutout')}
+      if(eAS.length){reflected.setPipeline(p.probeSolid);list.draw(reflected,eAS,false,'solid')}
+      if(eAA.length){reflected.setPipeline(p.probeAnimSolid);list.draw(reflected,eAA,false,'solid')}
+      if(eCS.length){reflected.setPipeline(p.coastEnvSolid);list.draw(reflected,eCS,false,'solid')}
+      if(eCA.length){reflected.setPipeline(p.coastEnvAnimSolid);list.draw(reflected,eCA,false,'solid')}
+      if(eAC.length||eAF.length){
+        reflected.setPipeline(p.probe)
+        if(eAC.length)list.draw(reflected,eAC,false,'cutout')
+        if(eAF.length)list.draw(reflected,eAF)
+      }
+      if(eCC.length||eCF.length){
+        reflected.setPipeline(p.coastEnv)
+        if(eCC.length)list.draw(reflected,eCC,false,'cutout')
+        if(eCF.length)list.draw(reflected,eCF)
+      }
+      if(gA.length){reflected.setPipeline(p.probeGrove);list.draw(reflected,gA)}
+      if(gC.length){reflected.setPipeline(p.coastGrove);list.draw(reflected,gC)}
+      if(eAG.length){reflected.setPipeline(p.probe);list.draw(reflected,eAG,true)}
+      if(eCG.length){reflected.setPipeline(p.coastEnv);list.draw(reflected,eCG,true)}
+      if(bAG.length){reflected.setPipeline(p.probeBody);list.draw(reflected,bAG,true)}
+      if(bCG.length){reflected.setPipeline(p.coastBody);list.draw(reflected,bCG,true)}
       reflected.setPipeline(p.probeSky);reflected.draw(3);reflected.end()
     }
     const a=list.prepare(camera,focus,'scene',q===0?388:671)
