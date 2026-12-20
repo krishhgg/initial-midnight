@@ -54,13 +54,20 @@ export function gradeSeparated(x:number,z:number){
 // The port occupies dredged fill. Breakwaters protect its straight outer
 // edges before the shore gives way to the rocky headland in the north.
 export function coastline(x:number,z:number){
-  const bluff=86*fbm(x*.006,z*.009)+44*fbm(x*.024,z*.017)
-  const north=smooth(-832,-1135,z+bluff-59)
   const inland=smooth(2034,2006,x)*smooth(544,514,z)
+  if(inland>=1)return 1
   const west=smooth(1890,1870,x)*smooth(659,631,z)
+  if(west>=1)return 1
   const cape=smooth(1717,1572,x)*smooth(914,854,z)
-  const coast=mix(2011,2039+bluff,smooth(-598,-776,z))
-  const sand=smooth(coast+34,coast,x)*smooth(-439,-531,z)
+  if(cape>=1)return 1
+  if(z<= -1206)return 1
+  let north=0,sand=0
+  if(z< -439){
+    const bluff=86*fbm(x*.006,z*.009)+44*fbm(x*.024,z*.017)
+    north=smooth(-832,-1135,z+bluff-59)
+    const coast=mix(2011,2039+bluff,smooth(-598,-776,z))
+    sand=smooth(coast+34,coast,x)*smooth(-439,-531,z)
+  }
   return Math.max(north,inland,west,cape,sand,z>519?reclamation(x,z):0)
 }
 export function bayElevation(x:number,z:number,h:number){
@@ -69,16 +76,18 @@ export function bayElevation(x:number,z:number,h:number){
   if(z< -688){
     const large=fbm(x*.00384-.712,z*.00281+1.232)-.5
     const grit=fbm(x*.021,z*.017)-.5
-    const ridge=fbm(x*.006,z*.008)-.48
     const shore=mix(-752,-1086,smooth(1422,2160,x))+large*279+grit*43
     const bluffs=smooth(shore+101,shore-173,z)
-    const crest=smooth(-1176,-1778,z+large*126)*smooth(-2161,-1867,z)
-    const pass=55+75*smooth(2048,1203,x)+43*ridge+52*large+19*grit
-    const jut=54+103*ridge+125*large+10*grit
-    const ridgeLine=164+83*ridge+171*large+67*grit
-    const back=smooth(-1821,-2748,z+ridge*187)
-    const massif=mix(pass+crest*jut,ridgeLine+167*back,back)
-    low=mix(water,massif,bluffs)
+    if(bluffs>0){
+      const ridge=fbm(x*.006,z*.008)-.48
+      const crest=smooth(-1176,-1778,z+large*126)*smooth(-2161,-1867,z)
+      const pass=55+75*smooth(2048,1203,x)+43*ridge+52*large+19*grit
+      const jut=54+103*ridge+125*large+10*grit
+      const ridgeLine=164+83*ridge+171*large+67*grit
+      const back=smooth(-1821,-2748,z+ridge*187)
+      const massif=mix(pass+crest*jut,ridgeLine+167*back,back)
+      low=mix(water,massif,bluffs)
+    }
   }
   const urban=smooth(1108,1344,x)
   const dryland=mix(h,low,urban)

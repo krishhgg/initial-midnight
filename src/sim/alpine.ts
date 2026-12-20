@@ -113,11 +113,13 @@ export function ravine(x:number,z:number,h:number,edge=100){
     }
   }
   const dz=z-unkaiSpan.z
-  if(Math.abs(dz)>484||Math.abs(x-unkaiSpan.x)>448)return h
+  const adz=Math.abs(dz)
+  if(adz>=462||Math.abs(x-unkaiSpan.x)>448)return h
   const curve=47*Math.sin(.0087*dz)+dz*.256
   const dx=Math.abs(x-unkaiSpan.x-curve)
+  if(dx>=319)return h
+  const drop=smooth(462,195,adz)*smooth(319,229,dx)
   const shore=fbm(x*.029,z*.031)
   const base=186-dz*.124+Math.pow(dx/253,1.69)*(142+34*(shore-.5))+18*(noise(x*.051,z*.055)-.5)
-  const drop=smooth(462,195,Math.abs(dz))*smooth(319,229,dx)
   return mix(h,Math.min(h,base),drop)
 }

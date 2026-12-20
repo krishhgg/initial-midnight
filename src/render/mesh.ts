@@ -1,6 +1,6 @@
 import {readArchive} from './unpack'
 import type {Relief} from './occlusion'
-import { Box3, BufferGeometry, Euler, Matrix4, Quaternion, Sphere, Vector3 } from 'three'
+import { BufferGeometry, Euler, Matrix4, Quaternion, Sphere, Vector3 } from 'three'
 import type { XYZ } from '../sim/math'
 
 export type MeshData = { name:string, vertices:Uint8Array, indices:Uint32Array, bounds:Sphere, sweep?:Uint8Array, windshield?:Float32Array, shell?:Uint32Array }
@@ -34,12 +34,19 @@ export type Surface = [number,number?,number?,number?,number?,number?] // sRGB, 
 export const up:Shape=[0,1,0]
 export const xyz=(v:XYZ):Shape=>[v.x,v.y,v.z]
 const VERTEX_BYTES=32
-const boundPoint=new Vector3()
 export function meshData(name:string,vertices:Uint8Array,indices:Uint32Array):MeshData{
   const f=new Float32Array(vertices.buffer,vertices.byteOffset,vertices.byteLength/4)
-  const b=new Box3()
-  for(let i=0;i<f.length;i+=8)b.expandByPoint(boundPoint.fromArray(f,i))
-  return {name,vertices,indices,bounds:b.getBoundingSphere(new Sphere())}
+  if(!f.length)return {name,vertices,indices,bounds:new Sphere(new Vector3(), -1)}
+  let minX=Infinity,minY=Infinity,minZ=Infinity,maxX=-Infinity,maxY=-Infinity,maxZ=-Infinity
+  for(let i=0;i<f.length;i+=8){
+    const x=f[i],y=f[i+1],z=f[i+2]
+    if(x<minX)minX=x;if(x>maxX)maxX=x
+    if(y<minY)minY=y;if(y>maxY)maxY=y
+    if(z<minZ)minZ=z;if(z>maxZ)maxZ=z
+  }
+  const dx=maxX-minX,dy=maxY-minY,dz=maxZ-minZ
+  const bounds=new Sphere(new Vector3((minX+maxX)*.5,(minY+maxY)*.5,(minZ+maxZ)*.5),Math.sqrt(dx*dx+dy*dy+dz*dz)*.5)
+  return {name,vertices,indices,bounds}
 }
 
 declare global {interface Window { KASANE_MESH?:string }}
@@ -169,6 +176,9 @@ export class Geometry {
     this.ids=new Uint32Array(size*4)
   }
   vertex(p:Shape,n:Shape,m:Surface,u=0,v=0){
+    return this.vertexXYZ(p[0],p[1],p[2],n[0],n[1],n[2],m,u,v)
+  }
+  vertexXYZ(px:number,py:number,pz:number,nx0:number,ny0:number,nz0:number,m:Surface,u=0,v=0){
     const i=this.n++
     if(i*VERTEX_BYTES>=this.buffer.byteLength){
       this.buffer=new ArrayBuffer(this.buffer.byteLength*2)
@@ -176,12 +186,13 @@ export class Geometry {
       this.bytes=new Uint8Array(this.buffer);this.floats=new Float32Array(this.buffer);this.signed=new Int16Array(this.buffer)
     }
     const f=i*8,b=i*VERTEX_BYTES
-    this.floats[f]=p[0];this.floats[f+1]=p[1];this.floats[f+2]=p[2]
-    const unit=32767/(Math.abs(n[0])+Math.abs(n[1])+Math.abs(n[2])||1)
-    const nx=n[0]*unit,ny=n[1]*unit
-    this.signed[f*2+6]=Math.round(n[2]>=0?nx:(32767-Math.abs(ny))*(nx<0?-1:1))
-    this.signed[f*2+7]=Math.round(n[2]>=0?ny:(32767-Math.abs(nx))*(ny<0?-1:1))
-    this.bytes[b+16]=m[0]>>16;this.bytes[b+17]=m[0]>>8;this.bytes[b+18]=m[0];this.bytes[b+19]=m[1]??0
+    this.floats[f]=px;this.floats[f+1]=py;this.floats[f+2]=pz
+    const unit=32767/(Math.abs(nx0)+Math.abs(ny0)+Math.abs(nz0)||1)
+    const nx=nx0*unit,ny=ny0*unit
+    this.signed[f*2+6]=Math.round(nz0>=0?nx:(32767-Math.abs(ny))*(nx<0?-1:1))
+    this.signed[f*2+7]=Math.round(nz0>=0?ny:(32767-Math.abs(nx))*(ny<0?-1:1))
+    const col=m[0]
+    this.bytes[b+16]=col>>16;this.bytes[b+17]=col>>8;this.bytes[b+18]=col;this.bytes[b+19]=m[1]??0
     this.bytes[b+20]=(m[2]??.72)*255;this.bytes[b+21]=(m[3]??0)*255;this.bytes[b+22]=(m[5]??1)*255
     this.bytes[b+23]=(m[4]??0)*50;this.floats[f+6]=u;this.floats[f+7]=v
     return i

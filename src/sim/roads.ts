@@ -8,7 +8,7 @@ import {terrainBank} from './rockface'
 import {nanaseKnots,galleryCut,templeBank} from './nanase'
 import { bayElevation,cityKnots,harumiKnots,kiriKnots,linkKnots,nankoKnots,onDeck,slipKnots,umekitaKnots } from './bay'
 import {hakuroKnots,tsukimiKnots,irohaKnots,unkaiKnots,ravine,highGround} from './alpine'
-import { onsen,levelLots,onLot,registerLot,location,type Parcel,type LandUse } from './parcels'
+import { ensureParcels,onsen,levelLots,onLot,registerLot,setParcelSurvey,location,type Parcel,type LandUse } from './parcels'
 import { field, railClearance,railCut, treads } from './valley'
 import { inStation } from './station'
 import { CatmullRomCurve3, Vector3 } from 'three'
@@ -28,7 +28,18 @@ export const townLevel = 12
 export class Road {
   points: Sample[] = []
   length = 0
+  segX!: Float64Array
+  segZ!: Float64Array
+  segDx!: Float64Array
+  segDz!: Float64Array
+  segLen2!: Float64Array
+  readonly bayStreet: boolean
+  readonly residential: boolean
+  readonly urban: boolean
   constructor(readonly id: string, readonly kind: Street, readonly width: number, knots: Knot[]) {
+    this.bayStreet=kind==='harumi'||kind==='nanko'||kind==='umekita'||kind==='minato'||kind==='slip'
+    this.residential=kind==='sakae'||kind==='kozue'
+    this.urban=kind==='parking'||kind==='shin'||kind==='meet'||kind==='quay'||kind==='court'||this.residential||this.bayStreet||kind==='town'||kind==='lane'||kind==='shore'||kind==='dock'||kind==='apron'
     const curve = new CatmullRomCurve3(knots.map(([x,z,y=townLevel])=>new Vector3(x,y,z)),false,'centripetal')
     curve.arcLengthDivisions = knots.length * 60
     const count = Math.ceil(curve.getLength()/2.6)
@@ -52,10 +63,17 @@ export class Road {
       const quay=this.kind==='tsubaki'?smooth(634,691,p.s)*smooth(1365,1302,p.s):0
       p.bank=-.041*Math.tanh(37*curvature)*transition*(1-quay)
     })
+    this.syncSegments()
   }
-  get bayStreet(){return this.kind==='harumi'||this.kind==='nanko'||this.kind==='umekita'||this.kind==='minato'||this.kind==='slip'}
-  get residential(){return this.kind==='sakae'||this.kind==='kozue'}
-  get urban(){return this.kind==='parking'||this.kind==='shin'||this.kind==='meet'||this.kind==='quay'||this.kind==='court'||this.residential||this.bayStreet||this.kind==='town'||this.kind==='lane'||this.kind==='shore'||this.kind==='dock'||this.kind==='apron'}
+  syncSegments(){
+    const n=this.points.length-1
+    this.segX=new Float64Array(n);this.segZ=new Float64Array(n)
+    this.segDx=new Float64Array(n);this.segDz=new Float64Array(n);this.segLen2=new Float64Array(n)
+    for(let i=0;i<n;i++){
+      const p=this.points[i],q=this.points[i+1],dx=q.x-p.x,dz=q.z-p.z
+      this.segX[i]=p.x;this.segZ[i]=p.z;this.segDx[i]=dx;this.segDz[i]=dz;this.segLen2[i]=dx*dx+dz*dz
+    }
+  }
   at(s:number,offset=0):Sample{
     const n=this.points.length-1
     s=clamp(s,0,this.length)
@@ -68,20 +86,36 @@ export class Road {
     return {x:mix(p.x,q.x,t)+Math.cos(a)*offset,z:mix(p.z,q.z,t)+Math.sin(a)*offset,y:mix(p.y,q.y,t)+bank*offset,bank,
       s,a,slope:mix(p.slope,q.slope,t),bend:mix(p.bend,q.bend,t)}
   }
-  project(x:number,z:number,first=0,end=this.points.length-1): Contact{
-    let best=Infinity,idx=first,f=0,ox=0,oz=0
-    for(let i=first;i<end;i++){
-      const p=this.points[i],q=this.points[i+1],dx=q.x-p.x,dz=q.z-p.z
-      const t=clamp(((x-p.x)*dx+(z-p.z)*dz)/(dx*dx+dz*dz))
-      const u=x-p.x-t*dx,v=z-p.z-t*dz,d2=u*u+v*v
-      if (d2<best){best=d2;idx=i;f=t;ox=u;oz=v}
-    }
-    const p=this.points[idx],q=this.points[idx+1],d=Math.sqrt(best),a=p.a+angle(q.a-p.a)*f
+  contactInto(x:number,z:number,idx:number,f:number,ox:number,oz:number,best2:number,out:Contact): Contact{
+    const p=this.points[idx],q=this.points[idx+1],d=Math.sqrt(best2),a=p.a+angle(q.a-p.a)*f
+    const bank=mix(p.bank,q.bank,f)
+    const offset=ox*Math.cos(a)+oz*Math.sin(a)
+    out.x=x-ox;out.z=z-oz
+    out.y=mix(p.y,q.y,f)+bank*clamp(offset,-this.width/2-1.2,this.width/2+1.2)
+    out.bank=bank;out.a=a;out.s=mix(p.s,q.s,f)
+    out.slope=mix(p.slope,q.slope,f);out.bend=mix(p.bend,q.bend,f)
+    out.d=d;out.i=idx;out.offset=offset;out.edge=d-this.width/2;out.road=this
+    return out
+  }
+  contact(x:number,z:number,idx:number,f:number,ox:number,oz:number,best2:number): Contact{
+    const p=this.points[idx],q=this.points[idx+1],d=Math.sqrt(best2),a=p.a+angle(q.a-p.a)*f
     const bank=mix(p.bank,q.bank,f)
     const offset=ox*Math.cos(a)+oz*Math.sin(a)
     const surface=mix(p.y,q.y,f)+bank*clamp(offset,-this.width/2-1.2,this.width/2+1.2)
     return {x:x-ox,z:z-oz,y:surface,bank,a,s:mix(p.s,q.s,f),slope:mix(p.slope,q.slope,f),bend:mix(p.bend,q.bend,f),
       d,i:idx,offset,edge:d-this.width/2,road:this}
+  }
+  project(x:number,z:number,first=0,end=this.points.length-1): Contact{
+    const sx=this.segX,sz=this.segZ,sdx=this.segDx,sdz=this.segDz,sl2=this.segLen2
+    let best=Infinity,idx=first,f=0,ox=0,oz=0
+    for(let i=first;i<end;i++){
+      const px=sx[i],pz=sz[i],dx=sdx[i],dz=sdz[i]
+      let t=((x-px)*dx+(z-pz)*dz)/sl2[i]
+      if(t<0)t=0;else if(t>1)t=1
+      const u=x-px-t*dx,v=z-pz-t*dz,d2=u*u+v*v
+      if(d2<best){best=d2;idx=i;f=t;ox=u;oz=v}
+    }
+    return this.contact(x,z,idx,f,ox,oz,best)
   }
 }
 
@@ -289,63 +323,94 @@ function junctionGrades(){
 junctionGrades()
 // Bake the south edge of the road once. The shore follows the actual bends
 // in the waterfront, including where it curls back towards town.
-const seafront=new Float32Array(1441)
-for(let j=0;j<seafront.length;j++){
-  const x=j-700
-  const shore=coast.project(x,915)
-  seafront[j]=shore.z+14+Math.max(0,Math.abs(x-shore.x)-38)*.52
+let seafront:Float32Array|undefined
+function getSeafront(){
+  if(!seafront){
+    seafront=new Float32Array(1441)
+    for(let j=0;j<seafront.length;j++){
+      const x=j-700
+      const shore=coast.project(x,915)
+      seafront[j]=shore.z+14+Math.max(0,Math.abs(x-shore.x)-38)*.52
+    }
+  }
+  return seafront
 }
 export function shoreline(x:number){
-  const j=clamp(x+700,0,seafront.length-1)
-  return mix(seafront[Math.floor(j)],seafront[Math.ceil(j)],j%1)
+  const table=getSeafront()
+  const j=clamp(x+700,0,table.length-1)
+  return mix(table[Math.floor(j)],table[Math.ceil(j)],j%1)
 }
 
-type Piece = { road:Road, start:number, end:number }
-const cells = new Map<number,Piece[]>()
+type Piece = { road:Road, start:number, end:number, midX:number, midZ:number, midY:number, startY:number }
 const cellSize=32
-const key=(x:number,z:number)=>Math.floor(x/cellSize)*16384+Math.floor(z/cellSize)
+let minGx=Infinity,maxGx=-Infinity,minGz=Infinity,maxGz=-Infinity
+const rawPieces:{gx:number,gz:number,piece:Piece}[]=[]
 for(const road of roads)for(let i=0;i<road.points.length-1;i+=8){
   const end=Math.min(i+8,road.points.length-1),p=road.points[(i+end)>>1]
-  const piece={road,start:i,end}
-  for(let x=-2;x<=2;x++)for(let z=-2;z<=2;z++){
-    const k=key(p.x+cellSize*x,p.z+cellSize*z)
-    if(!cells.has(k)) cells.set(k,[])
-    cells.get(k)!.push(piece)
+  const piece:Piece={road,start:i,end,midX:p.x,midZ:p.z,midY:p.y,startY:road.points[i].y}
+  const cgx=Math.floor(p.x/cellSize),cgz=Math.floor(p.z/cellSize)
+  if(cgx-2<minGx)minGx=cgx-2;if(cgx+2>maxGx)maxGx=cgx+2
+  if(cgz-2<minGz)minGz=cgz-2;if(cgz+2>maxGz)maxGz=cgz+2
+  rawPieces.push({gx:cgx,gz:cgz,piece})
+}
+const gridW=maxGx-minGx+1,gridH=maxGz-minGz+1
+const cellGrid:(Piece[]|undefined)[]=new Array(gridW*gridH)
+for(const {gx,gz,piece} of rawPieces){
+  for(let dx=-2;dx<=2;dx++){
+    const col=(gx+dx-minGx)*gridH
+    for(let dz=-2;dz<=2;dz++){
+      const idx=col+(gz+dz-minGz)
+      let bucket=cellGrid[idx]
+      if(!bucket){bucket=[];cellGrid[idx]=bucket}
+      bucket.push(piece)
+    }
   }
 }
-export function nearest(x:number,z:number,exclude?:Road,level?:number):Contact|null {
-  const local=cells.get(key(x,z))
+function nearestRaw(x:number,z:number,exclude?:Road,level?:number,out?:Contact):Contact|null {
+  const gx=Math.floor(x/cellSize)-minGx,gz=Math.floor(z/cellSize)-minGz
+  if(gx<0||gx>=gridW||gz<0||gz>=gridH)return null
+  const local=cellGrid[gx*gridH+gz]
   if(!local) return null
-  let best=Infinity, piece:Piece|undefined
+  let best=Infinity,best2=Infinity,bestRoad:Road|undefined,bestIdx=0,bestF=0,bestOx=0,bestOz=0
   const spiral=inMio(x,z)
   const split=spiral||underShiosai(x,z)
   if(spiral&&exclude===helix&&level===undefined)level=helix.project(x,z).y
-  for(const part of local){
+  for(let pi=0;pi<local.length;pi++){
+    const part=local[pi],road=part.road
     if(split){
       // The viaduct falls by over 40 m between the two underpasses.
       // Compare each actual span with the wheel height at this station.
       if(level!==undefined){
-        const mid=part.road.points[(part.start+part.end)>>1]
-        if(Math.abs(mid.y-level)>6.5)continue
+        if(Math.abs(part.midY-level)>6.5)continue
       }else if(spiral){
-        if(exclude&&part.road===helix&&part.road.points[part.start].y>18.5)continue
-      }else if(exclude===shiosai?part.road===harumi||part.road===sakae:(exclude===harumi||exclude===sakae)&&part.road===shiosai)continue
+        if(exclude&&road===helix&&part.startY>18.5)continue
+      }else if(exclude===shiosai?road===harumi||road===sakae:(exclude===harumi||exclude===sakae)&&road===shiosai)continue
     }
-    if(part.road===exclude||part.road===apron&&z<720)continue
-    const pts=part.road.points
-    const mid=pts[(part.start+part.end)>>1]
+    if(road===exclude||road===apron&&z<720)continue
     const radius=best+17
-    if((x-mid.x)**2+(z-mid.z)**2>radius*radius)continue
-    for(let i=part.start;i<part.end;i++){
-      const p=pts[i],q=pts[i+1],dx=q.x-p.x,dz=q.z-p.z
-      const t=clamp(((x-p.x)*dx+(z-p.z)*dz)/(dx*dx+dz*dz))
-      const u=x-p.x-t*dx,v=z-p.z-t*dz,d2=u*u+v*v
-      if(d2<best*best){best=Math.sqrt(d2);piece=part}
+    const mdx=x-part.midX,mdz=z-part.midZ
+    if(mdx*mdx+mdz*mdz>radius*radius)continue
+    const sx=road.segX,sz=road.segZ,sdx=road.segDx,sdz=road.segDz,sl2=road.segLen2
+    for(let i=part.start,end=part.end;i<end;i++){
+      const px=sx[i],pz=sz[i],dx=sdx[i],dz=sdz[i]
+      let t=((x-px)*dx+(z-pz)*dz)/sl2[i]
+      if(t<0)t=0;else if(t>1)t=1
+      const u=x-px-t*dx,v=z-pz-t*dz,d2=u*u+v*v
+      if(d2<best*best){best2=d2;best=Math.sqrt(d2);bestRoad=road;bestIdx=i;bestF=t;bestOx=u;bestOz=v}
     }
   }
-  return piece?.road.project(x,z,piece.start,piece.end)??null
+  if(!bestRoad)return null
+  return out?bestRoad.contactInto(x,z,bestIdx,bestF,bestOx,bestOz,best2,out):bestRoad.contact(x,z,bestIdx,bestF,bestOx,bestOz,best2)
 }
-export const riverX=(z:number)=>-689-30*Math.cos(z*0.009)+16*Math.sin(z*0.02)
+export function nearest(x:number,z:number,exclude?:Road,level?:number):Contact|null {
+  return nearestRaw(x,z,exclude,level)
+}
+let riverXLastZ=NaN,riverXLastV=0
+export const riverX=(z:number)=>{
+  if(z===riverXLastZ)return riverXLastV
+  riverXLastZ=z
+  return riverXLastV=-689-30*Math.cos(z*0.009)+16*Math.sin(z*0.02)
+}
 export const riverY=(z:number)=>Math.max(waterLine-.01,53-z*.075+37*smooth(-23,-40,z))
 export const bridge=(x:number,z:number)=>Math.abs(x-riverX(z))<44 && (Math.abs(z-50)<25||Math.abs(z-533)<19||Math.abs(z-713)<24)
 export const junction=(p:XYZ,r:Road,clearance=4)=> (nearest(p.x,p.z,r,p.y)?.edge??100)<clearance
@@ -356,55 +421,84 @@ function bakeRelief(){
   const heights=new Float32Array(n*n),weights=new Float32Array(n*n),adjacent=new Float32Array(n*n)
   for(const road of roads){
     if(road===helix||road===court||road===quay||road.kind==='meet')continue
-    for(let j=0;j<road.points.length;j+=5){
-      const p=road.points[j]
+    const pts=road.points
+    for(let j=0;j<pts.length;j+=5){
+      const p=pts[j],py=p.y
       const reach=19+Math.round(21*smooth(-1093,-1630,p.z)+9*smooth(-1750,-2430,p.x))
+      const rr=reach*reach
       const cx=(p.x+shift)/spacing+half,cz=p.z/spacing+half
-      for(let z=Math.floor(cz)-reach;z<=cz+reach;z++){
-        for(let x=Math.floor(cx)-reach;x<=cx+reach;x++){
-          const r2=((cx-x)**2+(cz-z)**2)/(reach*reach)
+      const z0=Math.floor(cz)-reach,z1=Math.floor(cz+reach)
+      for(let z=z0;z<=z1;z++){
+        const dz=cz-z,dz2=dz*dz
+        if(dz2>=rr)continue
+        const span=Math.sqrt(rr-dz2)
+        const x0=Math.max(Math.floor(cx)-reach,Math.floor(cx-span)),x1=Math.min(Math.floor(cx+reach),Math.ceil(cx+span))
+        const row=z*n
+        for(let x=x0;x<=x1;x++){
+          const dx=cx-x,r2=(dx*dx+dz2)/rr
           if(r2>=1)continue
-          const w=(1-r2)**3/(.098+r2)
-          const k=x+z*n
-          heights[k]+=w*p.y
+          const omr=1-r2,w=omr**3/(.098+r2)
+          const k=x+row
+          heights[k]+=w*py
           weights[k]+=w
-          adjacent[k]=Math.max(adjacent[k],(1-r2)*(1-r2))
+          const omr2=omr*omr
+          if(omr2>adjacent[k])adjacent[k]=omr2
         }
       }
     }
   }
-  for(let i=0;i<weights.length;i++){
-    if(weights[i]>0)heights[i]/=weights[i]
-    weights[i]=smooth(.06,4.6+22*smooth(-1093,-1660,(Math.floor(i/n)-half)*spacing),weights[i])
+  for(let row=0;row<n;row++){
+    const hi=4.6+22*smooth(-1093,-1660,(row-half)*spacing)
+    const base=row*n
+    for(let x=0;x<n;x++){
+      const i=base+x,w=weights[i]
+      if(w>0)heights[i]/=w
+      weights[i]=smooth(.06,hi,w)
+    }
   }
   return (x:number,z:number,wild:number,natural:number)=>{
     const u=(x+shift)/spacing+half,v=z/spacing+half
     if(u<0||v<0||u>=n-1||v>=n-1)return natural
-    const i=Math.floor(u),j=Math.floor(v),k=i+j*n
-    const read=(a:Float32Array)=>mix(mix(a[k],a[k+1],u-i),mix(a[k+n],a[k+n+1],u-i),v-j)
-    const shoulder=read(weights)
-    const blend=x< -1810?mix(shoulder,Math.min(shoulder,read(adjacent)),smooth(-1810,-2350,x)):shoulder
+    const i=Math.floor(u),j=Math.floor(v),k=i+j*n,fu=u-i,fv=v-j
+    const w0=weights[k],w1=weights[k+1],w2=weights[k+n],w3=weights[k+n+1]
+    if(!(w0||w1||w2||w3))return natural
+    const wLo=w0+(w1-w0)*fu,shoulder=wLo+(w2+(w3-w2)*fu-wLo)*fv
+    let blend=shoulder
+    if(x< -1810){
+      const a0=adjacent[k],a1=adjacent[k+1],a2=adjacent[k+n],a3=adjacent[k+n+1]
+      const aLo=a0+(a1-a0)*fu,adj=aLo+(a2+(a3-a2)*fu-aLo)*fv
+      blend=mix(shoulder,shoulder<adj?shoulder:adj,smooth(-1810,-2350,x))
+    }
     const amount=blend*Math.max(smooth(323,638,Math.abs(x)),.61*smooth(316,-441,z),smooth(-1327,-1623,z))
     if(!amount)return natural
     const lower=smooth(648,398,z)
-    const ridge=(wild-.501)*55+(fbm(x*.009+11,z*.008)-.508)*43+(noise(x*.027,z*.021)-.5)*7
-    const wooded=read(heights)+lower*(ridge-1.7)
+    const h0=heights[k],h1=heights[k+1],h2=heights[k+n],h3=heights[k+n+1]
+    const hLo=h0+(h1-h0)*fu,hVal=hLo+(h2+(h3-h2)*fu-hLo)*fv
+    const wooded=lower?hVal+lower*((wild-.501)*55+(fbm(x*.009+11,z*.008)-.508)*43+(noise(x*.027,z*.021)-.5)*7-1.7):hVal
     return mix(natural,wooded,amount)
   }
 }
-const relief=bakeRelief()
+let reliefFn:ReturnType<typeof bakeRelief>|undefined
+function getRelief(){return reliefFn??=bakeRelief()}
 // The southern shore of Tsubaki narrows to a timber wharf at the ferry
 // stop. Use the centreline and bearing of the real bends, even off-road.
-const inletZ=new Float32Array(1481)
-for(let j=0;j<inletZ.length;j++){
-  const x=j-2240
-  const road=tsubaki.project(x,862)
-  const tx=road.x-x
-  inletZ[j]=road.z-tx*Math.tan(road.a-Math.PI/2)
+let inletZ:Float32Array|undefined
+function getInletZ(){
+  if(!inletZ){
+    inletZ=new Float32Array(1481)
+    for(let j=0;j<inletZ.length;j++){
+      const x=j-2240
+      const road=tsubaki.project(x,862)
+      const tx=road.x-x
+      inletZ[j]=road.z-tx*Math.tan(road.a-Math.PI/2)
+    }
+  }
+  return inletZ
 }
 export function coveShore(x:number){
-  const j=clamp(x+2240,0,inletZ.length-1)
-  const z=mix(inletZ[Math.floor(j)],inletZ[Math.ceil(j)],j%1)
+  const table=getInletZ()
+  const j=clamp(x+2240,0,table.length-1)
+  const z=mix(table[Math.floor(j)],table[Math.ceil(j)],j%1)
   const cliff=smooth(-1840,-2130,x)
   const pier=smooth(-2010,-1870,x)*smooth(-1180,-1290,x)
   return z+12.58+cliff*(29+10*Math.sin(x*.039))+(1-pier)*(7+3*Math.cos(x*.045))
@@ -412,7 +506,10 @@ export function coveShore(x:number){
 const underpassIndex=sakae.project(1278,-447).i
 import {ravineCut} from './brook'
 import {timberEarth} from './timber'
-export function elevation(x:number,z:number,hit = nearest(x,z)){
+const tmpContact:Contact={x:0,y:0,z:0,a:0,slope:0,s:0,bend:0,bank:0,road:pass,d:0,offset:0,edge:0,i:0}
+export function elevation(x:number,z:number,hit?:Contact|null){
+  if(x< -968)ensureParcels()
+  if(hit===undefined)hit=nearestRaw(x,z,undefined,undefined,tmpContact)
   if(inMio(x,z)&&hit?.road===helix)hit=null
   if(inStation(x,z,14))return townLevel-.19
   if(hit?.road===shiosai&&underShiosai(x,z)&&z< -340&&z> -530){
@@ -423,13 +520,15 @@ export function elevation(x:number,z:number,hit = nearest(x,z)){
   const dist = Math.max(0,-z+420)
   const rise=smooth(480,-200,z)
   const edge=x<0?smooth(2040,2760,-x):smooth(1000,1915,x)
-  let h=townLevel+dist*.117+(wild-.45)*(88*rise+6)+rise*(fbm(z*.03,x*.03)-.47)*13
-  const sideFold=fbm(x*.0093-3.34,z*.0068+4.1)
-  h+=edge*(wild*418+sideFold*106+22)+smooth(-1265,-2080,z)*(wild*459+sideFold*86+29)
+  let h=townLevel+dist*.117+(wild-.45)*(88*rise+6)+(rise?rise*(fbm(z*.03,x*.03)-.47)*13:0)
+  const northEdge=smooth(-1265,-2080,z)
+  const needFold=edge>0||northEdge>0||x< -1830||(z< -292&&z> -379)
+  const sideFold=needFold?fbm(x*.0093-3.34,z*.0068+4.1):0
+  h+=edge*(wild*418+sideFold*106+22)+northEdge*(wild*459+sideFold*86+29)
   h+=smooth(40,365,Math.abs(z-80))*smooth(780,1200,-x)*50
   if(z< -1244)h=highGround(x,z,h,wild)
   if(x< -1830)h=westernRange(x,z,h,wild,sideFold)
-  h=relief(x,z,wild,h)
+  h=getRelief()(x,z,wild,h)
   if(x>1108)h=bayElevation(x,z,h)
   const dx=Math.abs(x-riverX(z))
   if(dx<155 && z>-700) {
@@ -623,4 +722,4 @@ function survey(){
     }
   }
 }
-survey()
+setParcelSurvey(survey)

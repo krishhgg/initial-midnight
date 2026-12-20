@@ -49,16 +49,21 @@ export function makeField(world:World){
   const field=new Uint16Array(w*h*4)
   const relief=world.horizon
   const n=Math.sqrt(relief.length)
+  const ui=new Int32Array(w),ut=new Float64Array(w)
+  for(let i=0;i<w;i++){
+    const u=Math.max(0,Math.min(n-1.0001,((west+(i+.5)*step+512)/6144+.5)*n-.5))
+    const a=Math.floor(u)
+    ui[i]=a;ut[i]=u-a
+  }
   for(let j=0;j<h;j++){
     const q=((north+(j+.5)*step+1536)/6144+.5)*n-.5
-    const top=Math.floor(q),v=q-top
-    const k=top*n
+    const top=Math.floor(q),v=q-top,iv=1-v
+    const k=top*n,row=j*w*4
     for(let i=0;i<w;i++){
-      const u=Math.max(0,Math.min(n-1.0001,((west+(i+.5)*step+512)/6144+.5)*n-.5))
-      const a=Math.floor(u)
-      const t=u-a
-      const p=k+a
-      field[4*(i+j*w)]=encodeHeight((1-v)*(relief[p]+(relief[p+1]-relief[p])*t)+v*(relief[p+n]+(relief[p+n+1]-relief[p+n])*t))
+      const p=k+ui[i],t=ut[i]
+      const r0=relief[p],r2=relief[p+n]
+      const val=Math.round(((iv*(r0+(relief[p+1]-r0)*t)+v*(r2+(relief[p+n+1]-r2)*t))+96)*64)
+      field[row+i*4]=val<0?0:val>65535?65535:val
     }
   }
   // Forests beyond the road use a pair of crossed crowns per tree.
@@ -66,20 +71,23 @@ export function makeField(world:World){
   const trees=world.distantTrees
   for(let k=0;k<trees.length;k+=4){
     const x=(trees[k]-west)/step-.5,z=(trees[k+2]-north)/step-.5
-    const radius=.23*trees[k+3]/step
+    const th=trees[k+3],radius=.23*th/step,rr=radius*radius
     const i0=Math.max(0,Math.ceil(x-radius-1)),i1=Math.min(w-1,Math.floor(x+radius+1))
     const j0=Math.max(0,Math.ceil(z-radius-1)),j1=Math.min(h-1,Math.floor(z+radius+1))
-    for(let j=j0;j<=j1;j++)for(let i=i0;i<=i1;i++){
-      const p=(i+j*w)*4
-      const d2=((i-x)**2+(j-z)**2)/(radius*radius)
-      const weight=Math.max(0,1.-d2)
-      const root=Math.max(0,1.-d2*.693)
-      field[p+3]+=Math.round((255-field[p+3])*.653*root*root)
-      if(weight<=0)continue
-      const top=encodeHeight(trees[k+1]+trees[k+3]*(1-.447*d2))
-      if(top<=field[p]||top<field[p+1])continue
-      field[p+1]=top
-      field[p+2]=256+Math.round(.631*Math.sqrt(weight)*255)
+    for(let j=j0;j<=j1;j++){
+      const dz=j-z,dz2=dz*dz,row=j*w
+      for(let i=i0;i<=i1;i++){
+        const dx=i-x,d2=(dx*dx+dz2)/rr
+        const p=(i+row)*4
+        const root=1-d2*.693
+        if(root>0)field[p+3]+=Math.round((255-field[p+3])*.653*root*root)
+        const weight=1-d2
+        if(weight<=0)continue
+        const top=encodeHeight(trees[k+1]+th*(1-.447*d2))
+        if(top<=field[p]||top<field[p+1])continue
+        field[p+1]=top
+        field[p+2]=256+Math.round(.631*Math.sqrt(weight)*255)
+      }
     }
   }
   const occluders=new Map<string,Blocker|undefined>()
@@ -99,25 +107,33 @@ export function makeField(world:World){
     const i0=Math.max(0,Math.ceil(x-px-border)),i1=Math.min(w-1,Math.floor(x+px+border))
     const j0=Math.max(0,Math.ceil(z-pz-border)),j1=Math.min(h-1,Math.floor(z+pz+border))
     const ground=m[13],height=shape.h*m[5]
-    for(let j=j0;j<=j1;j++)for(let i=i0;i<=i1;i++){
-      const u=(i-x)*a+(j-z)*b
-      const v=(j-z)*a-(i-x)*b
-      const radius=shape.round?Math.sqrt(u*u/(rx*rx)+v*v/(rz*rz)):Math.max(Math.abs(u)/rx,Math.abs(v)/rz)
-      const edge=(radius-1)*Math.min(rx,rz)
-      const skirt=Math.max(0,1-Math.max(0,edge+(shape.round?Math.min(rx,rz)*.761:0))/border)
-      const p=4*(i+j*w)
-      const mask=skirt*skirt*shape.contact
-      field[p+3]+=Math.round((255-field[p+3])*mask)
-      if(edge>.414)continue
-      const weight=Math.min(1,.52-1.248*edge)
-      const y=ground+height*(shape.tree?1-.478*radius**2:shape.stone?1-.37*radius**2:1)
-      const alt=encodeHeight(y)
-      if(alt<=field[p]||alt<field[p+1]&&field[p+2]%256>=150)continue
-      const coverage=weight*shape.opacity
-      if(coverage<.113)continue
-      const previous=(field[p+2]&255)/255
-      field[p+1]=Math.max(field[p+1],alt)
-      field[p+2]=Math.round((coverage+previous*(1-coverage))*255)+(shape.tree?256:0)
+    const minR=rx<rz?rx:rz,irx2=1/(rx*rx),irz2=1/(rz*rz),irx=1/rx,irz=1/rz
+    const roundPad=shape.round?minR*.761:0,isRound=shape.round,isTree=shape.tree,isStone=shape.stone
+    const contact=shape.contact,opacity=shape.opacity
+    for(let j=j0;j<=j1;j++){
+      const jz=j-z,row=j*w
+      for(let i=i0;i<=i1;i++){
+        const ix=i-x
+        const u=ix*a+jz*b
+        const v=jz*a-ix*b
+        const radius=isRound?Math.sqrt(u*u*irx2+v*v*irz2):Math.max(Math.abs(u)*irx,Math.abs(v)*irz)
+        const edge=(radius-1)*minR
+        const ep=edge+roundPad
+        const skirt=ep<=0?1:ep>=border?0:1-ep/border
+        const p=4*(i+row)
+        if(skirt>0)field[p+3]+=Math.round((255-field[p+3])*skirt*skirt*contact)
+        if(edge>.414)continue
+        const weight=Math.min(1,.52-1.248*edge)
+        const r2=radius*radius
+        const y=ground+height*(isTree?1-.478*r2:isStone?1-.37*r2:1)
+        const alt=encodeHeight(y)
+        if(alt<=field[p]||alt<field[p+1]&&(field[p+2]&255)>=150)continue
+        const coverage=weight*opacity
+        if(coverage<.113)continue
+        const previous=(field[p+2]&255)/255
+        if(alt>field[p+1])field[p+1]=alt
+        field[p+2]=Math.round((coverage+previous*(1-coverage))*255)+(isTree?256:0)
+      }
     }
   }
   return field

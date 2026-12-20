@@ -32,6 +32,7 @@ class ParkingRoad extends Road {
     super('nankoParking','parking',half*2,[[street,north,base],[west,north,base]])
     this.length=length
     this.points=Array.from({length:spans+1},(_,i)=>parkingLine(length*i/spans))
+    this.syncSegments()
   }
   override at(s:number,d=0){return parkingLine(s,d)}
 }

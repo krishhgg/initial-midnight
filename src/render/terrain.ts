@@ -5,7 +5,7 @@ import {riparian} from './riverbank'
 import {calderaIsles} from './islands'
 import {onLot} from '../sim/parcels'
 import {gradePlots} from '../sim/houses'
-import { field, furrow,plotX } from '../sim/valley'
+import { field } from '../sim/valley'
 import { shiro } from './shiro'
 import { scatterStone } from './outcrops'
 import { Vector3 } from 'three'
@@ -19,9 +19,9 @@ const WATER:Surface=[0x284f56,12,.135,.16]
 function ground(world:World){
   const {step,block,nx,nz,north,west,W,axis,east,index}=grid
   const h=new Float32Array(W*(north+nz+1))
-  for(let j=-north;j<=nz;j++)for(let i=-west;i<=nx;i++){
-    const x=east(i),z=axis(j)
-    h[index(i,j)]=elevation(x,z)
+  for(let j=-north;j<=nz;j++){
+    const z=axis(j),row=(j+north)*W+west
+    for(let i=-west;i<=nx;i++)h[i+row]=elevation(east(i),z)
   }
   gradePlots(step,(i,j)=>h[index(i,j)],(i,j,y)=>{h[index(i,j)]=y})
   world.relief=lowerBound(h,W,-west,-north,step)
@@ -53,6 +53,13 @@ function ground(world:World){
   const coarse=4,span=block/coarse
   const rng=random(82745)
   const stone=scatterStone(world)
+  const backdropSurface:Surface=[0x354a3e,27,.963]
+  const plantedSurface:Surface=[TERRAIN[0],7,.943,0,0]
+  const furrowX=new Float64Array(W)
+  for(let i=-west;i<=nx;i++){
+    const a=east(i)
+    if(a< -1000)furrowX[i+west]=.465*(a+1610)+16*Math.sin(.011*a)+4*Math.sin(.028*a+.612)
+  }
   for(let z0=-north;z0<nz;z0+=block)for(let x0=-west;x0<nx;x0+=block){
     if(axis(z0)>1030 && Math.abs(east(x0))<1050)continue
     // Keep the reconstruction grid tiled. A single world-size bound
@@ -61,25 +68,36 @@ function ground(world:World){
     let backdrop=basins.get(key)
     if(!backdrop){backdrop=new Geometry(4225);basins.set(key,backdrop)}
     const o=new Geometry((block+1)**2)
-    for(let j=0;j<=block;j++)for(let i=0;i<=block;i++){
-      const x=x0+i,z=z0+j,y=height(x,z)
-      const dx=east(x+1)-east(x-1),dz=axis(z+1)-axis(z-1)
-      normal.set((height(x-1,z)-height(x+1,z))/dx,1,(height(x,z-1)-height(x,z+1))/dz).normalize()
-      const a=east(x),b=axis(z)
-      if(i%3===1&&j%3===1&&normal.y<.922){
-        const x0=b< -1330?Math.floor(noise(a*.153,b*.426)*3)-1:0
-        const z0=b< -1330?Math.floor(noise(b*.253,a*.348)*3)-1:0
-        stone(east(x+x0),height(x+x0,z+z0),axis(z+z0),normal)
-      }
-      const planted=field(a,b)
-      const coverage=planted&&!onLot(a,b,1.37)?smooth(.3,.96,planted)*smooth(2.1,9.3,nearest(a,b)?.edge??99):0
-      const m=normal.y<.61?ROCK:coverage>0?[TERRAIN[0],7,.943,0,5*coverage] as Surface:TERRAIN
-      const k=o.vertex([a,y,b],xyz(normal),m,plotX(a,b),a< -1000?furrow(a,b):b)
-      if(i>0&&j>0)o.face(k-block-2,k-block-1,k,k-1)
-      if(i%coarse===0&&j%coarse===0){
-        // A continuous coarse surface closes the gap to the alpine skyline.
-        const base=backdrop.vertex([east(x),y-6,axis(z)],xyz(normal),[0x354a3e,27,.963])
-        if(i&&j)backdrop.face(base-span-2,base-span-1,base,base-1)
+    for(let j=0;j<=block;j++){
+      const z=z0+j,b=axis(z),dz=axis(z+1)-axis(z-1)
+      const zLo=z-1<-north?-north:z-1,zHi=z+1>nz?nz:z+1
+      const rowMid=(z+north)*W,rowLo=(zLo+north)*W,rowHi=(zHi+north)*W
+      const jStone=j%3===1,jCoarse=j%coarse===0,inFieldZ=b>=-310&&b<=765
+      for(let i=0;i<=block;i++){
+        const x=x0+i,a=east(x),dx=east(x+1)-east(x-1)
+        const xCol=x+west,xLo=(x-1<-west?-west:x-1)+west,xHi=(x+1>nx?nx:x+1)+west
+        const y=h[xCol+rowMid]
+        const nx0=(h[xLo+rowMid]-h[xHi+rowMid])/dx,nz0=(h[xCol+rowLo]-h[xCol+rowHi])/dz
+        const invL=1/Math.sqrt(nx0*nx0+1+nz0*nz0)
+        const nnx=nx0*invL,nny=invL,nnz=nz0*invL
+        if(jStone&&i%3===1&&nny<.922){
+          normal.set(nnx,nny,nnz)
+          const dx0=b< -1330?Math.floor(noise(a*.153,b*.426)*3)-1:0
+          const dz0=b< -1330?Math.floor(noise(b*.253,a*.348)*3)-1:0
+          stone(east(x+dx0),height(x+dx0,z+dz0),axis(z+dz0),normal)
+        }
+        const planted=inFieldZ?field(a,b):0
+        const coverage=planted&&!onLot(a,b,1.37)?smooth(.3,.96,planted)*smooth(2.1,9.3,nearest(a,b)?.edge??99):0
+        let m=TERRAIN
+        if(nny<.61)m=ROCK
+        else if(coverage>0){plantedSurface[4]=5*coverage;m=plantedSurface}
+        const k=o.vertexXYZ(a,y,b,nnx,nny,nnz,m,a-.167*b,a< -1000?b+furrowX[xCol]:b)
+        if(i>0&&j>0)o.face(k-block-2,k-block-1,k,k-1)
+        if(jCoarse&&i%coarse===0){
+          // A continuous coarse surface closes the gap to the alpine skyline.
+          const base=backdrop.vertexXYZ(a,y-6,b,nnx,nny,nnz,backdropSurface)
+          if(i&&j)backdrop.face(base-span-2,base-span-1,base,base-1)
+        }
       }
     }
     // Root each distant conifer in a specific terrain triangle and put it in

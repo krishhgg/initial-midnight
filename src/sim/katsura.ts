@@ -143,8 +143,9 @@ export function westernRange(x:number,z:number,old:number,wild:number,detail:num
   const upper=(247+114*ridge)*shelter+(283+128*spurs)*top
   const coastal=smooth(961,463,z)
   const folds=(.47+.53*tilt+.731*shelter)*((spurs-.525)*195+(wild-.493)*136+(detail-.489)*51)
-  const floor=saddle+upper+folds*coastal+(noise(x*.021,z*.023)-.5)*8
-  const slope=mix(39+191*west+213*shelter+61*wild,floor,smooth(1281,579,z))
+  const slopeW=smooth(1281,579,z)
+  const slopeBase=39+191*west+213*shelter+61*wild
+  const slope=slopeW?mix(slopeBase,saddle+upper+folds*coastal+(noise(x*.021,z*.023)-.5)*8,slopeW):slopeBase
   const island=smooth(-2357,-2723,x)
   const cliff=mix(-11,Math.max(11,119*wild-19+46*west),island)
   const headland=mix(slope,cliff,smooth(782,1122,z))

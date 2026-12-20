@@ -18,15 +18,27 @@ export function random(seed: number) {
     return seed / 4294967296
   }
 }
-const grid = (x: number, z: number) => {
-  let h = Math.imul(1597334677, x) ^ Math.imul(3812015801, z)
-  h = Math.imul(h ^ (h >>> 16), 0x7feb352d)
-  return ((h ^ h >>> 15) >>> 0) / 4294967295
-}
 export function noise(x: number, z: number) {
   const i = Math.floor(x), j = Math.floor(z)
-  const u = smooth(0, 1, x - i), v = smooth(0, 1, z - j)
-  return mix(mix(grid(i, j), grid(i + 1, j), u), mix(grid(i, j + 1), grid(i + 1, j + 1), u), v)
+  const fx = x - i, fz = z - j
+  const u = fx * fx * (3 - 2 * fx), v = fz * fz * (3 - 2 * fz)
+  const hx0 = Math.imul(1597334677, i), hx1 = (hx0 + 1597334677) | 0
+  const hz0 = Math.imul(3812015801, j), hz1 = (hz0 + 3812015801) | 0
+  let h = hx0 ^ hz0
+  h = Math.imul(h ^ (h >>> 16), 0x7feb352d)
+  const a = ((h ^ (h >>> 15)) >>> 0) / 4294967295
+  h = hx1 ^ hz0
+  h = Math.imul(h ^ (h >>> 16), 0x7feb352d)
+  const b = ((h ^ (h >>> 15)) >>> 0) / 4294967295
+  h = hx0 ^ hz1
+  h = Math.imul(h ^ (h >>> 16), 0x7feb352d)
+  const c = ((h ^ (h >>> 15)) >>> 0) / 4294967295
+  h = hx1 ^ hz1
+  h = Math.imul(h ^ (h >>> 16), 0x7feb352d)
+  const d = ((h ^ (h >>> 15)) >>> 0) / 4294967295
+  const lo = a + (b - a) * u
+  const hi = c + (d - c) * u
+  return lo + (hi - lo) * v
 }
 export function fbm(x: number, z: number) {
   return noise(x,z) * 0.52 + noise(z*2.1, x*2.1)*0.26 + noise(x*4.27,z*4.27)*0.14 + noise(z*8.8,x*8.8)*0.08
