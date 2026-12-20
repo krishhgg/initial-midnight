@@ -1,4 +1,4 @@
-# Kasane Pass driving test
+# Initial Midnight driving test
 
 > B13 is now the game's default handling. These notes record the tests behind that choice, when a normal launch still started on the original A model. The builds, videos and telemetry linked under `release/` are local build outputs and are not stored in the repository. Run `npm run build`, then open `release/Play.html#lab` for the Handling test menu.
 
@@ -82,7 +82,7 @@ The R32 and Evo IV use different front torque shares. Pulling the handbrake unco
 
 ## What the tests measured
 
-All figures below come from Kasane Pass. The [source observations and estimated targets](driving-references.md) separate things visible in outside footage from design choices. The Forza and GTA clips do not reveal their tire coefficients, assistance settings in every case or underlying algorithms.
+All figures below come from Initial Midnight. The [source observations and estimated targets](driving-references.md) separate things visible in outside footage from design choices. The Forza and GTA clips do not reveal their tire coefficients, assistance settings in every case or underlying algorithms.
 
 ### Holding a drift in the AE86
 

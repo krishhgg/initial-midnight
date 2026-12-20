@@ -136,7 +136,7 @@ try{
     '-filter_complex','[0:v]setpts=N/(60*TB),setsar=1,format=yuv420p[game];[1:v]setsar=1,format=yuv420p[still];[game][still]concat=n=2:v=1:a=0[video]',
     '-map','[video]','-map','2:a','-af','afade=t=in:st=0:d=0.08,afade=t=out:st='+(end-.35)+':d=0.35',
     '-c:a','aac','-b:a','224k','-c:v','libx264','-crf','16','-preset','fast','-fps_mode','cfr','-r','60',
-    '-movflags','+faststart','-metadata','title=Kasane Pass | AE86 keyboard run',out]
+    '-movflags','+faststart','-metadata','title=Initial Midnight | AE86 keyboard run',out]
   execFileSync('ffmpeg',ff)
   console.log(run.tick,'matching steps, error',run.largest,run.count,'driving frames',run.score,'points',out)
   for(const ext of ['.h264','.wav'])await rm(dir+ext)

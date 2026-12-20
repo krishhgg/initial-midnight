@@ -1,6 +1,6 @@
-# Kasane Pass
+# Initial Midnight
 
-A single-player mountain driving game for desktop and laptop browsers. Take the AE86 from the summit shrine to the lake, drive through the shops at night, or race six cars across the bay. There are 92.8 km of connected roads, 46 map destinations and 54 events. You can drive between the different areas without a loading screen.
+A single-player mountain driving game for desktop and laptop browsers, inspired by Initial D and Midnight Club. It is set on Kasane Pass and the towns below it. Take the AE86 from the summit shrine to the lake, drive through the shops at night, or race six cars across the bay. There are 92.8 km of connected roads, 46 map destinations and 54 events. You can drive between the different areas without a loading screen.
 
 ## Play
 
@@ -8,8 +8,8 @@ The game needs a recent desktop Chrome or Edge with hardware acceleration and We
 
 ```sh
 git lfs install
-git clone https://github.com/krishhgg/kasane-pass.git
-cd kasane-pass
+git clone https://github.com/krishhgg/initial-midnight.git
+cd initial-midnight
 npm ci
 npm run build
 ```
@@ -148,4 +148,4 @@ npx tsx tools/intersections.ts
 
 The code and the artwork in this repository are under the [MIT License](LICENSE). The game bundles [three.js](https://threejs.org/), also MIT. Its notice ships in `dist/NOTICE.txt` and inside `Play.html`.
 
-Kasane Pass is a free fan project. The car makes and model names belong to their owners. No manufacturer or game publisher is affiliated with it or endorses it.
+Initial Midnight is a free fan project. The car makes and model names belong to their owners. No manufacturer or game publisher is affiliated with it or endorses it.

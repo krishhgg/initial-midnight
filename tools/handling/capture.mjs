@@ -216,7 +216,7 @@ try{
   const ff=spawnSync('ffmpeg',['-loglevel','error','-y',...video(0),...video(1),...sound(0),...sound(1),
     '-filter_complex','[0:v][1:v]hstack[v];[2:a]pan=mono|c0=0.5*c0+0.5*c1[a];[3:a]pan=mono|c0=0.5*c0+0.5*c1[b];[a][b]amerge=inputs=2[s]',
     '-map','[v]','-map','[s]','-c:v','libx264','-crf','17','-preset','fast','-pix_fmt','yuv420p',
-    '-c:a','aac','-b:a','224k','-movflags','+faststart','-metadata','title=Kasane Pass | Matched control test',out],{stdio:'inherit'})
+    '-c:a','aac','-b:a','224k','-movflags','+faststart','-metadata','title=Initial Midnight | Matched control test',out],{stdio:'inherit'})
   assert.equal(ff.status,0)
   for(const s of [0,1])for(const ext of ['.h264','.pcm'])await rm(dir+s+ext)
   console.log(out)

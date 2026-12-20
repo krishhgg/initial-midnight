@@ -50,7 +50,7 @@ async function confirmDevice(){
   const bar=status.querySelector<HTMLElement>('.startup')!
   const note=document.createElement('div')
   note.className='handheld'
-  note.innerHTML='<p>Kasane Pass needs a desktop or laptop with a keyboard or controller. It has no touch controls, and the first load is a large download.</p><button class="cta">Load anyway</button>'
+  note.innerHTML='<p>Initial Midnight needs a desktop or laptop with a keyboard or controller. It has no touch controls, and the first load is a large download.</p><button class="cta">Load anyway</button>'
   bar.hidden=true;status.append(note)
   await new Promise(done=>note.querySelector('button')!.addEventListener('click',done,{once:true}))
   note.remove();bar.hidden=false

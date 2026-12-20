@@ -1,19 +1,19 @@
 // A hand-drawn wordmark with a switchback cut through the sun.
-export const logo=`<svg viewBox="0 0 511 176" class="wordmark" role="img" aria-label="Kasane Pass">
+export const logo=`<svg viewBox="0 0 511 176" class="wordmark" role="img" aria-label="Initial Midnight">
   <defs><clipPath id="sun"><circle cx="410" cy="77" r="76"/></clipPath>
     <linearGradient id="lacquer" x1="0" x2="0" y1="0" y2="1"><stop stop-color="#ff713f"/><stop offset="1" stop-color="#fa3826"/></linearGradient></defs>
   <g clip-path="url(#sun)"><path fill="url(#lacquer)" d="M324 0h178v160H324z"/>
     <g fill="#381c21" opacity=".62"><path d="m327 59 165-4v2l-165 5zM330 115l161-6v5l-161 3zM329 122l162-5v3l-162 5zM320 130l181-5v4l-181 4zM320 139l176-6v3l-176 6zM335 147l148-6v3l-148 7z"/></g>
     <path d="M344 55 443 21 426 34l44-9-23 14 45-5-75 23 20-11-57 13 22-15z" fill="#fff2db" opacity=".96"/></g>
   <g transform="translate(33 49) skewX(-16)" fill="#fffdf5">
-    <path d="M0 0h21v28L49 0h26L38 36l23 36H36L19 44v28H0z"/>
-    <path fill-rule="evenodd" d="M54 72 90 0h28l13 72h-23l-1-13H84l-6 13zm37-30h14l-3-25z"/>
-    <path d="M207 0h-57l-12 13v22l9 9h34v11h-47v17h56l12-13V37l-9-9h-34V17h48z"/>
-    <path fill-rule="evenodd" d="m201 72 36-72h28l13 72h-23l-1-13h-23l-6 13zm37-30h14l-3-25z"/>
-    <path d="M286 0h23l23 40V0h21v72h-23l-23-40v40h-21zM362 0h69v17h-48v10h40v16h-40v12h48v17h-69z"/>
-    <path d="M2 81h232l-17 4H2zm0 7h202l-16 4H2z"/>
+    <path d="M0 0h21v72H0zM106 0h21v72h-21zM208 0h21v72h-21z"/>
+    <path d="M30 0h23l23 40V0h21v72h-23l-23-40v40h-21z"/>
+    <path d="M136 0h63v17h-21v55h-21V17h-21z"/>
+    <path fill-rule="evenodd" d="m238 72 36-72h28l13 72h-23l-1-13h-23l-6 13zm37-30h14l-3-25z"/>
+    <path d="M324 0h21v55h42v17h-63z"/>
+    <path d="M2 81h150l-17 4H2zm0 7h120l-16 4H2z"/>
   </g>
-  <text x="252" y="154" font-size="29" font-family="Arial, sans-serif" font-weight="900" letter-spacing="14" fill="#fffdf5" transform="skewX(-13) translate(31 0)">PASS</text>
+  <text x="172" y="154" font-size="29" font-family="Arial, sans-serif" font-weight="900" letter-spacing="13" fill="#fffdf5" transform="skewX(-13) translate(31 0)">MIDNIGHT</text>
   <g transform="translate(56 143)" stroke="#fffdf5" stroke-width="1.34" fill="none">
     <path d="M1 2 14 1M0 4H15M7.5 1.5V15M2 6H13V10.5H2ZM2 8.25H13M1 13H14M0 15H15"/>
     <path d="M31 7H41M37 7V16M37 9 41 12M33 1V6.8M33 3H40M24 5V14H30V5M27 1V14"/>

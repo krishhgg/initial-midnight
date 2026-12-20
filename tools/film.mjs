@@ -160,7 +160,7 @@ try{
   await stream.close()
   const result=spawnSync('ffmpeg',['-loglevel','error','-y','-r',String(fps),'-f','h264','-i',dir+'.h264',
     '-f','s16le','-ar','48000','-ac','2','-i',dir+'.pcm','-c:v','copy','-c:a','aac','-b:a','224k',
-    '-movflags','+faststart','-metadata','title=Kasane Pass',output],{stdio:'inherit'})
+    '-movflags','+faststart','-metadata','title=Initial Midnight',output],{stdio:'inherit'})
   if(result.status!==0)throw Error('ffmpeg exited with code '+result.status)
   if(!process.env.KEEP)for(const ext of ['.h264','.pcm'])await rm(dir+ext)
   console.log(output,frames,'frames',+(frames/fps).toFixed(3),'seconds')
