@@ -20,7 +20,7 @@ import type { Traffic } from '../sim/traffic'
 import { TAU, clamp, type Point } from '../sim/math'
 import { spawnSites } from '../sim/session'
 import { sections } from '../sim/records'
-import relief from '../render/bakes/relief.png'
+import relief from '../render/bakes/relief.webp'
 
 const cream='#fffdf4',gold='#ffca46'
 const sheet=new Image()
