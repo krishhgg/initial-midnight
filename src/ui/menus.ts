@@ -779,7 +779,7 @@ export class Menus{
         ${this.list([...(g.lab?[retry,swap,{title:'Test setup',icon:'settings',run:()=>this.open('lab')} as Item,next]:won?[next,retry]:[retry,next]),{title:g.lab?'Compare replays':'Your replay',icon:'play',run:()=>{
           if(!g.recording?.frames.length)return
           g.replay=new Replay(g.recording);this.open('replay')
-        }},...(g.lab?[{title:'Save telemetry',icon:'controls',run:()=>saveTelemetry(g.comparison!.trace)} as Item]:[]),
+        }},...(g.lab&&g.comparison?[{title:'Save telemetry',icon:'controls',run:()=>saveTelemetry(g.comparison!.trace)} as Item]:[]),
           {title:'Drift school',icon:'school',run:()=>{
           g.quitRace();this.onClear();this.schoolReturn='pause';this.open('school','pause')
         }},{title:'Free roam',icon:'road',run:roam}])}</div>${report(g)}${this.footer}`

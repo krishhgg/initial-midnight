@@ -413,7 +413,8 @@ export class Session {
     this.race=rollingStart(lesson,this.player,this.forecast.current.wet,rollingDelay,seed.delta)
     const baseline=base??undefined
     const other=v.handling===baseline?this.experiment:baseline
-    this.comparison=new Comparison(lesson,v,this.forecast.current.wet,other,seed.delta,baseline)
+    const paired=test||this.lab||(repeat&&!!this.comparison)
+    this.comparison=paired?new Comparison(lesson,v,this.forecast.current.wet,other,seed.delta,baseline):undefined
     this.lesson=new Attempt(lesson,example)
     this.recording=new Recording(this.race)
     this.resetCamera=true;this.screen='drive';this.newBest=false;this.toastTime=0

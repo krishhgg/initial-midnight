@@ -89,7 +89,20 @@ export function saveTelemetry(trace:HandlingTrace){
 
 export function report(g:Session){
   const r=g.race!,a=g.lesson!,s=a.lesson
-  const pair=g.comparison!
+  const pair=g.comparison
+  if(!pair){
+    return `<section class="school-card">
+      <header>Hairpin 0${s.id+1} ${stars(a.blocked?0:r.drift.total)}</header>
+      <dl>
+        <dt>Entry speed</dt><dd>${a.entry?Math.round(a.entry)+' km/h':'—'}</dd>
+        <dt>Handbrake</dt><dd>${a.firstPull.toFixed(2)} s</dd>
+        <dt>Peak angle</dt><dd>${a.peak.toFixed(1)}°</dd>
+        <dt>Time sideways</dt><dd>${a.duration.toFixed(2)} s</dd>
+      </dl>
+      <div class="eyebrow">${a.blocked||'Driver notes'}</div>
+      <p>${a.feedback(r)}</p>
+    </section>`
+  }
   const end=pair.rows.find(q=>q.contact)
   const row=(label:string,a:string,b:string)=>`<div><dt>${label}</dt><dd>${a}</dd><dd>${b}</dd></div>`
   const [x,y]=pair.rows
