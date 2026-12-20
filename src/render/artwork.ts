@@ -3,20 +3,20 @@ import {baySigns} from './bay-art'
 import {pierSigns} from './park-art'
 import {mizunoSigns} from "./mizuno-art"
 import { instruments } from './instruments'
-import tussock from './bakes/tussock_branch.png'
-import fronds from './bakes/fronds_branch.png'
-import panicle from './bakes/panicle_branch.png'
-import azalea from './bakes/azalea_branch.png'
-import bamboo from './bakes/bamboo_branch.png'
-import cedar from './bakes/cedar_branch.png'
-import sakura from './bakes/sakura_branch.png'
-import maple from './bakes/maple_branch.png'
-import ginkgo from './bakes/ginkgo_branch.png'
+import tussock from './bakes/tussock_branch.webp'
+import fronds from './bakes/fronds_branch.webp'
+import panicle from './bakes/panicle_branch.webp'
+import azalea from './bakes/azalea_branch.webp'
+import bamboo from './bakes/bamboo_branch.webp'
+import cedar from './bakes/cedar_branch.webp'
+import sakura from './bakes/sakura_branch.webp'
+import maple from './bakes/maple_branch.webp'
+import ginkgo from './bakes/ginkgo_branch.webp'
 import cedarNormal from './bakes/cedar_branch_normal.webp'
 import mapleNormal from './bakes/maple_branch_normal.webp'
 import ginkgoNormal from './bakes/ginkgo_branch_normal.webp'
 import canopy from './bakes/trees.json'
-const profiles=import.meta.glob<string>('./bakes/{cedar,maple,matsu,sakura}[0-9]{,_side}.png',{eager:true,import:'default'})
+const profiles=import.meta.glob<string>('./bakes/{cedar,maple,matsu,sakura}[0-9]{,_side}.webp',{eager:true,import:'default'})
 import { random, TAU } from '../sim/math'
 type Context=CanvasRenderingContext2D
 function canvas(w:number,h=w){
@@ -370,8 +370,8 @@ function petalCarpet(){
   return c.canvas
 }
 export async function foliage(){
-  const trees=Object.keys(canopy).map(name=>leaves(profiles['./bakes/'+name+'.png']))
-  const sides=Object.keys(canopy).map(name=>leaves(profiles['./bakes/'+name+'_side.png']))
+  const trees=Object.keys(canopy).map(name=>leaves(profiles['./bakes/'+name+'.webp']))
+  const sides=Object.keys(canopy).map(name=>leaves(profiles['./bakes/'+name+'_side.webp']))
   trees.splice(11,0,leaves(sakura))
   return Promise.all([leaves(cedar),leaves(maple),leaves(tussock),leaves(fronds),...trees,petalCarpet(),
     leaves(ginkgo),leaves(cedarNormal),leaves(mapleNormal),leaves(ginkgoNormal),...sides,leaves(panicle),leaves(azalea),leaves(bamboo)])
