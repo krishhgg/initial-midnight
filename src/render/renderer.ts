@@ -10,7 +10,7 @@ import { Plume } from './plume'
 import {evening} from '../sim/evening'
 import type { RoadBook } from '../sim/records'
 import { roadside } from './timing'
-import { snowfall } from './highlands'
+import { snowCover } from '../sim/alpine'
 import { gondolas } from './ropeway'
 import { squall } from '../sim/weather'
 import {DrivingCamera,relativeProjection} from './projection'
@@ -19,7 +19,7 @@ import { type Vehicle } from '../sim/dynamics'
 import type { Weather } from '../sim/weather'
 import { clamp,smooth } from '../sim/math'
 import {lightStorage,movingLights} from './illumination'
-import { bladeData,type World } from './mesh'
+import { bladeData,transform,white,type World } from './mesh'
 import {atmosphere} from './atmosphere'
 import {TrackMap} from './tracks'
 import type { Effects } from './effects'
@@ -464,7 +464,10 @@ export class Renderer {
     list.begin(focus)
     list.race=!!frame.race
     list.photo=!!frame.photo
-    if(!frame.garage)snowfall(list,v.x,v.y,v.z,frame.weather.rain)
+    if(!frame.garage){
+      const amount=frame.weather.rain*snowCover(v.y,v.z)
+      if(amount>=.012)list.add('flurry',transform(v.x,v.y,v.z,0,41),white,[37,amount,0,0],false)
+    }
     if(!frame.garage){
       shuttles(list,frame.time,v.x,v.z)
       ferry(list,frame.time,v.x,v.z,this.uniforms)

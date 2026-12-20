@@ -8,22 +8,27 @@ export function pavement(){
   const n=1024,rng=random(9311)
   const bytes=new Uint8ClampedArray(n*n*4)
   const grid=Float32Array.from({length:256*256},rng)
-  const val=(x:number,y:number,m:number)=>grid[(x&m)+(y&m)*256]
   const sample=(x:number,y:number,f:number)=>{
     x*=f;y*=f
     const i=x|0,j=y|0,u=x-i,v=y-j
     const a=u*u*(3-2*u),b=v*v*(3-2*v)
-    const m=f-1
-    return mix(mix(val(i,j,m),val(i+1,j,m),a),mix(val(i,j+1,m),val(i+1,j+1,m),a),b)
+    const m=f-1,i0=i&m,i1=(i+1)&m,r0=(j&m)*256,r1=((j+1)&m)*256
+    const lo=grid[i0+r0],hi=grid[i0+r1]
+    return lo+(grid[i1+r0]-lo)*a+(hi+(grid[i1+r1]-hi)*a-(lo+(grid[i1+r0]-lo)*a))*b
   }
-  for(let y=0,p=0;y<n;y++)for(let x=0;x<n;x++,p+=4){
-    const u=x/n,v=y/n
-    const chip=rng(),fine=rng()
-    const aggregate=(chip-.5)*.41+(fine-.5)*.28+sample(u,v,256)*.37+sample(u,v,128)*.148+.233
-    bytes[p]=255*aggregate
-    bytes[p+1]=255*(sample(u,v,8)*.38+sample(u,v,16)*.234+sample(u,v,32)*.18+sample(u,v,64)*.124+sample(u,v,128)*.082)
-    bytes[p+2]=255*(sample(u,v,256)*.52+sample(u,v,64)*.27+sample(u,v,32)*.21)
-    bytes[p+3]=Math.round(255*rng())
+  const invN=1/n
+  for(let y=0,p=0;y<n;y++){
+    const v=y*invN
+    for(let x=0;x<n;x++,p+=4){
+      const u=x*invN
+      const chip=rng(),fine=rng()
+      const s256=sample(u,v,256),s128=sample(u,v,128),s64=sample(u,v,64),s32=sample(u,v,32)
+      const aggregate=(chip-.5)*.41+(fine-.5)*.28+s256*.37+s128*.148+.233
+      bytes[p]=255*aggregate
+      bytes[p+1]=255*(sample(u,v,8)*.38+sample(u,v,16)*.234+s32*.18+s64*.124+s128*.082)
+      bytes[p+2]=255*(s256*.52+s64*.27+s32*.21)
+      bytes[p+3]=Math.round(255*rng())
+    }
   }
   // Weathering follows a few coarse cracks, with smaller branches near the ends.
   function fissure(x:number,y:number,angle:number,steps:number,depth:number){

@@ -7,9 +7,9 @@ const host=self as unknown as {
 
 host.onmessage=async ({data})=>{
   try{
-    const world=await assemble(data,phase=>host.postMessage({phase}))
+    const {world,water}=await assemble(data,phase=>host.postMessage({phase}))
     host.postMessage({phase:'Tracing light and shadows'})
-    const district=finish(world,data.water)
+    const district=finish(world,water)
     host.postMessage({district},transfer(district))
   }catch(error){
     host.postMessage({failure:error instanceof Error?error.message:String(error)})

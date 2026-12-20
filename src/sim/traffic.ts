@@ -343,7 +343,11 @@ const flows=[
   ...shoppingRuns.map(route=>({route,light:Math.ceil(route.length/405),busy:Math.ceil(route.length/211),rural:false})),
   ...westRuns.map(route=>({route,light:Math.ceil(route.length/1260),busy:Math.ceil(route.length/605),rural:true})),
 ]
-const lanes=flows.flatMap(flow=>[1,-1].map(sign=>({...flow,lane:new Lane(flow.route,sign)})))
+type FlowLane=(typeof flows)[number]&{lane:Lane}
+let cachedLanes:FlowLane[]|undefined
+function getLanes(){
+  return cachedLanes??=flows.flatMap(flow=>[1,-1].map(sign=>({...flow,lane:new Lane(flow.route,sign)})))
+}
 export class Traffic {
   cars:Motorist[]=[]
   time=0
@@ -353,7 +357,7 @@ export class Traffic {
     this.cars.length=0
     if(level===0)return
     const rng=random(44121)
-    for(const {lane,rural,light,busy} of lanes){
+    for(const {lane,rural,light,busy} of getLanes()){
       const n=level===1?light:busy
       for(let i=0;i<n;i++){
         const s=lane.length*(i+.1+.681*rng())/n

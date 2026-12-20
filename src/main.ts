@@ -12,7 +12,6 @@ import {factory} from './sim/setup'
 import {compressedLibrary} from './render/mesh'
 import {region} from './render/region'
 import chart from './render/bakes/soundings.bin?url'
-import {sheet} from './render/soundings'
 import { Camera } from './render/camera'
 import { Director } from './render/director'
 import { photoRays } from './render/lens'
@@ -62,11 +61,11 @@ async function boot(){
   loading('Loading cars and scenery')
   const g=await graphics(canvas,async()=>{
     const source=compressedLibrary(progress)
-    const r=await fetch(chart)
-    if(!r.ok||!r.body)throw Error('Could not load the shoreline data.')
-    const water=await new Response(r.body.pipeThrough(new DecompressionStream('gzip'))).bytes()
-    if(water.length!==sheet*sheet*4)throw Error('The shoreline data is damaged.')
-    const site=await region({source,water},loading)
+    const water=fetch(chart).then(r=>{
+      if(!r.ok||!r.body)throw Error('Could not load the shoreline data.')
+      return r.body as ReadableStream<Uint8Array<ArrayBuffer>>
+    })
+    const site=await region(source,water,loading)
     loading('Preparing the lighting')
     return site
   },fault)

@@ -2,7 +2,6 @@ import {coverField} from '../sim/canopies'
 import type {Region} from './region'
 import {makeField,shoreOccluders,skyGrid} from './skylight'
 import skyBake from './shaders/skylight.wgsl?raw'
-import { DataUtils } from 'three'
 import aggregate from './bakes/aggregate.png'
 import fracture from './bakes/fracture.png'
 import basalt from './bakes/basalt.png'
@@ -46,8 +45,22 @@ export async function textureBank(device:GPUDevice,map:Promise<Region>){
   sign.src=faces
   const signDecode=sign.decode()
   const volume=weatherVolume(device)
+  const skyModule=device.createShaderModule({label:'Diffuse sky integration',code:skyBake})
+  const skyPipe=device.createComputePipelineAsync({label:'Sky visibility',layout:'auto',compute:{module:skyModule,entryPoint:'integrate'}})
   const usage=GPUTextureUsage.TEXTURE_BINDING|GPUTextureUsage.COPY_DST|GPUTextureUsage.RENDER_ATTACHMENT
   let waves!:GPUTextureView,tracks!:GPUTextureView
+  const mipScratch=new Map<string,{el:HTMLCanvasElement,ctx:CanvasRenderingContext2D}>()
+  function scratchCanvas(w:number,h:number){
+    const key=w+'x'+h
+    let entry=mipScratch.get(key)
+    if(!entry){
+      const el=document.createElement('canvas')
+      el.width=w;el.height=h
+      entry={el,ctx:el.getContext('2d')!}
+      mipScratch.set(key,entry)
+    }
+    return entry
+  }
   function textures(list:(HTMLCanvasElement|HTMLImageElement)[],extra=false){
     const n=list[0].width,h=list[0].height
     const mips=1+Math.floor(Math.log2(Math.max(n,h)))
@@ -63,16 +76,16 @@ export async function textureBank(device:GPUDevice,map:Promise<Region>){
     }
     for(let i=0;i<list.length;i++){
       let source=list[i]
+      const layer=extra&&i>=9?i+2:extra&&i>=6?i+1:i
       for(let j=0;j<mips;j++){
         const d=Math.max(1,n>>j),height=Math.max(1,h>>j)
         if(j>0){
-          const reduced=document.createElement('canvas')
-          reduced.width=d;reduced.height=height
-          const ctx=reduced.getContext('2d')!
+          const {el,ctx}=scratchCanvas(d,height)
+          ctx.clearRect(0,0,d,height)
           ctx.drawImage(source,0,0,d,height)
-          source=reduced
+          source=el
         }
-        device.queue.copyExternalImageToTexture({source},{texture:target,origin:[0,0,extra&&i>=9?i+2:extra&&i>=6?i+1:i],mipLevel:j},[d,height])
+        device.queue.copyExternalImageToTexture({source},{texture:target,origin:[0,0,layer],mipLevel:j},[d,height])
       }
     }
     return target.createView({dimension:list.length>1?'2d-array':'2d'})
@@ -109,7 +122,7 @@ export async function textureBank(device:GPUDevice,map:Promise<Region>){
   const surfaces=textures(atlas,true)
   const ground=textures([paving()])
   const {world,survey}=await map
-  const diffuse=canopy(device,world,survey?.field)
+  const diffuse=canopy(device,world,skyPipe,survey?.field)
   const hills=heightfield(device,world)
   return {artwork,trees,surfaces,waves,tracks,paving:ground,...await diffuse,hills,volume:await volume,noise:result.createView(),sampler,linear,compare}
 }
@@ -138,9 +151,7 @@ export async function weatherVolume(device:GPUDevice){
 
 // Integrate the terrain and the footprint of each real crown, rooftop and
 // boulder once at load. The main shading pass needs two bilinear fetches.
-async function canopy(device:GPUDevice,world:World,field=makeField(world)){
-  const module=device.createShaderModule({label:'Diffuse sky integration',code:skyBake})
-  const pipeline=device.createComputePipelineAsync({label:'Sky visibility',layout:'auto',compute:{module,entryPoint:'integrate'}})
+async function canopy(device:GPUDevice,world:World,pipeline:Promise<GPUComputePipeline>,field=makeField(world)){
   const {width,height}=skyGrid
   const source=device.createTexture({size:[width,height],format:'rgba16uint',usage:GPUTextureUsage.TEXTURE_BINDING|GPUTextureUsage.COPY_DST})
   device.queue.writeTexture({texture:source},field,{bytesPerRow:width*8},[width,height])
@@ -161,10 +172,24 @@ async function canopy(device:GPUDevice,world:World,field=makeField(world)){
   return {canopy:result,shoreline}
 }
 
+const halfBase=new Uint32Array(512),halfShift=new Uint32Array(512)
+for(let i=0;i<256;i++){
+  const e=i-127
+  if(e< -27){halfBase[i]=0;halfBase[i|256]=0x8000;halfShift[i]=24;halfShift[i|256]=24}
+  else if(e< -14){halfBase[i]=0x0400>>(-e-14);halfBase[i|256]=halfBase[i]|0x8000;halfShift[i]=-e-1;halfShift[i|256]=-e-1}
+  else if(e<=15){halfBase[i]=(e+15)<<10;halfBase[i|256]=halfBase[i]|0x8000;halfShift[i]=13;halfShift[i|256]=13}
+  else if(e<128){halfBase[i]=0x7c00;halfBase[i|256]=0xfc00;halfShift[i]=24;halfShift[i|256]=24}
+  else{halfBase[i]=0x7c00;halfBase[i|256]=0xfc00;halfShift[i]=13;halfShift[i|256]=13}
+}
 function heightfield(device:GPUDevice,world:World){
-  const n=Math.sqrt(world.horizon.length)
+  const len=world.horizon.length,n=Math.sqrt(len)
   const tex=device.createTexture({size:[n,n],format:'r16float',usage:GPUTextureUsage.TEXTURE_BINDING|GPUTextureUsage.COPY_DST})
-  const terrain=Uint16Array.from(world.horizon,v=>DataUtils.toHalfFloat(v))
+  const terrain=new Uint16Array(len)
+  const bits=new Uint32Array(world.horizon.buffer,world.horizon.byteOffset,len)
+  for(let i=0;i<len;i++){
+    const f=bits[i],e=(f>>>23)&0x1ff
+    terrain[i]=halfBase[e]+((f&0x007fffff)>>>halfShift[e])
+  }
   device.queue.writeTexture({texture:tex},terrain,{bytesPerRow:n*2},[n,n])
   return tex.createView()
 }

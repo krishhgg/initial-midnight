@@ -36,6 +36,23 @@ const roadKinds=new Set([6,11,29,31,32,68,111,197,205,206])
 const urbanKinds=new Set([0,11,16,17,18,19,20,21,34,41,42,64,65,66,79,97,108,110,144,145,146])
 const terrainKinds=new Set([7,17,18,19,20,26,27,30,91,125,126,127])
 const simpleGlassKinds=new Set([22,36,82,106,119,121])
+const kindBits=new Uint8Array(256)
+for(let k=0;k<256;k++){
+  let b=0
+  if(isAnimatedKind(k))b|=1
+  if(isCutoutKind(k))b|=2
+  else{
+    b|=32
+    if(!roadKinds.has(k))b|=4
+    if(!urbanKinds.has(k))b|=8
+    if(!terrainKinds.has(k))b|=16
+  }
+  if(!simpleGlassKinds.has(k)){
+    b|=64
+    if(k!==33)b|=128
+  }
+  kindBits[k]=b
+}
 const isStaticRole=(r:number)=>r===0||r===36||r===44||r===45||r===52||r===54||r===68||r===69
 const F_SPRAY=1,F_BAYROOM=2,F_WATER=4,F_BASIN_TREE=8,F_SMALL_PLANT=16,F_ROCK=32,F_FLEET_WHEEL=64,F_TOWN=128,F_POST=256,F_FIXTURE=512,F_KIOSK=1024,F_ROPE_CABIN=2048
 function meshPrepFlags(name:string){
@@ -104,21 +121,35 @@ export class DrawList {
       let allRoad=true,allUrban=true,allTerrain=true,hasSolidVert=false
       let allSimpleGlass=true,allEnvGlass=true
       const mv=m.vertices
-      for(let p=19;p<mv.byteLength;p+=32){
-        const k=mv[p]
-        if(staticMesh&&isAnimatedKind(k))staticMesh=false
-        if(!anyCutout&&isCutoutKind(k))anyCutout=true
-        const isGlassVert=isGlassOnly||(bodyLike&&(k===glassMaterial||k===63||k===121||k===137))
-        if(isGlassVert){
-          if(!simpleGlassKinds.has(k)){
-            allSimpleGlass=false
-            if(k!==33)allEnvGlass=false
+      const len=mv.byteLength
+      if(!bodyLike){
+        let seen=0
+        for(let p=19;p<len;p+=32)seen|=kindBits[mv[p]]
+        staticMesh=(seen&1)===0
+        anyCutout=(seen&2)!==0
+        if(isGlassOnly){
+          allSimpleGlass=(seen&64)===0
+          allEnvGlass=(seen&128)===0
+        }else{
+          hasSolidVert=(seen&32)!==0
+          allRoad=(seen&4)===0
+          allUrban=(seen&8)===0
+          allTerrain=(seen&16)===0
+        }
+      }else{
+        for(let p=19;p<len;p+=32){
+          const k=mv[p],b=kindBits[k]
+          if(b&1)staticMesh=false
+          if(b&2)anyCutout=true
+          if(k===glassMaterial||k===63||k===121||k===137){
+            if(b&64)allSimpleGlass=false
+            if(b&128)allEnvGlass=false
+          }else if(b&32){
+            hasSolidVert=true
+            if(b&4)allRoad=false
+            if(b&8)allUrban=false
+            if(b&16)allTerrain=false
           }
-        }else if(!isCutoutKind(k)){
-          hasSolidVert=true
-          if(allRoad&&!roadKinds.has(k))allRoad=false
-          if(allUrban&&!urbanKinds.has(k))allUrban=false
-          if(allTerrain&&!terrainKinds.has(k))allTerrain=false
         }
       }
       const matClass:0|4|6|7=!hasSolidVert?0:allRoad?6:allUrban?7:allTerrain?4:0

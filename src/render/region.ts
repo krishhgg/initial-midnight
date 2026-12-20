@@ -3,11 +3,11 @@ import {Sphere,Vector3} from 'three'
 import {World} from './mesh'
 import {plumes} from './onsen'
 import {elevationGrid} from './height-grid'
-import type {Request,Response,District,Survey,LoadStage} from './survey'
+import type {Request,Response,District,Survey,LoadStage,WaterBytes} from './survey'
 
 export interface Region {
   world:World
-  water:Request['water']
+  water:WaterBytes
   survey?:Survey
 }
 function restore(site:District):Region{
@@ -25,13 +25,14 @@ function restore(site:District):Region{
   return {world,water,survey}
 }
 
-export async function region(request:Request,stage:LoadStage):Promise<Region>{
+export async function region(source:Request['source'],water:Request['water']|Promise<Request['water']>,stage:LoadStage):Promise<Region>{
   if(import.meta.env.DEV&&new URLSearchParams(location.search).has('inspect')){
     const {assemble}=await import('./survey')
-    return {world:await assemble(request,stage),water:request.water}
+    return await assemble({source,water:await water},stage)
   }
   const worker=new Builder()
   try{
+    const waterInput=await water
     const result=await new Promise<District>((resolve,reject)=>{
       worker.onerror=e=>reject(Error(e.message||'Could not start the map worker.'))
       worker.onmessageerror=()=>reject(Error('Could not receive the road network.'))
@@ -40,7 +41,7 @@ export async function region(request:Request,stage:LoadStage):Promise<Region>{
         else if('phase' in data)stage(data.phase)
         else resolve(data.district)
       }
-      worker.postMessage(request,[request.source,request.water.buffer])
+      worker.postMessage({source,water:waterInput},[source,waterInput instanceof Uint8Array?waterInput.buffer:waterInput])
     })
     return restore(result)
   }finally{
