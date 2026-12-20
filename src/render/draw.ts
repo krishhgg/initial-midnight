@@ -75,7 +75,7 @@ function meshPrepFlags(name:string){
 export class DrawList {
   pages:{vertex:GPUBuffer,indices:GPUBuffer}[]=[]
   instances:GPUBuffer
-  data=new Float32Array(stride*100000)
+  data=new Float32Array(stride*32768)
   table=new Map<string,Batch>()
   bounds=new Map<string,Sphere>()
   dynamic:Instance[]=[]
@@ -440,6 +440,7 @@ export class DrawList {
         }
         if(!run){queue.length=0;continue}
       }else list.push({first:this.count,n:queue.length,model:group})
+      this.ensureCapacity(this.count+queue.length)
       const out=this.data
       const checkAbove=aboveWater&&!(group.sections&&(shadow||secondary))
       for(let qi=0;qi<queue.length;qi++){
@@ -471,6 +472,17 @@ export class DrawList {
     }
     return list
   }
+  private ensureCapacity(needed:number){
+    const floats=needed*stride
+    if(floats<=this.data.length)return
+    let size=this.data.length
+    while(size<floats)size*=2
+    const next=new Float32Array(size)
+    next.set(this.data.subarray(0,this.count*stride))
+    this.data=next
+    this.instances.destroy()
+    this.instances=this.device.createBuffer({label:'Visible objects',size:this.data.byteLength,usage:GPUBufferUsage.VERTEX|GPUBufferUsage.COPY_DST})
+  }
   upload(){this.device.queue.writeBuffer(this.instances,0,this.data,0,this.count*stride)}
   reflection(draw:Draw):Draw{
     const model=draw.model.far??draw.model.reduced
@@ -482,12 +494,13 @@ export class DrawList {
       // Screen reflections use the smaller topology. Its vertices have
       // different addresses even though it shares the car's transform.
       const first=this.count
+      this.ensureCapacity(first+draw.n)
+      const buf=this.data
       this.count+=draw.n
-      if(this.count*stride>data.length)throw Error('Instance buffer exceeded')
-      data.copyWithin(first*stride,from,from+length)
+      buf.copyWithin(first*stride,from,from+length)
       for(let j=first*stride;j<this.count*stride;j+=stride){
-        data[j+3]=data[j+7]=data[j+11]=0
-        this.sheets?.index(data,j,data[j+22],model)
+        buf[j+3]=buf[j+7]=buf[j+11]=0
+        this.sheets?.index(buf,j,buf[j+22],model)
       }
       return {...draw,first,model}
     }

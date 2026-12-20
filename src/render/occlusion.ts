@@ -128,8 +128,11 @@ export class StreetOcclusion {
 // At each rounded grid vertex take the lowest corner of the four adjacent
 // terrain quads. Every point within one grid spacing is at least this high,
 // including both halves of the diagonal used for the rendered triangles.
-export type Relief={floor:Float32Array,stride:number,x0:number,z0:number,step:number}
-export function lowerBound(h:Float32Array,stride:number,x0:number,z0:number,step:number):Relief{
+export type Relief={floor?:Float32Array,raw?:Float32Array,stride:number,x0:number,z0:number,step:number}
+export function rawRelief(raw:Float32Array,stride:number,x0:number,z0:number,step:number):Relief{
+  return {raw,stride,x0,z0,step}
+}
+export function lowerBound(h:Float32Array,stride:number,x0:number,z0:number,step:number):Relief&{floor:Float32Array}{
   const floor=new Float32Array(h.length).fill(-2000)
   for(let i=stride+1;i<h.length-stride-1;i++){
     const t=i-stride,b=i+stride
@@ -152,24 +155,50 @@ export class TerrainOcclusion {
   project(eye:Vector3){
     // Restrict the test to the interior where the grid pitch is constant.
     if(!this.grid||eye.x< -3368||eye.x>2216||eye.z< -2504||eye.z>1064||eye.y>594||eye.y<6)return false
-    const {floor,stride,step,x0,z0}=this.grid
-    if(step<2.98)return false
+    const {floor,raw,stride,step,x0,z0}=this.grid
+    if(step<2.98||(!floor&&!raw))return false
     if(eye.x===this.x&&eye.y===this.y&&eye.z===this.z)return true
     const u=eye.x/step-x0+.5,v=eye.z/step-z0+.5
-    if(floor[(u|0)+stride*(v|0)]>eye.y-.08)return false
+    const sampleRaw=(idx:number)=>{
+      const h=raw!
+      if(idx<stride+1||idx>=h.length-stride-1)return -2000
+      const t=idx-stride,b=idx+stride
+      let m=h[t-1]
+      if(h[t]<m)m=h[t];if(h[t+1]<m)m=h[t+1]
+      if(h[idx-1]<m)m=h[idx-1];if(h[idx]<m)m=h[idx];if(h[idx+1]<m)m=h[idx+1]
+      if(h[b-1]<m)m=h[b-1];if(h[b]<m)m=h[b];if(h[b+1]<m)m=h[b+1]
+      return m
+    }
+    const atEye=floor?floor[(u|0)+stride*(v|0)]:sampleRaw((u|0)+stride*(v|0))
+    if(atEye>eye.y-.08)return false
     this.x=eye.x;this.y=eye.y;this.z=eye.z
     // Half a sector at 224 m is 1.38 m. Even at the farthest sample
     // each ray within the sector stays inside the surrounding four quads.
-    for(let i=0;i<sectors;i++){
-      let h=-1000,j=0
-      const a=stepX[i]/step,b=stepZ[i]/step
-      for(let k=0;k<stops.length;k++){
-        while(sampleRadii[j]<stops[k]){
-          const d=sampleRadii[j++]
-          const x=(u+a*d)|0,z=(v+b*d)|0
-          h=Math.max(h,(floor[x+z*stride]-eye.y-.138)/d)
+    if(floor){
+      for(let i=0;i<sectors;i++){
+        let h=-1000,j=0
+        const a=stepX[i]/step,b=stepZ[i]/step
+        for(let k=0;k<stops.length;k++){
+          while(sampleRadii[j]<stops[k]){
+            const d=sampleRadii[j++]
+            const x=(u+a*d)|0,z=(v+b*d)|0
+            h=Math.max(h,(floor[x+z*stride]-eye.y-.138)/d)
+          }
+          this.tangent[k*sectors+i]=h
         }
-        this.tangent[k*sectors+i]=h
+      }
+    }else{
+      for(let i=0;i<sectors;i++){
+        let h=-1000,j=0
+        const a=stepX[i]/step,b=stepZ[i]/step
+        for(let k=0;k<stops.length;k++){
+          while(sampleRadii[j]<stops[k]){
+            const d=sampleRadii[j++]
+            const x=(u+a*d)|0,z=(v+b*d)|0
+            h=Math.max(h,(sampleRaw(x+z*stride)-eye.y-.138)/d)
+          }
+          this.tangent[k*sectors+i]=h
+        }
       }
     }
     return true

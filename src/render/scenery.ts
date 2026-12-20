@@ -6,8 +6,6 @@ import type {Cluster} from './visibility'
 // Keep a compact copy for driving. Most of the objects are many kilometres
 // from the player, and a garbage collection must not walk every one.
 const cellWidth=6
-const metricWidth=10
-const shadeWidth=16
 const body=0xffff
 const casts=1<<16,reflection=1<<17,competition=1<<18,hasDeck=1<<19
 const detailShift=20
@@ -18,19 +16,64 @@ function item():Instance{
     max:0,min:0,cast:false,reflect:false,event:false,deck:undefined,detail:undefined,batch:undefined}
 }
 
+function classify(o:Instance){
+  const m=o.matrix.elements
+  let matMode=3
+  if(m[1]===0&&m[4]===0&&m[6]===0&&m[9]===0){
+    if(m[0]===1&&m[2]===0&&m[5]===1&&m[8]===0&&m[10]===1)matMode=0
+    else if(Math.fround(m[10])===Math.fround(m[0])&&Math.fround(m[8])===Math.fround(-m[2]))matMode=1
+    else matMode=2
+  }
+  const t0=Math.fround(o.tint[0]),t1=Math.fround(o.tint[1]),t2=Math.fround(o.tint[2])
+  const tintMode=t0===1&&t1===1&&t2===1?0:t0===t1&&t1===t2?1:2
+  const minMode=o.min===0?0:Math.fround(o.min)===o.min?1:2
+  const maxIsF32=Math.fround(o.max)===o.max?1:0
+  const d2=o.data[2]
+  const d2Mode=d2===0?0:d2===o.max?1:Math.fround(d2)===d2?2:3
+  const hasD0=Math.fround(o.data[0])!==0?1:0
+  const hasD1=Math.fround(o.data[1])!==0?1:0
+  const hasD3=Math.fround(o.data[3])!==0?1:0
+  const cxEq=o.sphere.center.x===m[12]?1:0
+  const czEq=o.sphere.center.z===m[14]?1:0
+  const f=matMode|(tintMode<<2)|(minMode<<4)|(maxIsF32<<6)|(d2Mode<<7)|(hasD0<<9)|(hasD1<<10)|(hasD3<<11)|(cxEq<<12)|(czEq<<13)
+  const n64=7-cxEq-czEq+(minMode===2?1:0)+(maxIsF32?0:1)+(d2Mode===3?1:0)
+  const n32=(matMode===0?0:matMode===1?3:matMode===2?5:9)+(tintMode===0?0:tintMode===1?1:3)+
+    (minMode===1?1:0)+maxIsF32+(d2Mode===2?1:0)+hasD0+hasD1+hasD3
+  return {f,n64,n32}
+}
+
 export function packScenery(clusters:Cluster[]){
   const names:string[]=[]
   const decks=new Map<number,Instance['deck']>()
   const n=clusters.length
   const cells=new Float64Array(n*cellWidth)
   const offset=new Uint32Array(n+1)
+  const f64Offset=new Uint32Array(n+1)
+  const f32Offset=new Uint32Array(n+1)
   const flags=new Uint8Array(n)
-  const total=clusters.reduce((sum,c)=>sum+c.objects.length,0)
+  let total=0
+  for(let i=0;i<n;i++)total+=clusters[i].objects.length
   const key=new Uint32Array(total)
-  const metric=new Float64Array(total*metricWidth)
-  const shade=new Float32Array(total*shadeWidth)
+  const fmt=new Uint16Array(total)
+  let total64=0,total32=0,j=0
+  for(let i=0;i<n;i++){
+    f64Offset[i]=total64
+    f32Offset[i]=total32
+    const objs=clusters[i].objects
+    for(let k=0;k<objs.length;k++){
+      const c=classify(objs[k])
+      fmt[j++]=c.f
+      total64+=c.n64
+      total32+=c.n32
+    }
+  }
+  f64Offset[n]=total64
+  f32Offset[n]=total32
+  const f64=new Float64Array(total64)
+  const f32=new Float32Array(total32)
   const ids=new Map<string,number>()
-  let j=0
+  let p64=0,p32=0
+  j=0
   for(let i=0;i<n;i++){
     const cell=clusters[i],h=i*cellWidth,s=cell.bounds
     s.center.toArray(cells,h)
@@ -50,25 +93,34 @@ export function packScenery(clusters:Cluster[]){
       key[j]=id|(o.cast?casts:0)|(o.reflect?reflection:0)|(o.event?competition:0)|
         (o.deck?hasDeck:0)|((o.detail??0)<<detailShift)
       if(o.deck)decks.set(j,o.deck)
-      // CPU distances and tree thresholds retain double precision. The
-      // remaining components are consumed directly by a float32 buffer.
-      const v=j*metricWidth,q=j*shadeWidth,m=o.matrix.elements
-      o.sphere.center.toArray(metric,v)
-      metric[v+3]=o.sphere.radius
-      metric[v+4]=o.min
-      metric[v+5]=o.max
-      metric[v+6]=m[12]
-      metric[v+7]=m[13]
-      metric[v+8]=m[14]
-      metric[v+9]=o.data[2]
-      for(let k=0;k<9;k++)shade[q+k]=m[axes[k]]
-      for(let k=0;k<3;k++)shade[q+9+k]=o.tint[k]
-      for(let k=0;k<4;k++)shade[q+12+k]=o.data[k]
-      j++
+      const f=fmt[j++],m=o.matrix.elements
+      const c=o.sphere.center
+      if(!(f&4096))f64[p64++]=c.x
+      f64[p64++]=c.y
+      if(!(f&8192))f64[p64++]=c.z
+      f64[p64++]=o.sphere.radius
+      f64[p64++]=m[12];f64[p64++]=m[13];f64[p64++]=m[14]
+      const minMode=(f>>4)&3,maxIsF32=(f>>6)&1,d2Mode=(f>>7)&3
+      if(minMode===2)f64[p64++]=o.min
+      if(!maxIsF32)f64[p64++]=o.max
+      if(d2Mode===3)f64[p64++]=o.data[2]
+      const matMode=f&3
+      if(matMode===1){f32[p32++]=m[0];f32[p32++]=m[2];f32[p32++]=m[5]}
+      else if(matMode===2){f32[p32++]=m[0];f32[p32++]=m[2];f32[p32++]=m[5];f32[p32++]=m[8];f32[p32++]=m[10]}
+      else if(matMode===3){for(let k=0;k<9;k++)f32[p32++]=m[axes[k]]}
+      const tintMode=(f>>2)&3
+      if(tintMode===1){f32[p32++]=o.tint[0]}
+      else if(tintMode===2){f32[p32++]=o.tint[0];f32[p32++]=o.tint[1];f32[p32++]=o.tint[2]}
+      if(minMode===1)f32[p32++]=o.min
+      if(maxIsF32)f32[p32++]=o.max
+      if(d2Mode===2)f32[p32++]=o.data[2]
+      if(f&512)f32[p32++]=o.data[0]
+      if(f&1024)f32[p32++]=o.data[1]
+      if(f&2048)f32[p32++]=o.data[3]
     }
   }
   offset[n]=j
-  return {cells,offset,flags,key,metric,shade,names,decks}
+  return {cells,offset,f64Offset,f32Offset,flags,key,fmt,f64,f32,names,decks}
 }
 export type PackedScenery=ReturnType<typeof packScenery>
 
@@ -98,37 +150,60 @@ export class Scenery {
   }
   private read(i:number){
     const cell=this.unused.pop()??{bounds:new Sphere(),range:0,shadow:false,probe:false,objects:[] as Instance[]}
-    const h=i*cellWidth
-    cell.bounds.center.fromArray(this.data.cells,h)
-    cell.bounds.radius=this.data.cells[h+3]
-    cell.range=this.data.cells[h+4]
-    cell.shadow=(this.data.flags[i]&1)!==0
-    cell.probe=(this.data.flags[i]&2)!==0
-    for(let j=this.data.offset[i];j<this.data.offset[i+1];j++){
+    const d=this.data,h=i*cellWidth
+    cell.bounds.center.fromArray(d.cells,h)
+    cell.bounds.radius=d.cells[h+3]
+    cell.range=d.cells[h+4]
+    cell.shadow=(d.flags[i]&1)!==0
+    cell.probe=(d.flags[i]&2)!==0
+    const f64=d.f64,f32=d.f32
+    let p64=d.f64Offset[i],p32=d.f32Offset[i]
+    for(let j=d.offset[i],end=d.offset[i+1];j<end;j++){
       const o=this.free.pop()??item()
-      const tag=this.data.key[j],v=j*metricWidth,q=j*shadeWidth,id=tag&body
-      o.mesh=this.data.names[id]
+      const tag=d.key[j],f=d.fmt[j],id=tag&body
+      o.mesh=d.names[id]
       o.batch=this.batches?.[id]
       o.cast=!!(tag&casts)
       o.reflect=!!(tag&reflection)
       o.event=!!(tag&competition)
-      o.deck=tag&hasDeck?this.data.decks.get(j):undefined
+      o.deck=tag&hasDeck?d.decks.get(j):undefined
       const level=tag>>detailShift
       o.detail=level===1?1:level===2?2:undefined
-      o.sphere.center.fromArray(this.data.metric,v)
-      o.sphere.radius=this.data.metric[v+3]
-      o.min=this.data.metric[v+4]
-      o.max=this.data.metric[v+5]
+      const cx=f&4096?0:f64[p64++]
+      const cy=f64[p64++]
+      const cz=f&8192?0:f64[p64++]
+      o.sphere.radius=f64[p64++]
       const m=o.matrix.elements
-      m[12]=this.data.metric[v+6]
-      m[13]=this.data.metric[v+7]
-      m[14]=this.data.metric[v+8]
-      for(let k=0;k<9;k++)m[axes[k]]=this.data.shade[q+k]
-      for(let k=0;k<3;k++)o.tint[k]=this.data.shade[q+9+k]
-      o.data[0]=this.data.shade[q+12]
-      o.data[1]=this.data.shade[q+13]
-      o.data[2]=this.data.metric[v+9]
-      o.data[3]=this.data.shade[q+15]
+      const mx=f64[p64++],my=f64[p64++],mz=f64[p64++]
+      m[12]=mx;m[13]=my;m[14]=mz
+      o.sphere.center.set(f&4096?mx:cx,cy,f&8192?mz:cz)
+      const minMode=(f>>4)&3,maxIsF32=(f>>6)&1,d2Mode=(f>>7)&3
+      o.min=minMode===2?f64[p64++]:0
+      o.max=maxIsF32?0:f64[p64++]
+      let d2=d2Mode===3?f64[p64++]:0
+      const matMode=f&3
+      if(matMode===0){
+        m[0]=1;m[1]=0;m[2]=0;m[4]=0;m[5]=1;m[6]=0;m[8]=0;m[9]=0;m[10]=1
+      }else if(matMode===1){
+        const a=f32[p32++],b=f32[p32++]
+        m[0]=a;m[1]=0;m[2]=b;m[4]=0;m[5]=f32[p32++];m[6]=0;m[8]=-b;m[9]=0;m[10]=a
+      }else if(matMode===2){
+        m[0]=f32[p32++];m[1]=0;m[2]=f32[p32++];m[4]=0;m[5]=f32[p32++];m[6]=0;m[8]=f32[p32++];m[9]=0;m[10]=f32[p32++]
+      }else{
+        for(let k=0;k<9;k++)m[axes[k]]=f32[p32++]
+      }
+      const tintMode=(f>>2)&3
+      if(tintMode===0){o.tint[0]=1;o.tint[1]=1;o.tint[2]=1}
+      else if(tintMode===1){const t=f32[p32++];o.tint[0]=t;o.tint[1]=t;o.tint[2]=t}
+      else{o.tint[0]=f32[p32++];o.tint[1]=f32[p32++];o.tint[2]=f32[p32++]}
+      if(minMode===1)o.min=f32[p32++]
+      if(maxIsF32)o.max=f32[p32++]
+      if(d2Mode===1)d2=o.max
+      else if(d2Mode===2)d2=f32[p32++]
+      o.data[0]=f&512?f32[p32++]:0
+      o.data[1]=f&1024?f32[p32++]:0
+      o.data[2]=d2
+      o.data[3]=f&2048?f32[p32++]:0
       cell.objects.push(o)
     }
     return cell

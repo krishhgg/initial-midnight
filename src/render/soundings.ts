@@ -22,9 +22,15 @@ export function locate(x:number,z:number){
   const t=basins[n]
   return chartIndex(n,Math.floor((x-t.x)/t.pitch),Math.floor((z-t.z)/t.pitch))
 }
+export function depthOnly(b:Uint8Array){
+  const n=b.length>>>2,out=new Uint8Array(n)
+  for(let i=0;i<n;i++)out[i]=b[i<<2]
+  return out
+}
 export function depthAt(b:Uint8Array,x:number,z:number){
   const k=locate(x,z)
-  return k>=0?b[k]/20:0
+  if(k<0)return 0
+  return (b.length===sheet*sheet?b[k>>>2]:b[k])/20
 }
 export function clearance(b:Uint8Array,x:number,z:number){
   const k=locate(x,z)

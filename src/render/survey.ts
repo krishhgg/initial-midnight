@@ -27,7 +27,7 @@ export interface District {
   survey:Survey
   meshes:World['meshes']
   lights:World['lights']
-  relief:NonNullable<World['relief']>
+  relief:{stride:number,x0:number,z0:number,step:number}
   heights:NonNullable<World['heights']>
   horizon:World['horizon']
   vents:Shape[]
@@ -64,7 +64,8 @@ export function finish(world:World,water:WaterBytes):District{
   const blocks=new StreetOcclusion(world).blocks
   const placement=packScenery(new Neighborhood(objects).clusters)
   const survey={placement,blocks,birds,field,glass}
-  return {meshes,lights,horizon,survey,water,relief:world.relief!,heights:world.heights!,vents:plumes}
+  const {stride,x0,z0,step}=world.relief!
+  return {meshes,lights,horizon,survey,water,relief:{stride,x0,z0,step},heights:world.heights!,vents:plumes}
 }
 
 export function transfer(site:District){
@@ -78,7 +79,7 @@ export function transfer(site:District){
     add(m.vertices);add(m.indices);add(m.sweep);add(m.windshield);add(m.shell)
   }
   for(const v of Object.values(site.survey.placement))if(ArrayBuffer.isView(v))add(v)
-  add(site.heights);add(site.horizon);add(site.relief.floor)
+  add(site.heights);add(site.horizon)
   add(site.survey.field);add(site.survey.glass);add(site.water)
   return Array.from(buffers)
 }

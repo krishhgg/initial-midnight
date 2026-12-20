@@ -2,7 +2,7 @@ import {facadeBuffer} from './cityglass'
 import type {Region} from './region'
 import type {Survey} from './survey'
 import {WaterCoverage,WaterView,margin,spectrum} from './water-view'
-import {sheet} from './soundings'
+import {depthOnly,sheet} from './soundings'
 import {Flock} from './birds'
 import {Mirrors,mirrorHeight,mirrorWidth} from './mirrors'
 import {Headlamps} from './headlights'
@@ -19,7 +19,7 @@ import { type Vehicle } from '../sim/dynamics'
 import type { Weather } from '../sim/weather'
 import { clamp,smooth } from '../sim/math'
 import {lightStorage,movingLights} from './illumination'
-import { bladeData,transform,white,type World } from './mesh'
+import { bladeData,releaseStorage,transform,white,type World } from './mesh'
 import {atmosphere} from './atmosphere'
 import {TrackMap} from './tracks'
 import type { Effects } from './effects'
@@ -187,9 +187,10 @@ export class Renderer {
     this.list=new DrawList(device,world,survey)
     const sheets=this.list.sheets=new SheetCache(this.list,pipes.sheets)
     this.coverage=new WaterCoverage(device)
-    this.waterView=new WaterView(water,assets.shoreline,world.ground)
     const bottom=device.createTexture({label:'Water depth and river flow',size:[sheet,sheet],format:'rgba8unorm',usage:GPUTextureUsage.COPY_DST|GPUTextureUsage.TEXTURE_BINDING})
     device.queue.writeTexture({texture:bottom},water,{bytesPerRow:sheet*4},[sheet,sheet])
+    this.waterView=new WaterView(depthOnly(water),assets.shoreline,world.ground)
+    if(survey)releaseStorage(water)
     this.bed=bottom.createView()
     const storage=lightStorage(device,world)
     this.air=device.createTexture({label:'Scattered light and transmission',size:[192,112,64],format:hdrFormat,dimension:'3d',

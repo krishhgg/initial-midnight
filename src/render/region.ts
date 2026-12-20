@@ -18,7 +18,7 @@ function restore(site:District):Region{
     m.bounds=new Sphere(new Vector3(x,y,z),m.bounds.radius)
   }
   const world=new World(meshes,horizon)
-  world.relief=relief
+  world.relief={...relief,raw:heights}
   world.ground=elevationGrid(heights).sample
   world.lights=lights
   plumes.splice(0,plumes.length,...vents)

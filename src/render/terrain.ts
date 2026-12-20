@@ -1,6 +1,6 @@
 import {grid,elevationGrid} from './height-grid'
 import {railClearing} from '../sim/megane'
-import {lowerBound} from './occlusion'
+import {rawRelief} from './occlusion'
 import {riparian} from './riverbank'
 import {calderaIsles} from './islands'
 import {onLot} from '../sim/parcels'
@@ -24,7 +24,7 @@ function ground(world:World){
     for(let i=-west;i<=nx;i++)h[i+row]=elevation(east(i),z)
   }
   gradePlots(step,(i,j)=>h[index(i,j)],(i,j,y)=>{h[index(i,j)]=y})
-  world.relief=lowerBound(h,W,-west,-north,step)
+  world.relief=rawRelief(h,W,-west,-north,step)
   const {height,sample}=elevationGrid(h)
   world.heights=h
   world.ground=sample
