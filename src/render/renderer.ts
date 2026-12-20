@@ -67,15 +67,17 @@ export type Frame={
   lamps:number,drivers:Motorist[],race?:CourseState,rivalPaint?:string,still?:boolean,garage?:boolean,photo?:boolean,cockpit?:boolean,hood?:boolean,quality:number,scale:number,effects?:Effects
 }
 export async function graphics(canvas:HTMLCanvasElement,prepare:()=>Promise<Region>,onError:(s:string)=>void){
-  const adapter=await navigator.gpu?.requestAdapter({powerPreference:'high-performance'})
+  const gpu=navigator.gpu
   const context=canvas.getContext('webgpu')
-  if(!adapter||!context)throw Error('WebGPU is unavailable. Use a current desktop browser with hardware acceleration enabled on HTTPS or localhost.')
+  if(!gpu||!context)throw Error('WebGPU is unavailable. Use a current desktop browser with hardware acceleration enabled on HTTPS or localhost.')
+  const map=prepare()
+  const adapter=await gpu.requestAdapter({powerPreference:'high-performance'})
+  if(!adapter){map.catch(()=>{});throw Error('WebGPU is unavailable. Use a current desktop browser with hardware acceleration enabled on HTTPS or localhost.')}
   const device=await adapter.requestDevice()
   device.lost.then(e=>{if(e.reason!=='destroyed')onError('The graphics device stopped. Reload the game to reconnect. '+e.message)})
   device.addEventListener('uncapturederror',e=>{console.error(e.error.message);onError(e.error.message)})
-  const format=navigator.gpu.getPreferredCanvasFormat()
+  const format=gpu.getPreferredCanvasFormat()
   context.configure({device,format,alphaMode:'opaque'})
-  const map=prepare()
   const [pipes,{world,water,survey},assets]=await Promise.all([programs(device,format),map,textureBank(device,map)])
   return new Renderer(device,context,canvas,world,water,pipes,assets,survey)
 }

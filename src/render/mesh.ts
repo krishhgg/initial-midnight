@@ -1,4 +1,4 @@
-import {readArchive} from './unpack'
+import {base122Stream,base64Stream,readArchive,urlStream} from './unpack'
 import type {Relief} from './occlusion'
 import { BufferGeometry, Euler, Matrix4, Quaternion, Sphere, Vector3 } from 'three'
 import type { XYZ } from '../sim/math'
@@ -50,104 +50,30 @@ export function meshData(name:string,vertices:Uint8Array,indices:Uint32Array):Me
 }
 
 declare global {interface Window { KASANE_MESH?:string, KASANE_MESH_LEN?:number }}
-const b122Illegal=[0,10,13,34,60,92]
-function decodeMesh(source:string){
-  const bytes=Uint8Array as typeof Uint8Array&{fromBase64?:(s:string)=>Uint8Array<ArrayBuffer>}
-  if(bytes.fromBase64)return bytes.fromBase64(source)
-  // Older browsers can decode in aligned blocks without allocating a
-  // temporary array of millions of boxed characters.
-  const output=new Uint8Array(source.length/4*3-(source.endsWith('==')?2:source.endsWith('=')?1:0))
-  const block=65536
-  for(let start=0;start<source.length;start+=block){
-    const piece=atob(source.slice(start,start+block))
-    for(let i=0;i<piece.length;i++)output[start*3/4+i]=piece.charCodeAt(i)
-  }
-  return output
-}
 declare const __KASANE_PARTS__:string[]
 declare const __KASANE_BYTES__:number
-export function compressedLibrary(progress?:(p:number)=>void){
+export type LibrarySource =
+  | {kind:'b122',encoded:string,totalBytes:number}
+  | {kind:'b64',encoded:string}
+  | {kind:'urls',urls:string[],total:number}
+
+export function librarySource():LibrarySource{
   if(window.KASANE_MESH){
     const encoded=window.KASANE_MESH,totalBytes=window.KASANE_MESH_LEN
     delete window.KASANE_MESH
     delete window.KASANE_MESH_LEN
-    if(totalBytes!==undefined){
-      let i=0,o=0,cur=0,bits=0
-      return new ReadableStream<Uint8Array<ArrayBuffer>>({
-        pull(controller){
-          if(i>=encoded.length||o>=totalBytes){controller.close();return}
-          const end=Math.min(i+1024*1024,encoded.length)
-          const buf=new Uint8Array(Math.min(totalBytes-o,(end-i)*2+2))
-          let w=0
-          for(;i<end;i++){
-            const cp=encoded.charCodeAt(i)
-            if(cp<0x80){
-              cur=(cur<<7)|cp;bits+=7
-              if(bits>=8&&o<totalBytes){bits-=8;buf[w++]=(cur>>>bits)&255;o++}
-            }else if(cp<0x380){
-              const v=cp-0x80
-              cur=(cur<<7)|b122Illegal[v>>7];bits+=7
-              if(bits>=8&&o<totalBytes){bits-=8;buf[w++]=(cur>>>bits)&255;o++}
-              cur=(cur<<7)|(v&0x7f);bits+=7
-              if(bits>=8&&o<totalBytes){bits-=8;buf[w++]=(cur>>>bits)&255;o++}
-            }else{
-              cur=(cur<<7)|b122Illegal[cp-0x380];bits+=7
-              if(bits>=8&&o<totalBytes){bits-=8;buf[w++]=(cur>>>bits)&255;o++}
-            }
-          }
-          controller.enqueue(w===buf.length?buf:buf.subarray(0,w))
-          progress?.(o/totalBytes)
-        }
-      })
-    }
-    let i=0
-    return new ReadableStream<Uint8Array<ArrayBuffer>>({
-      pull(controller){
-        if(i===encoded.length){controller.close();return}
-        const j=Math.min(i+1024*1024,encoded.length)
-        controller.enqueue(decodeMesh(encoded.slice(i,j)))
-        i=j
-        progress?.(i/encoded.length)
-      }
-    })
+    return totalBytes!==undefined?{kind:'b122',encoded,totalBytes}:{kind:'b64',encoded}
   }
   const paths=typeof __KASANE_PARTS__==='undefined'?['./kasane.mesh']:__KASANE_PARTS__
-  const abort=new AbortController()
-  let loaded=0,total=typeof __KASANE_BYTES__==='undefined'?0:__KASANE_BYTES__
-  let next=0
-  let current:ReadableStreamDefaultReader<Uint8Array<ArrayBuffer>>|undefined
-  const pending:Promise<Response|null>[]=[]
-  // Prefetch at most two slices ahead. Pass through each slice in order
-  // as the decoder consumes it, even on hosts without HTTP range support.
-  function queue(){
-    if(next<paths.length)pending.push(fetch(paths[next++],{signal:abort.signal}).catch(()=>null))
-  }
-  return new ReadableStream<Uint8Array<ArrayBuffer>>({
-    start(){queue();queue();queue()},
-    async pull(controller){
-      if(!current){
-        if(!pending.length){controller.close();return}
-        const response=await pending.shift()
-        if(!response?.ok||!response.body){
-          abort.abort()
-          throw Error('Could not load the model library. Check the site files and reload.')
-        }
-        if(!total)total=Number(response.headers.get('content-length'))
-        current=response.body.getReader()
-      }
-      const part=await current.read()
-      if(!part.done){
-        loaded+=part.value.byteLength
-        if(total)progress?.(Math.min(1,loaded/total))
-        controller.enqueue(part.value)
-        return
-      }
-      current.releaseLock()
-      current=undefined
-      queue()
-    },
-    cancel(){abort.abort()}
-  })
+  const total=typeof __KASANE_BYTES__==='undefined'?0:__KASANE_BYTES__
+  const base=typeof location==='undefined'?undefined:location.href
+  return {kind:'urls',urls:base?paths.map(p=>new URL(p,base).href):paths,total}
+}
+
+export function compressedLibrary(progress?:(p:number)=>void,desc=librarySource()){
+  if(desc.kind==='b122')return base122Stream(desc.encoded,desc.totalBytes,progress)
+  if(desc.kind==='b64')return base64Stream(desc.encoded,progress)
+  return urlStream(desc.urls,desc.total,progress)
 }
 export function library(progress?:(p:number)=>void){return loadLibrary(compressedLibrary(progress))}
 

@@ -1,9 +1,12 @@
 import Builder from './assemble.worker?worker&inline'
+import Unpacker from './unpack.worker?worker&inline'
 import {Sphere,Vector3} from 'three'
-import {World} from './mesh'
+import {compressedLibrary,World,type LibrarySource} from './mesh'
 import {plumes} from './onsen'
 import {elevationGrid} from './height-grid'
-import type {Request,Response,District,Survey,LoadStage,WaterBytes} from './survey'
+import type {Response,District,Survey,LoadStage,WaterBytes} from './survey'
+import type {UnpackRequest,WaterSource} from './unpack.worker'
+import type {WorkerMessage} from './assemble.worker'
 
 export interface Region {
   world:World
@@ -25,15 +28,32 @@ function restore(site:District):Region{
   return {world,water,survey}
 }
 
-export async function region(source:Request['source'],water:Request['water']|Promise<Request['water']>,stage:LoadStage):Promise<Region>{
+export async function region(source:LibrarySource,chartUrl:string,stage:LoadStage,progress?:(p:number)=>void):Promise<Region>{
   if(import.meta.env.DEV&&new URLSearchParams(location.search).has('inspect')){
     const {assemble}=await import('./survey')
-    return await assemble({source,water:await water},stage)
+    const r=await fetch(chartUrl)
+    if(!r.ok||!r.body)throw Error('Could not load the shoreline data.')
+    return await assemble({source:compressedLibrary(progress,source),water:r.body as ReadableStream<Uint8Array<ArrayBuffer>>},stage)
   }
+  const cores=typeof navigator!=='undefined'&&navigator.hardwareConcurrency?navigator.hardwareConcurrency:4
+  const lanes=Math.min(4,Math.max(1,Math.floor(cores/2)))
+  const unpacker=new Unpacker()
   const worker=new Builder()
+  const helpers:Worker[]=[]
   try{
-    const waterInput=await water
-    const result=await new Promise<District>((resolve,reject)=>{
+    const libChannel=new MessageChannel()
+    const stripePorts:MessagePort[]=[]
+    for(let lane=1;lane<lanes;lane++){
+      const ch=new MessageChannel()
+      const h=new Builder()
+      helpers.push(h)
+      stripePorts.push(ch.port2)
+      h.onmessage=({data}:{data:{done?:true,failure?:string}})=>{if(data.done||data.failure)h.terminate()}
+      h.postMessage({kind:'stripe',lane,lanes,port:ch.port1} satisfies WorkerMessage,[ch.port1])
+    }
+    let fail!: (error:Error)=>void
+    const result=new Promise<District>((resolve,reject)=>{
+      fail=reject
       worker.onerror=e=>reject(Error(e.message||'Could not start the map worker.'))
       worker.onmessageerror=()=>reject(Error('Could not receive the road network.'))
       worker.onmessage=({data}:MessageEvent<Response>)=>{
@@ -41,10 +61,33 @@ export async function region(source:Request['source'],water:Request['water']|Pro
         else if('phase' in data)stage(data.phase)
         else resolve(data.district)
       }
-      worker.postMessage({source,water:waterInput},[source,waterInput instanceof Uint8Array?waterInput.buffer:waterInput])
+      worker.postMessage(
+        {kind:'build',lanes,libraryPort:libChannel.port2,stripePorts} satisfies WorkerMessage,
+        [libChannel.port2,...stripePorts]
+      )
     })
-    return restore(result)
+    for(const h of helpers)h.onerror=e=>fail(Error(e.message||'Could not compute terrain heights.'))
+    unpacker.onerror=e=>fail(Error(e.message||'Could not unpack the model library.'))
+    unpacker.onmessage=({data}:{data:{progress?:number,done?:true,failure?:string}})=>{
+      if(data.progress!==undefined)progress?.(data.progress)
+      else if(data.done||data.failure)unpacker.terminate()
+    }
+    let water:WaterSource
+    const transferables:Transferable[]=[libChannel.port1]
+    if(chartUrl.startsWith('blob:')||chartUrl.startsWith('data:')){
+      const r=await fetch(chartUrl)
+      if(!r.ok)throw Error('Could not load the shoreline data.')
+      const buf=await r.arrayBuffer()
+      water={kind:'bytes',data:buf}
+      transferables.push(buf)
+    }else{
+      water={kind:'url',url:new URL(chartUrl,location.href).href}
+    }
+    unpacker.postMessage({source,water,port:libChannel.port1} satisfies UnpackRequest,transferables)
+    return restore(await result)
   }finally{
+    unpacker.terminate()
     worker.terminate()
+    for(const h of helpers)h.terminate()
   }
 }

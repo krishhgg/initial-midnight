@@ -16,12 +16,44 @@ import { Geometry, transform, type Surface, up, type World, xyz } from './mesh'
 const TERRAIN:Surface=[0x62703c,7,.95]
 const ROCK:Surface=[0x77705e,26,.92]
 const WATER:Surface=[0x284f56,12,.135,.16]
-function ground(world:World){
+export function elevationStripe(lane:number,lanes:number){
+  const {nx,nz,north,west,W,axis,east}=grid
+  const total=north+nz+1
+  let rows=0
+  for(let r=0;r<total;r++)if(((r>>>4)%lanes)===lane)rows++
+  const out=new Float32Array(rows*W)
+  let o=0
+  for(let r=0;r<total;r++){
+    if(((r>>>4)%lanes)!==lane)continue
+    const z=axis(r-north),row=o*W+west
+    for(let i=-west;i<=nx;i++)out[i+row]=elevation(east(i),z)
+    o++
+  }
+  return out
+}
+export function stitchElevations(stripes:Float32Array[],lanes:number){
+  const {nz,north,W}=grid
+  const total=north+nz+1
+  const h=new Float32Array(W*total)
+  const cursor=new Int32Array(lanes)
+  for(let r=0;r<total;r++){
+    const lane=(r>>>4)%lanes
+    const srcRow=cursor[lane]++
+    h.set(stripes[lane].subarray(srcRow*W,(srcRow+1)*W),r*W)
+  }
+  return h
+}
+function ground(world:World,precomputed?:Float32Array){
   const {step,block,nx,nz,north,west,W,axis,east,index}=grid
-  const h=new Float32Array(W*(north+nz+1))
-  for(let j=-north;j<=nz;j++){
-    const z=axis(j),row=(j+north)*W+west
-    for(let i=-west;i<=nx;i++)h[i+row]=elevation(east(i),z)
+  let h:Float32Array
+  if(precomputed){
+    h=precomputed
+  }else{
+    h=new Float32Array(W*(north+nz+1))
+    for(let j=-north;j<=nz;j++){
+      const z=axis(j),row=(j+north)*W+west
+      for(let i=-west;i<=nx;i++)h[i+row]=elevation(east(i),z)
+    }
   }
   gradePlots(step,(i,j)=>h[index(i,j)],(i,j,y)=>{h[index(i,j)]=y})
   world.relief=rawRelief(h,W,-west,-north,step)
@@ -255,9 +287,9 @@ function water(world:World){
   shiro(world)
   riparian(world)
 }
-export function terrain(world:World){
+export function terrain(world:World,heights?:Float32Array){
   peaks(world)
-  ground(world)
+  ground(world,heights)
   water(world)
 }
 

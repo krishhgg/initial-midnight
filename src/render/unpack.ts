@@ -2,15 +2,21 @@
 // into four byte planes. Reconstruct the exact WebGPU layout, including
 // the low bits of floating point coordinates and signed zeros.
 export function verticesFromLayers(source:Uint8Array,output:Uint32Array){
-  const count=output.length/8
+  const count=output.length>>>3
+  const c1=count,c2=count*2,c3=count*3,c4=count*4,end=output.length
   for(let lane=0;lane<8;lane++){
-    let prev=0,k=lane*4*count
-    const xored=lane>=3&&lane<=5
-    for(let i=lane;i<output.length;i+=8,k++){
-      const v=source[k]|(source[k+count]<<8)|(source[k+2*count]<<16)|(source[k+3*count]<<24)
-      const step=(v>>>1)^-(v&1)
-      prev=xored?prev^v:(prev+step)|0
-      output[i]=prev
+    let prev=0,k=lane*c4
+    if(lane>=3&&lane<=5){
+      for(let i=lane;i<end;i+=8,k++){
+        prev^=source[k]|(source[k+c1]<<8)|(source[k+c2]<<16)|(source[k+c3]<<24)
+        output[i]=prev
+      }
+    }else{
+      for(let i=lane;i<end;i+=8,k++){
+        const v=source[k]|(source[k+c1]<<8)|(source[k+c2]<<16)|(source[k+c3]<<24)
+        prev=(prev+((v>>>1)^-(v&1)))|0
+        output[i]=prev
+      }
     }
   }
 }
@@ -90,4 +96,96 @@ export async function readArchive(source:ReadableStream<Uint8Array<ArrayBuffer>>
   }finally{
     input.releaseLock()
   }
+}
+
+const b122Illegal=[0,10,13,34,60,92]
+function decodeBase64(source:string){
+  const bytes=Uint8Array as typeof Uint8Array&{fromBase64?:(s:string)=>Uint8Array<ArrayBuffer>}
+  if(bytes.fromBase64)return bytes.fromBase64(source)
+  const output=new Uint8Array(source.length/4*3-(source.endsWith('==')?2:source.endsWith('=')?1:0))
+  const block=65536
+  for(let start=0;start<source.length;start+=block){
+    const piece=atob(source.slice(start,start+block))
+    for(let i=0;i<piece.length;i++)output[start*3/4+i]=piece.charCodeAt(i)
+  }
+  return output
+}
+
+export function base122Stream(encoded:string,totalBytes:number,progress?:(p:number)=>void){
+  let i=0,o=0,cur=0,bits=0
+  return new ReadableStream<Uint8Array<ArrayBuffer>>({
+    pull(controller){
+      if(i>=encoded.length||o>=totalBytes){controller.close();return}
+      const end=Math.min(i+1024*1024,encoded.length)
+      const buf=new Uint8Array(Math.min(totalBytes-o,(end-i)*2+2))
+      let w=0
+      for(;i<end;i++){
+        const cp=encoded.charCodeAt(i)
+        if(cp<0x80){
+          cur=(cur<<7)|cp;bits+=7
+          if(bits>=8&&o<totalBytes){bits-=8;buf[w++]=(cur>>>bits)&255;o++}
+        }else if(cp<0x380){
+          const v=cp-0x80
+          cur=(cur<<7)|b122Illegal[v>>7];bits+=7
+          if(bits>=8&&o<totalBytes){bits-=8;buf[w++]=(cur>>>bits)&255;o++}
+          cur=(cur<<7)|(v&0x7f);bits+=7
+          if(bits>=8&&o<totalBytes){bits-=8;buf[w++]=(cur>>>bits)&255;o++}
+        }else{
+          cur=(cur<<7)|b122Illegal[cp-0x380];bits+=7
+          if(bits>=8&&o<totalBytes){bits-=8;buf[w++]=(cur>>>bits)&255;o++}
+        }
+      }
+      controller.enqueue(w===buf.length?buf:buf.subarray(0,w))
+      progress?.(o/totalBytes)
+    }
+  })
+}
+
+export function base64Stream(encoded:string,progress?:(p:number)=>void){
+  let i=0
+  return new ReadableStream<Uint8Array<ArrayBuffer>>({
+    pull(controller){
+      if(i===encoded.length){controller.close();return}
+      const j=Math.min(i+1024*1024,encoded.length)
+      controller.enqueue(decodeBase64(encoded.slice(i,j)))
+      i=j
+      progress?.(i/encoded.length)
+    }
+  })
+}
+
+export function urlStream(paths:string[],total=0,progress?:(p:number)=>void){
+  const abort=new AbortController()
+  let loaded=0,next=0
+  let current:ReadableStreamDefaultReader<Uint8Array<ArrayBuffer>>|undefined
+  const pending:Promise<Response|null>[]=[]
+  function queue(){
+    if(next<paths.length)pending.push(fetch(paths[next++],{signal:abort.signal}).catch(()=>null))
+  }
+  return new ReadableStream<Uint8Array<ArrayBuffer>>({
+    start(){queue();queue();queue()},
+    async pull(controller){
+      if(!current){
+        if(!pending.length){controller.close();return}
+        const response=await pending.shift()
+        if(!response?.ok||!response.body){
+          abort.abort()
+          throw Error('Could not load the model library. Check the site files and reload.')
+        }
+        if(!total)total=Number(response.headers.get('content-length'))
+        current=response.body.getReader()
+      }
+      const part=await current.read()
+      if(!part.done){
+        loaded+=part.value.byteLength
+        if(total)progress?.(Math.min(1,loaded/total))
+        controller.enqueue(part.value)
+        return
+      }
+      current.releaseLock()
+      current=undefined
+      queue()
+    },
+    cancel(){abort.abort()}
+  })
 }

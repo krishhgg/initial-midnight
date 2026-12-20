@@ -1,4 +1,4 @@
-import {loadLibrary,World,type Shape} from './mesh'
+import {loadLibrary,World,type MeshData,type Shape} from './mesh'
 import {StreetOcclusion} from './occlusion'
 import {Flock,type BirdData} from './birds'
 import {makeField} from './skylight'
@@ -43,16 +43,20 @@ async function resolveWater(water:Request['water']):Promise<WaterBytes>{
   return bytes
 }
 
-export async function assemble(request:Request,stage:LoadStage){
-  const [library,water]=await Promise.all([loadLibrary(request.source),resolveWater(request.water)])
+export function assembleFrom(library:Map<string,MeshData>,water:WaterBytes,stage:LoadStage,heights?:Float32Array){
   const world=new World(library)
   stage('Building the mountain roads')
-  terrain(world)
+  terrain(world,heights)
   streets(world)
   stage('Opening the town')
   place(world)
   moor(world,water)
   return {world,water}
+}
+
+export async function assemble(request:Request,stage:LoadStage){
+  const [library,water]=await Promise.all([loadLibrary(request.source),resolveWater(request.water)])
+  return assembleFrom(library,water,stage)
 }
 
 export function finish(world:World,water:WaterBytes):District{
