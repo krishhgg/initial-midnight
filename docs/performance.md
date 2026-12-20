@@ -88,6 +88,25 @@ I measured the main browser target at the menu with [the startup test](../tools/
 
 With 30 impacts across the Ginza grid, the next full run averaged 60.00 FPS over 14,839 frames. The one interval over 25 ms lasted 33.3 ms, 83 ms after the signal. The 99th percentile interval was 16.8 ms. The main target's backing stores rose from 202 MB to 220 MB over the four-minute run, which includes recording the race.
 
+## Pass specialization, startup and packaging
+
+A second pass cut GPU frame times at busy views, shortened startup, reduced backing-store memory and shrank the website and offline downloads. Each timing below is the median of three runs on the same 16 GB Apple M6 in Playwright Chromium 159.0.8154.6 with the Metal WebGPU backend at 1920 x 1080 on Balanced, except the baseline rain town view which was a single run. These measurements do not cover other GPUs, GPU-side VRAM allocations or real internet transfer latency.
+
+Solid shadow casters now use depth-only pipelines and static vertex shaders. The main pass and water reflection pass run a depth pre-pass before discard-free solid opaque pipelines, with dedicated pipelines for road, urban, terrain and glass batches and a switch table in the built material shader.
+
+| Fixed view (`FRAMES=101`) | Mean GPU before | Mean GPU after | Speedup |
+| --- | ---: | ---: | ---: |
+| Ginza night, six cars, 377 m | 16.71 ms | 13.36 ms | 1.25x |
+| Bridge forest water, 152 m | 18.35 ms | 12.11 ms | 1.52x |
+| Nanko wet cockpit, 298 m | 14.35 ms | 11.27 ms | 1.27x |
+| Rain town, 636 m | 11.40 ms | 8.35 ms | 1.37x |
+
+On the CPU side, normal Drift school lessons now skip constructing and ticking the hidden comparison vehicle unless the lab mode is active. Seven runs of 600 ticks in Node fell from 3.40 ms to 0.92 ms (5.67 to 1.53 us per tick, including road query optimizations; paired comparison mode on the same build took 2.55 ms). Removing per-frame allocations and string lookups in `DrawList` and `Renderer` lowered 60-frame mean render CPU time from 0.86 to 0.78 ms on Ginza and from 1.45 to 1.38 ms on Bridge, with `prepare()` falling from 0.673 to 0.613 ms and from 1.317 to 1.14 ms.
+
+For startup and memory, [unpack.worker.ts](../src/render/unpack.worker.ts) now downloads or decodes and unpacks the model archive off the main thread while parallel workers compute 16-row stripes of the 3.9M-cell elevation grid. Terrain elevation, road queries, storefront placement, bird obstruction checks and scenery packing were also tightened. On-the-fly terrain ridge bounds, a single-byte water depth cache, a smaller initial `DrawList` buffer and compact per-cell scenery packing reduced external `backingStorageSize` at the menu from 196.57 MB to 133.33 MB (1.47x smaller, measured by `NO_SHOT=1 node tools/startup.mjs`). Startup time to the ready menu fell from 5,980 ms to 4,652 ms in dev mode, from 6,134 ms to 4,573 ms in `check:release` site mode and from 6,873 ms to 5,334 ms in `check:release` offline mode.
+
+For download size, lossless WebP and adaptive PNG recompression, gzip level 9 for the KSM3 mesh stream, Base122 encoding with asset deduplication in `Play.html`, and stored ZIP entries for precompressed assets reduced `dist/` from 135.72 MB to 114.38 MB, `Play.html` from 173.27 MB to 132.46 MB and `Kasane-Site.zip` from 128.31 MB to 108.19 MB with zero extra pixel diffs across all eight fixed reference views. A separate, isolated lossy WebP pass on 13 pure-RGB albedo bakes and 37 foliage cutouts (keeping all 15 non-color slope, normal and data maps plus `signs.png` and `names.png` lossless) further reduced `dist/` to 97.85 MB (89.20 MB excluding `Compare.html`), `Play.html` to 108.66 MB (1.59x smaller) and `Kasane-Site.zip` to 91.65 MB, with 52.61 to 70.06 dB PSNR across the eight reference views.
+
 ## Repeat a run
 
 From the game directory, with dependencies and Playwright Chromium installed, run one command at a time. Leave the machine on power and close other GPU-intensive applications.
