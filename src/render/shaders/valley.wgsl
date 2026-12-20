@@ -138,7 +138,8 @@ fn valley(@builtin(global_invocation_id) cell:vec3u){
       let extinction=(density+crest+spray)*smoothstep(1.57,9.71,z)*(1.-cover*.977);
       let loss=1.-exp(-width*extinction);
       if(loss>.000001){
-        let sun=fogShadow(p,z);
+        var sun=0.;
+        if(view.sun.w>0.){sun=fogShadow(p,z);}
         let air=ambient+light*sun;
         let silver=moon*1.461+view.horizon.rgb*.181+day*(.081+.227*forward)*sun;
         let vapour=mix(air,silver,crest/max(.0000001,density+crest));
