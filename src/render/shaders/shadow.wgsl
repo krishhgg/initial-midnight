@@ -15,3 +15,4 @@ fn staticWorld(v:ShadowVertex)->vec3f{
 @vertex fn farV(v:ShadowVertex)->ShadowOut{return ShadowOut(view.farShadow*vec4f(staticWorld(v),1.));}
 @vertex fn leftV(v:ShadowVertex)->ShadowOut{return ShadowOut(lensClip(staticWorld(v),0u));}
 @vertex fn rightV(v:ShadowVertex)->ShadowOut{return ShadowOut(lensClip(staticWorld(v),1u));}
+@vertex fn mainV(v:ShadowVertex)->ShadowOut{return ShadowOut(view.vp*vec4f(staticWorld(v)-view.eye.xyz,1.));}

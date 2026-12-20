@@ -639,17 +639,41 @@ export class Renderer {
       pass.dispatchWorkgroups(q===1?16:24,q===1?9:14)
       pass.end()
     }
+    const hasSolidSpan=(d:Draw)=>{
+      const m=d.model
+      return d.part?m.solid===m.size:m.solid>0||(m.inside?m.inside.solid>0:false)
+    }
+    const hasCutSpan=(d:Draw)=>{
+      const m=d.model
+      return d.part?m.solid<m.size:m.solid<m.size||(m.inside?m.inside.solid<m.inside.size:false)
+    }
     const reflection=(pass:GPURenderPassEncoder,group:Group,items:Draw[])=>{
-      const body:Draw[]=[],surroundings:Draw[]=[]
-      for(const d of items)(vehicleBody(list.data[d.first*24+20])?body:surroundings).push(d)
+      const bodySolid:Draw[]=[],bodyCut:Draw[]=[],envStatic:Draw[]=[],envAnim:Draw[]=[],envCut:Draw[]=[],envFull:Draw[]=[],body:Draw[]=[],surroundings:Draw[]=[]
+      for(const d of items){
+        const role=list.data[d.first*24+20]
+        if(vehicleBody(role)){
+          body.push(d)
+          if(hasSolidSpan(d))bodySolid.push(d)
+          if(hasCutSpan(d))bodyCut.push(d)
+        }else{
+          surroundings.push(d)
+          if(d.model.forest||d.hasFade||role===18||role===31){envFull.push(d);continue}
+          if(hasSolidSpan(d))(d.allStatic?envStatic:envAnim).push(d)
+          if(hasCutSpan(d))envCut.push(d)
+        }
+      }
       pass.setBindGroup(0,group.bind)
       pass.setBindGroup(1,this.probeBind)
-      if(body.length){
-        pass.setPipeline(p.probeBody)
-        list.draw(pass,body)
+      if(bodySolid.length){pass.setPipeline(p.probeBodySolid);list.draw(pass,bodySolid,false,'solid')}
+      if(bodyCut.length){pass.setPipeline(p.probeBody);list.draw(pass,bodyCut,false,'cutout')}
+      if(envStatic.length){pass.setPipeline(p.probeSolid);list.draw(pass,envStatic,false,'solid')}
+      if(envAnim.length){pass.setPipeline(p.probeAnimSolid);list.draw(pass,envAnim,false,'solid')}
+      if(envCut.length||envFull.length){
+        pass.setPipeline(p.probe)
+        if(envCut.length)list.draw(pass,envCut,false,'cutout')
+        if(envFull.length)list.draw(pass,envFull)
       }
       pass.setPipeline(p.probe)
-      list.draw(pass,surroundings)
       list.draw(pass,surroundings,true)
       if(body.length){
         pass.setPipeline(p.probeBody)
@@ -713,34 +737,7 @@ export class Renderer {
       reflected.setPipeline(p.probeSky);reflected.draw(3);reflected.end()
     }
     const a=list.prepare(camera,focus,'scene',q===0?388:671)
-    const pass=encoder.beginRenderPass({colorAttachments:attachments(this.light,this.normals),depthStencilAttachment:depth(this.depth)})
-    pass.setBindGroup(0,this.main.bind);pass.setBindGroup(1,this.worldBind)
-    const covers=a.filter(d=>{
-      const i=d.first*24
-      const role=list.data[i+20]
-      // Opaque needles often overlap ten or more layers of moving foliage.
-      // The photo lens deliberately removes branches near the subject.
-      if(d.model.forest)return !frame.photo&&role!==42
-      // The opaque walls and towers hide long streets of overlapping lit signs.
-      if(!frame.photo){
-        const mesh=d.model.model
-        if(role===45&&!mesh.startsWith('bayRoom'))return true
-        if(mesh.startsWith('hamaya')||mesh.startsWith('funaya'))return true
-        if(mesh.startsWith('shop')||mesh.startsWith('inn')||mesh.startsWith('office')||mesh.startsWith('pavement/'))return true
-      }
-      return role>=24&&role<=26||(role===2||role===6)&&
-        (list.data[i+12]-camera.position.x)**2+(list.data[i+14]-camera.position.z)**2<13**2
-    })
-    if(covers.length){
-      pass.setPipeline(p.cover)
-      list.draw(pass,covers.filter(d=>!d.model.forest))
-      const leaves=covers.filter(d=>d.model.forest)
-      if(leaves.length){
-        pass.setPipeline(p.branchCover)
-        list.draw(pass,leaves)
-      }
-    }
-    const body=[],interior=[],environment=[],surface=[],grove=[]
+    const body:Draw[]=[],interior:Draw[]=[],environment:Draw[]=[],surface:Draw[]=[],grove:Draw[]=[]
     for(const draw of a){
       const role=list.data[draw.first*24+20]
       const mesh=draw.model.model
@@ -750,15 +747,66 @@ export class Renderer {
       else if(draw.model.forest)grove.push(draw)
       else environment.push(draw)
     }
-    if(interior.length){
-      pass.setPipeline(p.interior)
-      list.draw(pass,interior)
+    const iSol:Draw[]=[],iCut:Draw[]=[],bSol:Draw[]=[],bCut:Draw[]=[],bFull:Draw[]=[],eStat:Draw[]=[],eAnim:Draw[]=[],eCut:Draw[]=[],eFull:Draw[]=[]
+    if(!frame.photo){
+      for(const d of interior){
+        if(hasSolidSpan(d))iSol.push(d)
+        if(hasCutSpan(d))iCut.push(d)
+      }
+      for(const d of body){
+        const role=list.data[d.first*24+20]
+        if(role===2&&(frame.hood||frame.cockpit)){bFull.push(d);continue}
+        if(hasSolidSpan(d))bSol.push(d)
+        if(hasCutSpan(d))bCut.push(d)
+      }
+      for(const d of environment){
+        const role=list.data[d.first*24+20]
+        if(d.hasFade||role===18||role===31){eFull.push(d);continue}
+        if(hasSolidSpan(d))(d.allStatic?eStat:eAnim).push(d)
+        if(hasCutSpan(d))eCut.push(d)
+      }
+      const leaves=grove.length?grove.filter(d=>list.data[d.first*24+20]!==42):[]
+      const pre=encoder.beginRenderPass({label:'Depth pre-pass',colorAttachments:[],depthStencilAttachment:depth(this.depth)})
+      pre.setBindGroup(0,this.main.bind)
+      if(iSol.length){pre.setPipeline(p.depthAnim);list.draw(pre,iSol,false,'solid')}
+      if(bSol.length){pre.setPipeline(p.depthBody);list.draw(pre,bSol,false,'solid')}
+      if(eStat.length){pre.setPipeline(p.depthStatic);list.draw(pre,eStat,false,'solid')}
+      if(eAnim.length){pre.setPipeline(p.depthAnim);list.draw(pre,eAnim,false,'solid')}
+      if(leaves.length){pre.setPipeline(p.depthBranch);list.draw(pre,leaves)}
+      pre.end()
     }
-    pass.setPipeline(p.body)
-    list.draw(pass,body)
-    pass.setPipeline(p.main)
-    list.draw(pass,environment)
-    if(grove.length){pass.setPipeline(p.grove);list.draw(pass,grove)}
+    const mainDepth:GPURenderPassDepthStencilAttachment=frame.photo?depth(this.depth):{view:this.depth,depthLoadOp:'load',depthStoreOp:'store'}
+    const pass=encoder.beginRenderPass({colorAttachments:attachments(this.light,this.normals),depthStencilAttachment:mainDepth})
+    pass.setBindGroup(0,this.main.bind);pass.setBindGroup(1,this.worldBind)
+    if(frame.photo){
+      const covers=a.filter(d=>{
+        const i=d.first*24,role=list.data[i+20]
+        return role>=24&&role<=26||(role===2||role===6)&&
+          (list.data[i+12]-camera.position.x)**2+(list.data[i+14]-camera.position.z)**2<13**2
+      })
+      if(covers.length){pass.setPipeline(p.cover);list.draw(pass,covers)}
+      if(interior.length){pass.setPipeline(p.interior);list.draw(pass,interior)}
+      pass.setPipeline(p.body);list.draw(pass,body)
+      pass.setPipeline(p.main);list.draw(pass,environment)
+      if(grove.length){pass.setPipeline(p.grove);list.draw(pass,grove)}
+    }else{
+      if(iSol.length){pass.setPipeline(p.interiorSolid);list.draw(pass,iSol,false,'solid')}
+      if(iCut.length){pass.setPipeline(p.interior);list.draw(pass,iCut,false,'cutout')}
+      if(bSol.length){pass.setPipeline(p.bodySolid);list.draw(pass,bSol,false,'solid')}
+      if(bCut.length||bFull.length){
+        pass.setPipeline(p.body)
+        if(bCut.length)list.draw(pass,bCut,false,'cutout')
+        if(bFull.length)list.draw(pass,bFull)
+      }
+      if(eStat.length){pass.setPipeline(p.mainSolid);list.draw(pass,eStat,false,'solid')}
+      if(eAnim.length){pass.setPipeline(p.mainAnimSolid);list.draw(pass,eAnim,false,'solid')}
+      if(eCut.length||eFull.length){
+        pass.setPipeline(p.main)
+        if(eCut.length)list.draw(pass,eCut,false,'cutout')
+        if(eFull.length)list.draw(pass,eFull)
+      }
+      if(grove.length){pass.setPipeline(p.grove);list.draw(pass,grove)}
+    }
     if(surface.length){
       pass.setPipeline(p.openWater)
       pass.setBindGroup(1,this.waterBind)

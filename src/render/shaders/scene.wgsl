@@ -186,13 +186,31 @@ fn branchPosition(input:Vertex)->Fragment{
   let kind=u32(round(input.color.a*255.));
   return Fragment(view.vp*vec4f(p-view.eye.xyz,1.),p,n,input.color.rgb*input.tint.rgb,input.surface,input.uv,kind,flags,input.position);
 }
+struct BranchDepth{
+  @builtin(position) @invariant clip:vec4f,
+  @location(0) world:vec3f,
+  @location(1) uv:vec2f,
+  @location(2) @interpolate(flat) kind:u32,
+  @location(3) @interpolate(flat) flags:vec4f,
+}
+fn branchDepthData(input:Vertex)->BranchDepth{
+  let p=(mat4x4f(input.a,input.b,input.c,input.d)*vec4f(rustle(input,input.position),1.)).xyz;
+  var flags=input.data;
+  if(flags.x==1.&&abs(flags.w)>.5){
+    let start=flags.z;
+    flags.z=smoothstep(start-11.,start+2.,distance(view.car.xyz,input.d.xyz));
+  }
+  let kind=u32(round(input.color.a*255.));
+  return BranchDepth(view.vp*vec4f(p-view.eye.xyz,1.),p,input.uv,kind,flags);
+}
 @vertex fn groveV(input:Vertex)->Fragment{return branchPosition(input);}
-@vertex fn lowSunV(input:Vertex)->Fragment{
-  var v=branchPosition(input);
+@vertex fn branchDepthV(input:Vertex)->BranchDepth{return branchDepthData(input);}
+@vertex fn lowSunV(input:Vertex)->BranchDepth{
+  var v=branchDepthData(input);
   v.clip=view.shadow*vec4f(v.world,1.);return v;
 }
-@vertex fn highSunV(input:Vertex)->Fragment{
-  var v=branchPosition(input);
+@vertex fn highSunV(input:Vertex)->BranchDepth{
+  var v=branchDepthData(input);
   v.clip=view.farShadow*vec4f(v.world,1.);return v;
 }
 fn sceneryPosition(input:Vertex)->vec3f{
@@ -672,6 +690,15 @@ fn projectVertex(input:Vertex,bodyOnly:bool)->Fragment{
   return Fragment(view.vp*vec4f(p-view.eye.xyz,1.),p,n,tint,surfaceData,pose.uv,kind,flags,input.position);
 }
 fn vary(input:Vertex)->Fragment{return projectVertex(input,false);}
+@vertex fn staticV(input:Vertex)->Fragment{
+  let p=(mat4x4f(input.a,input.b,input.c,input.d)*vec4f(input.position,1.)).xyz;
+  let normal=unpackNormal(input.normal);
+  let n=normalize(input.a.xyz*normal.x/max(.0001,dot(input.a.xyz,input.a.xyz))
+    +input.b.xyz*normal.y/max(.0001,dot(input.b.xyz,input.b.xyz))
+    +input.c.xyz*normal.z/max(.0001,dot(input.c.xyz,input.c.xyz)));
+  let kind=u32(round(input.color.a*255.));
+  return Fragment(view.vp*vec4f(p-view.eye.xyz,1.),p,n,input.color.rgb*input.tint.rgb,input.surface,input.uv,kind,input.data,input.position);
+}
 @vertex fn bodyV(input:Vertex)->Fragment{return projectVertex(input,true);}
 @vertex fn sceneV(input:Vertex)->Fragment{return vary(input);}
 @vertex fn imageV(input:Vertex)->Fragment{
@@ -700,6 +727,35 @@ fn foliage(p:Fragment)->vec3f{
   let cutoff=clamp(.494-distance(p.world,view.eye.xyz)*.00196,.218,.495);
   if(tex.a<cutoff*select(1.,.63,p.kind==174u)){discard;}
   return tex.rgb;
+}
+@fragment fn branchDepthF(p:BranchDepth){
+  if(p.flags.x==1.&&abs(p.flags.w)>.5){
+    let dither=fract(52.982*.9999*fract(dot(floor(p.clip.xy),vec2f(.06711056,.00583715))));
+    if((p.flags.w>.5)==(p.flags.z>dither)){discard;}
+  }
+  if(isPlant(p.kind)){
+    let index=plantIndex(p.kind);
+    let side=p.uv.x>1.5&&p.kind>=44u;
+    let layer=select(index,index+select(20,19,p.kind>=84u),side);
+    let tex=textureSampleBias(plants,clampS,p.uv-vec2f(select(0.,2.,side),0.),layer,-1.33);
+    let cutoff=clamp(.494-distance(p.world,view.eye.xyz)*.00196,.218,.495);
+    if(tex.a<cutoff*select(1.,.63,p.kind==174u)){discard;}
+  }
+}
+@fragment fn branchShadowF(p:BranchDepth){
+  if(p.flags.x==1.&&abs(p.flags.w)>.5){
+    let fade=p.flags.z;
+    let grain=fract(52.982*.9999*fract(dot(floor(p.world.xz*21.),vec2f(.06711056,.00583715))));
+    if((p.flags.w>.5)==(fade>grain)){discard;}
+  }
+  if(isPlant(p.kind)){
+    let index=plantIndex(p.kind);
+    let side=p.uv.x>1.5&&p.kind>=44u;
+    let layer=select(index,index+select(20,19,p.kind>=84u),side);
+    let alpha=textureSampleLevel(plants,clampS,p.uv-vec2f(select(0.,2.,side),0.),layer,1.9).a;
+    if(alpha<.39){discard;}
+  }
+  if((p.kind==14u||p.kind==244u) && textureSampleLevel(signs,clampS,p.uv*vec2f(1.,.25),0.).a<.3){discard;}
 }
 @fragment fn coverF(p:Fragment)->Color{
   treeTransition(p);
@@ -762,6 +818,12 @@ struct DepthOnly{
 }
 @vertex fn solidRightV(input:Vertex)->DepthOnly{
   return DepthOnly(lensClip(vary(input).world,1u));
+}
+@vertex fn bodyDepthV(input:Vertex)->DepthOnly{
+  return DepthOnly(projectVertex(input,true).clip);
+}
+@vertex fn sceneDepthV(input:Vertex)->DepthOnly{
+  return DepthOnly(vary(input).clip);
 }
 fn isPlant(k:u32)->bool{return (k>=8u && k<=10u)||k==23u||(k>=44u && k<=54u)||(k>=83u&&k<=86u)||k==141u||(k>=174u&&k<=176u);}
 fn plantIndex(k:u32)->i32{
@@ -1220,6 +1282,7 @@ fn timerDigits(uv:vec2f,value:f32,pixels:f32)->f32{
 // passes keep all material families because they span the entire scene.
 override family:u32=3u;
 override reflectedView:bool=false;
+override opaqueOnly:bool=false;
 // The first UV stores the full stroke. The second is distance below
 // the upper edge, zero on the gasket and negative down the door.
 fn lifted(p:Fragment)->bool{
@@ -1232,7 +1295,7 @@ fn surface(p:Fragment,probe:bool)->Color{
   let interior=family==2u||family==3u;
   let k=p.kind;
   let pt=p.world;
-  if(built){
+  if(!opaqueOnly&&built){
     if(k==112u){
       let uv=p.uv*2.-1.;
       if(dot(uv,uv)>1.){discard;}
@@ -1302,10 +1365,10 @@ fn surface(p:Fragment,probe:bool)->Color{
       return Color(vec4f((mirrorScene*tint+.004)*(1.-.26*edge),1.),vec4f(.5,.5,1.,1.));
     }
   }
-  if(terrain){treeTransition(p);}
-  if(exterior&&!probe&&p.flags.x==2.&&p.flags.w>.5&&(p.local.z> -p.flags.w||p.kind==2u)){discard;}
-  let sidePane=exterior&&lifted(p);
-  if(sidePane&&-p.uv.y<view.grid[0].column.y){discard;}
+  if(!opaqueOnly&&terrain){treeTransition(p);}
+  if(!opaqueOnly&&exterior&&!probe&&p.flags.x==2.&&p.flags.w>.5&&(p.local.z> -p.flags.w||p.kind==2u)){discard;}
+  let sidePane=!opaqueOnly&&exterior&&lifted(p);
+  if(!opaqueOnly&&sidePane&&-p.uv.y<view.grid[0].column.y){discard;}
   var v=view.eye.xyz-pt;
   if(reflectedView){v=virtualImage(view.eye.xyz,u32(p.flags.z))-pt;}
   let dist=length(v);
@@ -1314,7 +1377,7 @@ fn surface(p:Fragment,probe:bool)->Color{
   let opponent=exterior&&(p.flags.x==6.||p.flags.x==8.);
   let otherCar=opponent||(exterior&&(p.flags.x==5.||p.flags.x==40.));
   let hero=exterior&&(p.flags.x==2.||p.flags.x==3.);
-  if(!probe&&view.zone.z>.5&&!hero&&!otherCar){
+  if(!opaqueOnly&&!probe&&view.zone.z>.5&&!hero&&!otherCar){
     // Near branches, wires and lanterns should not occupy the photographer's lens.
     let subject=view.car.xyz+vec3f(0.,.76,0.);
     let axis=subject-view.eye.xyz;
@@ -1344,8 +1407,8 @@ fn surface(p:Fragment,probe:bool)->Color{
   let cover=shelter(pt);
   let film=view.weather.x*(1.-cover.y);
   let dark=max(view.options.x,cover.x);
-  let leaf=terrain&&isPlant(k);
-  let stencil=family!=4u&&((k==14u&&n.y>.936&&p.uv.y>.499&&p.uv.y<.563&&p.uv.x<.25)||k==140u||k==147u||k==149u);
+  let leaf=!opaqueOnly&&terrain&&isPlant(k);
+  let stencil=!opaqueOnly&&family!=4u&&((k==14u&&n.y>.936&&p.uv.y>.499&&p.uv.y<.563&&p.uv.x<.25)||k==140u||k==147u||k==149u);
   let deck=built&&(k==205u||k==206u);
   let road=built&&(k==6u || k==29u || k==68u || stencil);
   let water=built&&k==12u;
@@ -1591,7 +1654,7 @@ fn surface(p:Fragment,probe:bool)->Color{
     n=normalize(n+vec3f(skin.bgr-.5)*.072);
   }
   if(built){
-    if((p.flags.x==18.||p.flags.x==31.)&&dist<1.59){discard;}
+    if(!opaqueOnly&&(p.flags.x==18.||p.flags.x==31.)&&dist<1.59){discard;}
     if(k==87u){
       n=normalize(n+vec3f(.031,.371,.043));
       occlusion*=.869;
@@ -1615,10 +1678,10 @@ fn surface(p:Fragment,probe:bool)->Color{
       radiance*=(.116+dark*1.716)*(.216+1.107*smoothstep(.151,.361,beat));
     }
   }
-  if(built&&(k==138u||k==140u||k==143u||k==147u||k==148u||k==149u)){
+  if(built&&(k==138u||k==143u||k==148u||(!opaqueOnly&&(k==140u||k==147u||k==149u)))){
     let ink=textureSampleBias(surfaces,repeatS,p.uv,select(select(7,8,k==143u||k==147u),9,k==148u||k==149u),-.577).rgb;
     let grade=textureSample(noiseTex,repeatS,planar*.378).rgb;
-    if(k==140u||k==147u||k==149u){
+    if(!opaqueOnly&&(k==140u||k==147u||k==149u)){
       if(ink.r<.41||grade.r<.261){discard;}
       base*=.578+.42*grade.g;
       wet=film*.917;
@@ -1628,7 +1691,7 @@ fn surface(p:Fragment,probe:bool)->Color{
       wet=film*.239;
     }
   }
-  if(k==153u){
+  if(!opaqueOnly&&k==153u){
     let cell=p.uv*11.7;
     let phase=abs(fract(vec2f(cell.x+cell.y,cell.x-cell.y))-.5);
     if(min(phase.x,phase.y)>.051){discard;}
@@ -1657,14 +1720,14 @@ fn surface(p:Fragment,probe:bool)->Color{
     base*=.62+.38*flash;
     radiance*=.084+flash*(1.281-.425*dark);
   }
-  if(exterior&&k==216u){
+  if(!opaqueOnly&&exterior&&k==216u){
     let tex=textureSample(signs,clampS,p.uv*vec2f(1.,.25));
     if(tex.a<.48){discard;}
     base*=tex.rgb;
     radiance=.115+.461*dark;
   }
   if(exterior&&k>=217u&&k<=225u){radiance=.51+.744*dark;}
-  if(family!=4u&&(k==14u||k==78u)){
+  if(!opaqueOnly&&family!=4u&&(k==14u||k==78u)){
     var st=p.uv;
     if(p.flags.x==44.){
       let panel=select(p.flags.z,p.flags.y,p.local.z>0.);
@@ -2404,7 +2467,7 @@ fn surface(p:Fragment,probe:bool)->Color{
       let line=abs(n.y);
       radiance*=.562+1.393*line;
     }
-    if(k==213u){
+    if(!opaqueOnly&&k==213u){
       let grid=abs(fract(planar*vec2f(8.,13.3))-.5);
       if(max(grid.x,grid.y)<.434){discard;}
     }
@@ -3141,7 +3204,7 @@ fn surface(p:Fragment,probe:bool)->Color{
       let d=vec3f(-n.z,0.,n.x);
       n=normalize(n+(grit-.5)*.046+close*(turn*.157+lap*.059)*d);
     }
-    if(k==244u){
+    if(!opaqueOnly&&k==244u){
       let decal=textureSampleBias(signs,clampS,p.uv*vec2f(1.,.25),-.538);
       if(decal.a<.47){discard;}
       let roughness=textureSample(noiseTex,repeatS,p.local.xy*1.521+pt.xz*.161);
@@ -3242,7 +3305,7 @@ fn surface(p:Fragment,probe:bool)->Color{
       wet=max(wet,.881*wash);
       occlusion*=.705+.24*max(0.,n.y);
     }
-    if(k==13u){
+    if(!opaqueOnly&&k==13u){
       let a=p.uv.y-t;
       let seed=p.surface.r;
       let u=p.surface.g;
