@@ -1,7 +1,7 @@
 import {parking} from './parking'
 import {coastline} from './bay'
 import {housing,separated} from './houses'
-import {distance,random} from './math'
+import {random} from './math'
 import {hikari,gardenEntrance,inGarden,streetClear,towers} from './plots'
 import {elevation,harumi,minato,nanko,shin,umekita,type Road} from './roads'
 
@@ -27,6 +27,29 @@ export function tenants(occupied:Footprint[]){
   const shops:Shop[]=[]
   const rng=random(46823)
   const pick=(v:number[])=>v[Math.floor(rng()*v.length)]
+  const cells=new Map<number,Footprint[]>()
+  const insert=(p:Footprint)=>{
+    const w=Math.abs(p.c*p.rx)+Math.abs(p.s*p.rz)+.4
+    const d=Math.abs(p.s*p.rx)+Math.abs(p.c*p.rz)+.4
+    const i0=Math.floor((p.x-w)/36),i1=Math.floor((p.x+w)/36)
+    const j0=Math.floor((p.z-d)/36),j1=Math.floor((p.z+d)/36)
+    for(let j=j0;j<=j1;j++)for(let i=i0;i<=i1;i++){
+      const k=i+j*4096,list=cells.get(k)
+      if(list)list.push(p)
+      else cells.set(k,[p])
+    }
+  }
+  const overlaps=(p:Footprint,dx:number,dz:number)=>{
+    const i0=Math.floor((p.x-dx-.4)/36),i1=Math.floor((p.x+dx+.4)/36)
+    const j0=Math.floor((p.z-dz-.4)/36),j1=Math.floor((p.z+dz+.4)/36)
+    for(let j=j0;j<=j1;j++)for(let i=i0;i<=i1;i++){
+      const list=cells.get(i+j*4096)
+      if(!list)continue
+      for(let q=0;q<list.length;q++)if(!separated(p,list[q],.298))return true
+    }
+    return false
+  }
+  for(let i=0;i<occupied.length;i++)insert(occupied[i])
   const orders=[shin[4],shin[7],shin[0],shin[1],shin[2],shin[3],shin[5],shin[6],...minato,harumi,umekita,nanko]
   for(const road of orders){
     const kind=shin.indexOf(road)
@@ -53,20 +76,27 @@ export function tenants(occupied:Footprint[]){
         if(p.x>1984||p.x<1317||p.z>510||p.z< -674||Math.abs(p.y-12)>.226||change<.702)continue
         if(inGarden(p.x,p.z,dx,dz)||gardenEntrance(p.x,p.z,dx)||coastline(p.x,p.z)<.996)continue
         if(!streetClear(site,5.321,6.505,6.664,road))continue
-        if(occupied.some(q=>!separated(site,q,.298)))continue
+        if(overlaps(site,dx,dz))continue
         if(!newStreet&&(rng()<.48||p.x<1461&&p.z<60)||newStreet&&!full&&rng()<.21&&skips<2){
           station+=6.039;skips++
           continue
         }
         const ground=elevation(p.x,p.z)
         if(ground<11.26||ground>12.313)continue
-        const around=new Set(shops.filter(q=>distance(q,p)<(kind===4?42:58)).map(q=>q.kind))
-        const candidates=area.filter(n=>!around.has(n))
-        const choices=Array.from({length:24},(_,j)=>j).filter(n=>!around.has(n))
+        const lim=kind===4?42:58,lim2=lim*lim
+        let aroundMask=0
+        for(let q=0;q<shops.length;q++){
+          const sq=shops[q],ux=sq.x-p.x,uz=sq.z-p.z
+          if(ux*ux+uz*uz<lim2)aroundMask|=1<<sq.kind
+        }
+        const candidates=area.filter(n=>!(aroundMask&(1<<n)))
+        const choices:number[]=[]
+        for(let j=0;j<24;j++)if(!(aroundMask&(1<<j)))choices.push(j)
         const tenant=pick(candidates.length&&(full||rng()<.85)?candidates:choices.length?choices:area)
         const shop={...site,height:.936+.196*rng(),angle,kind:tenant,seed:rng()*871,road,side,station:position}
         shops.push(shop)
         occupied.push(shop)
+        insert(shop)
         station=position+(2*rx+.367+rng()*.673)/Math.max(.712,Math.min(1.21,change))
         skips=0
       }

@@ -51,35 +51,74 @@ export function startle(p:Perch,time:number,v:Car){
 }
 
 type Strand={x:number,y:number,z:number,dx:number,dy:number,dz:number,bx:number,by:number,bz:number}
+const treeMesh=/^(cedar|matsu|maple|sakura|take)\d/
 function obstructions(world:World){
   const wires:Strand[]=[]
-  const trees:number[]=[]
+  const postCells=new Set<number>()
   for(const o of world.objects){
+    if(o.mesh!=='galvanizedPost')continue
     const m=o.matrix.elements
-    if(o.mesh==='power'){
-      wires.push({x:m[12],y:m[13],z:m[14],dx:m[8],dy:m[9],dz:m[10],bx:m[4],by:m[5],bz:m[6]})
-    }else if(/^(cedar|matsu|maple|sakura|take)\d/.test(o.mesh)){
-      trees.push(m[12],m[14])
-    }
+    if(m[13]+.771>384)continue
+    const gx=Math.floor((m[12]+m[0]*.062)/16),gz=Math.floor((m[14]+m[2]*.062)/16)
+    for(let ix=gx-1;ix<=gx+1;ix++)for(let iz=gz-1;iz<=gz+1;iz++)postCells.add(ix*16384+iz)
   }
-  return (p:Perch)=>{
-    const local=wires.filter(w=>Math.abs(w.x-p.x)<=Math.abs(w.dx)+68&&Math.abs(w.z-p.z)<=Math.abs(w.dz)+68)
-    for(let t=1.11;t<=4.76;t+=.059){
-      const q=flight(p,t)
-      for(const w of local){
-        const span=w.dx*w.dx+w.dz*w.dz
-        const f=clamp(((q.x-w.x)*w.dx+(q.z-w.z)*w.dz)/span)
-        const sag=-.974*Math.sin(Math.PI*f)
-        const a=w.x+w.dx*f+w.bx*sag-q.x,b=w.z+w.dz*f+w.bz*sag-q.z,h=w.y+w.dy*f+w.by*sag-q.y
-        if(a*a+b*b+h*h<1.93)return true
+  const treeGrid=new Map<number,number[]>()
+  const treeCache=new Map<string,boolean>()
+  for(const o of world.objects){
+    const mesh=o.mesh
+    if(mesh==='power'){
+      const m=o.matrix.elements
+      wires.push({x:m[12],y:m[13],z:m[14],dx:m[8],dy:m[9],dz:m[10],bx:m[4],by:m[5],bz:m[6]})
+    }else{
+      let isTree=treeCache.get(mesh)
+      if(isTree===undefined){isTree=treeMesh.test(mesh);treeCache.set(mesh,isTree)}
+      if(isTree){
+        const m=o.matrix.elements,x=m[12],z=m[14]
+        const key=Math.floor(x/16)*16384+Math.floor(z/16)
+        if(!postCells.has(key))continue
+        let bucket=treeGrid.get(key)
+        if(!bucket){bucket=[];treeGrid.set(key,bucket)}
+        bucket.push(x,z)
       }
     }
-    for(let i=0;i<trees.length;i+=2){
-      const dx=p.x-trees[i],dz=p.z-trees[i+1]
-      if(dx*dx+dz*dz<5.4)return true
+  }
+  const local:Strand[]=[]
+  return (p:Perch)=>{
+    local.length=0
+    for(let i=0;i<wires.length;i++){
+      const w=wires[i]
+      if(Math.abs(w.x-p.x)<=Math.abs(w.dx)+68&&Math.abs(w.z-p.z)<=Math.abs(w.dz)+68)local.push(w)
+    }
+    if(local.length){
+      for(let t=1.11;t<=4.76;t+=.059){
+        const q=flight(p,t)
+        for(let i=0;i<local.length;i++){
+          const w=local[i]
+          const span=w.dx*w.dx+w.dz*w.dz
+          const f=clamp(((q.x-w.x)*w.dx+(q.z-w.z)*w.dz)/span)
+          const sag=-.974*Math.sin(Math.PI*f)
+          const a=w.x+w.dx*f+w.bx*sag-q.x,b=w.z+w.dz*f+w.bz*sag-q.z,h=w.y+w.dy*f+w.by*sag-q.y
+          if(a*a+b*b+h*h<1.93)return true
+        }
+      }
+    }
+    const gx=Math.floor(p.x/16),gz=Math.floor(p.z/16)
+    for(let ix=gx-1;ix<=gx+1;ix++)for(let iz=gz-1;iz<=gz+1;iz++){
+      const bucket=treeGrid.get(ix*16384+iz)
+      if(!bucket)continue
+      for(let i=0;i<bucket.length;i+=2){
+        const dx=p.x-bucket[i],dz=p.z-bucket[i+1]
+        if(dx*dx+dz*dz<5.4)return true
+      }
     }
     return false
   }
+}
+
+const orbitSin=new Float64Array(512),orbitCos=new Float64Array(512),orbitLift=new Float64Array(512)
+for(let j=0;j<512;j++){
+  const a=TAU*j/512
+  orbitSin[j]=Math.sin(a);orbitCos[j]=Math.cos(a);orbitLift[j]=Math.sin(a*2)
 }
 
 // Check a full orbit, including the low point of each wingbeat. Move an
@@ -92,23 +131,26 @@ function adjustOrbit(birds:Thermal[],world:World,chart:Uint8Array,boats:Mast[]){
   const height=(x:number,z:number)=>{
     if(inGorge)return Math.max(riverY(z),world.ground?.(x,z)?.y??0)+16.8
     let cap=clearance(chart,x,z)
-    for(const o of near)if((o.x-x)**2+(o.z-z)**2<49)cap=Math.max(cap,o.top)
+    for(let k=0;k<near.length;k++){
+      const o=near[k],dx=o.x-x,dz=o.z-z
+      if(dx*dx+dz*dz<49)cap=Math.max(cap,o.top)
+    }
     if(Math.abs(x+90)<47&&Math.abs(z-971)<14)cap=Math.max(cap,94)
     if(inlet&&Math.abs(z+397)<19)cap=Math.max(cap,28)
     return cap
   }
   let x=b.x,z=b.z,rise=Infinity
-  const inner=birds[0].r,outer=birds.at(-1)!.r
+  const inner=birds[0].r,outer=birds.at(-1)!.r,liftAmp=b.egret?1.46:3.92,rStep=inGorge?2:1
   for(let i=0;i<(inGorge?1:39);i++){
     const step=16*Math.sqrt(i)
     const cx=b.x+Math.sin(i*2.39996)*step,cz=b.z+Math.cos(i*2.39996)*step
     let extra=0
     for(let j=0;j<512&&extra<rise;j++){
-      const a=TAU*j/512,s=Math.sin(a),c=Math.cos(a)
-      const lift=(b.egret?1.46:3.92)*Math.sin(a*2)
-      for(let r=inner-2;r<=outer+2;r+=inGorge?2:1){
+      const s=orbitSin[j],c=orbitCos[j],lift=liftAmp*orbitLift[j]
+      for(let r=inner-2;r<=outer+2;r+=rStep){
         const h=height(cx+r*s,cz+r*c)
-        extra=Math.max(extra,h+3.15-lift-b.y)
+        const need=h+3.15-lift-b.y
+        if(need>extra)extra=need
       }
     }
     if(extra<rise){x=cx;z=cz;rise=extra}

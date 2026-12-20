@@ -35,13 +35,13 @@ export function backlots(frontages:Footprint[]){
   }
   for(const p of occupied)insert(p)
   function clear(p:Footprint,gap:number){
-    if(nearby(p,k=>cells.get(k)?.some(q=>!separated(p,q,gap))??false))return false
-    if(!streetClear(p,5.993,9.811,6.168))return false
     const x=p.x,z=p.z
-    if(Math.abs(x-hikari.x)<82+p.rx&&Math.abs(z-hikari.z)<110+p.rz)return false
-    if(x>1736&&x<1890&&z>469)return false
     const reach=Math.max(p.rx,p.rz)
     if(x+reach>2000||x-reach<1314||z+reach>529||z-reach< -693)return false
+    if(Math.abs(x-hikari.x)<82+p.rx&&Math.abs(z-hikari.z)<110+p.rz)return false
+    if(x>1736&&x<1890&&z>469)return false
+    if(nearby(p,k=>cells.get(k)?.some(q=>!separated(p,q,gap))??false))return false
+    if(!streetClear(p,5.993,9.811,6.168))return false
     if(x-reach<1350||z-reach< -655||z+reach>479||x+reach>1941){
       for(const a of [-reach,reach])for(const b of [-reach,reach]){
         const h=elevation(x+a,z+b)
